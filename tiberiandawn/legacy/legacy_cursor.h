@@ -1,0 +1,61 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+/**
+ * Bounds-checked little-endian cursor over an in-memory buffer.
+ *
+ * Legacy saves are 32-bit little-endian Win32 dumps regardless of host ABI,
+ * so all reads decode explicitly instead of memcpy-ing into host types.
+ * Every read throws LegacyCursorError on truncation; callers convert that
+ * into a failed load rather than misaligning subsequent sections.
+ */
+namespace LegacySave {
+
+class LegacyCursorError : public std::runtime_error
+{
+public:
+    using std::runtime_error::runtime_error;
+};
+
+class LegacyCursor
+{
+public:
+    explicit LegacyCursor(std::span<const std::byte> data) : Data_(data) {}
+
+    std::size_t Position() const { return Position_; }
+    std::size_t Size() const { return Data_.size(); }
+    bool At_End() const { return Position_ >= Data_.size(); }
+    std::size_t Remaining() const { return Data_.size() - Position_; }
+
+    void Seek(std::size_t absolute_position);
+
+    uint8_t Read_U8();
+    int8_t Read_I8();
+    uint16_t Read_U16();
+    int16_t Read_I16();
+    uint32_t Read_U32();
+    int32_t Read_I32();
+    float Read_F32();
+    bool Read_Bool(); // one byte, non-zero is true
+    bool Read_Bool32(); // 4-byte bool as written by file.Write(&bool, sizeof(bool))
+    std::string_view Read_Bytes(std::size_t count);
+    std::vector<std::byte> Read_Raw_Block(std::size_t count);
+    std::string Read_CString(std::size_t max_length); // NUL-trimmed, max_length bytes consumed
+
+    /** Decode a scalar of the given size from a raw block at an offset. */
+    static uint64_t Read_ULE(const std::byte* block, std::size_t offset, uint32_t size);
+    static int64_t Read_SLE(const std::byte* block, std::size_t offset, uint32_t size);
+
+private:
+    void Require(std::size_t count) const;
+    std::span<const std::byte> Data_;
+    std::size_t Position_ = 0;
+};
+
+} // namespace LegacySave

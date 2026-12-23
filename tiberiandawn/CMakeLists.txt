@@ -182,6 +182,18 @@ if(NETWORKING)
     )
 endif()
 
+if(NOT BUILD_REMASTER_TD)
+    # Legacy TD95 binary save import: schema + cursor + heap decoder.
+    # The Remaster flavour gets its own dataset (legacy_schema_remaster.h)
+    # in the Phase 3 VM build; never link both.
+    list(APPEND TIBDAWN_SRC
+        legacy/legacy_converter.cpp
+        legacy/legacy_cursor.cpp
+        legacy/legacy_heap_reader.cpp
+        legacy/legacy_schema.cpp
+    )
+endif()
+
 if(CMAKE_CONFIGURATION_TYPES)
     # Glob all the header files together to add to the project for msvc/xcode.
     # Not ideal as CMake won't notice if you add any until something else prompts a CMake run

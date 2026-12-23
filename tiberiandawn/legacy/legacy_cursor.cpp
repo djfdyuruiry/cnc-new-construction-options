@@ -1,0 +1,120 @@
+#include "legacy_cursor.h"
+
+#include <cstring>
+#include <string>
+
+namespace LegacySave {
+
+void LegacyCursor::Seek(std::size_t absolute_position)
+{
+    if (absolute_position > Data_.size()) {
+        throw LegacyCursorError("LegacyCursor::Seek past end of buffer");
+    }
+    Position_ = absolute_position;
+}
+
+void LegacyCursor::Require(std::size_t count) const
+{
+    if (Remaining() < count) {
+        throw LegacyCursorError("LegacyCursor: read past end of buffer");
+    }
+}
+
+uint8_t LegacyCursor::Read_U8()
+{
+    Require(1);
+    return static_cast<uint8_t>(Data_[Position_++]);
+}
+
+int8_t LegacyCursor::Read_I8()
+{
+    return static_cast<int8_t>(Read_U8());
+}
+
+uint16_t LegacyCursor::Read_U16()
+{
+    Require(2);
+    uint16_t value = static_cast<uint16_t>(Read_ULE(Data_.data() + Position_, 0, 2));
+    Position_ += 2;
+    return value;
+}
+
+int16_t LegacyCursor::Read_I16()
+{
+    return static_cast<int16_t>(Read_U16());
+}
+
+uint32_t LegacyCursor::Read_U32()
+{
+    Require(4);
+    uint32_t value = static_cast<uint32_t>(Read_ULE(Data_.data() + Position_, 0, 4));
+    Position_ += 4;
+    return value;
+}
+
+int32_t LegacyCursor::Read_I32()
+{
+    return static_cast<int32_t>(Read_U32());
+}
+
+float LegacyCursor::Read_F32()
+{
+    uint32_t bits = Read_U32();
+    float value;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+bool LegacyCursor::Read_Bool()
+{
+    return Read_U8() != 0;
+}
+
+bool LegacyCursor::Read_Bool32()
+{
+    return Read_U32() != 0;
+}
+
+std::string_view LegacyCursor::Read_Bytes(std::size_t count)
+{
+    Require(count);
+    std::string_view view(reinterpret_cast<const char*>(Data_.data() + Position_), count);
+    Position_ += count;
+    return view;
+}
+
+std::vector<std::byte> LegacyCursor::Read_Raw_Block(std::size_t count)
+{
+    Require(count);
+    std::vector<std::byte> block(Data_.begin() + static_cast<std::ptrdiff_t>(Position_),
+                                  Data_.begin() + static_cast<std::ptrdiff_t>(Position_ + count));
+    Position_ += count;
+    return block;
+}
+
+std::string LegacyCursor::Read_CString(std::size_t max_length)
+{
+    std::string_view view = Read_Bytes(max_length);
+    std::size_t end = view.find('\0');
+    return std::string(view.substr(0, end == std::string_view::npos ? view.size() : end));
+}
+
+uint64_t LegacyCursor::Read_ULE(const std::byte* block, std::size_t offset, uint32_t size)
+{
+    uint64_t value = 0;
+    for (uint32_t i = 0; i < size; ++i) {
+        value |= static_cast<uint64_t>(std::to_integer<uint8_t>(block[offset + i])) << (8 * i);
+    }
+    return value;
+}
+
+int64_t LegacyCursor::Read_SLE(const std::byte* block, std::size_t offset, uint32_t size)
+{
+    uint64_t unsigned_value = Read_ULE(block, offset, size);
+    if (size > 0 && (unsigned_value & (uint64_t{1} << (size * 8 - 1)))) {
+        unsigned_value |= ~uint64_t{0} << (size * 8);
+    }
+    return static_cast<int64_t>(unsigned_value);
+}
+
+} // namespace LegacySave

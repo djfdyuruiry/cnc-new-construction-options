@@ -249,6 +249,8 @@ public:
     nlohmann::json Rules;
 
     bool Load_From_File(const std::string& path);
+    /** Parse a SaveGame_v1 document already in memory (used by the legacy binary converter). */
+    bool Load_From_Json(const nlohmann::json& document);
     void Read_Globals();
     bool Validate() const;
     bool Write_Globals() const;

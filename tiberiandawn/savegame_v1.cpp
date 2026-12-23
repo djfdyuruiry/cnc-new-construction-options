@@ -434,11 +434,15 @@ bool SaveGame_v1::Load_From_File(const std::string& path)
         return false;
     }
 
+    return Load_From_Json(nlohmann::json::parse(save_line));
+}
+
+bool SaveGame_v1::Load_From_Json(const nlohmann::json& document)
+{
     std::string error_message;
 
-    // parse JSON
     try {
-        from_json(nlohmann::json::parse(save_line), *this);
+        from_json(document, *this);
 
         return Validate();
     } catch (const CncJsonException& e) {
