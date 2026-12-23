@@ -48,9 +48,16 @@ public:
     std::vector<std::byte> Read_Raw_Block(std::size_t count);
     std::string Read_CString(std::size_t max_length); // NUL-trimmed, max_length bytes consumed
 
-    /** Decode a scalar of the given size from a raw block at an offset. */
-    static uint64_t Read_ULE(const std::byte* block, std::size_t offset, uint32_t size);
-    static int64_t Read_SLE(const std::byte* block, std::size_t offset, uint32_t size);
+    /**
+     * Decode a scalar of the given size from a raw block at an offset.
+     * Throws LegacyCursorError when the read would run past block_size:
+     * schema layouts can describe fields a shipped binary never had
+     * (e.g. BulletClass::IsLocked exists in the patched source but not
+     * in retail saves), and decoding must default those, not read
+     * whatever follows the block in memory.
+     */
+    static uint64_t Read_ULE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size);
+    static int64_t Read_SLE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size);
 
 private:
     void Require(std::size_t count) const;

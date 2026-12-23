@@ -34,7 +34,7 @@ int8_t LegacyCursor::Read_I8()
 uint16_t LegacyCursor::Read_U16()
 {
     Require(2);
-    uint16_t value = static_cast<uint16_t>(Read_ULE(Data_.data() + Position_, 0, 2));
+    uint16_t value = static_cast<uint16_t>(Read_ULE(Data_.data() + Position_, Remaining(), 0, 2));
     Position_ += 2;
     return value;
 }
@@ -47,7 +47,7 @@ int16_t LegacyCursor::Read_I16()
 uint32_t LegacyCursor::Read_U32()
 {
     Require(4);
-    uint32_t value = static_cast<uint32_t>(Read_ULE(Data_.data() + Position_, 0, 4));
+    uint32_t value = static_cast<uint32_t>(Read_ULE(Data_.data() + Position_, Remaining(), 0, 4));
     Position_ += 4;
     return value;
 }
@@ -99,8 +99,11 @@ std::string LegacyCursor::Read_CString(std::size_t max_length)
     return std::string(view.substr(0, end == std::string_view::npos ? view.size() : end));
 }
 
-uint64_t LegacyCursor::Read_ULE(const std::byte* block, std::size_t offset, uint32_t size)
+uint64_t LegacyCursor::Read_ULE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size)
 {
+    if (offset > block_size || size > block_size - offset) {
+        throw LegacyCursorError("LegacyCursor::Read_ULE past end of block");
+    }
     uint64_t value = 0;
     for (uint32_t i = 0; i < size; ++i) {
         value |= static_cast<uint64_t>(std::to_integer<uint8_t>(block[offset + i])) << (8 * i);
@@ -108,9 +111,9 @@ uint64_t LegacyCursor::Read_ULE(const std::byte* block, std::size_t offset, uint
     return value;
 }
 
-int64_t LegacyCursor::Read_SLE(const std::byte* block, std::size_t offset, uint32_t size)
+int64_t LegacyCursor::Read_SLE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size)
 {
-    uint64_t unsigned_value = Read_ULE(block, offset, size);
+    uint64_t unsigned_value = Read_ULE(block, block_size, offset, size);
     if (size > 0 && (unsigned_value & (uint64_t{1} << (size * 8 - 1)))) {
         unsigned_value |= ~uint64_t{0} << (size * 8);
     }

@@ -110,7 +110,7 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
     for (uint32_t i = 0; i < count; ++i) {
         const int16_t cell_number = cursor.Read_I16();
         auto block = Read_Framed_Object(cursor, cell_layout, warn);
-        auto decoded = Decode_Raw_Block(cell_layout, block.data(), schema, warn);
+        auto decoded = Decode_Raw_Block(cell_layout, std::span<const std::byte>(block.data(), block.size()), schema, warn);
         // NCO expects Flag as an 8-char std::bitset string (bit 0 = Center).
         if (!block.empty()) {
             const auto flag_byte = std::to_integer<uint8_t>(block[28]);
@@ -178,7 +178,7 @@ nlohmann::json Read_Score(LegacyCursor& cursor, const nlohmann::json& template_s
                                     "CBKilled", "NHarvested", "GHarvested", "CHarvested", "ElapsedTime"};
     nlohmann::json score = template_score.is_object() ? template_score : nlohmann::json::object();
     for (std::size_t i = 0; i < 11 && 4 + 4 * (i + 1) <= block.size(); ++i) {
-        score[kFields[i]] = static_cast<int32_t>(LegacyCursor::Read_SLE(block.data(), 4 + 4 * i, 4));
+        score[kFields[i]] = static_cast<int32_t>(LegacyCursor::Read_SLE(block.data(), block.size(), 4 + 4 * i, 4));
     }
     return score;
 }
@@ -266,7 +266,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     {
         const auto& mouse_layout = Require_Class(schema, "MouseClass");
         auto block = Read_Framed_Object(cursor, mouse_layout, warn);
-        auto decoded = Decode_Raw_Block(mouse_layout, block.data(), schema, warn);
+        auto decoded = Decode_Raw_Block(mouse_layout, std::span<const std::byte>(block.data(), block.size()), schema, warn);
         auto& game_map = Ensure_Object(doc, "GameMap");
         Overlay(game_map, decoded);
         // TD95's TiberiumGrowth/Spread arrays hold 50 cells; NCO's hold
@@ -299,7 +299,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
             const uint32_t raw_offset = field->offset >= 313 ? field->offset - 1 : field->offset;
             if (raw_offset + field->size <= block.size()) {
                 game_map[key] = Legacy_Cell_To_Nco(
-                    static_cast<int32_t>(LegacyCursor::Read_ULE(block.data(), raw_offset, field->size)));
+                    static_cast<int32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), raw_offset, field->size)));
             }
         }
         // The Theater byte is authoritative (it precedes the Mouse block).

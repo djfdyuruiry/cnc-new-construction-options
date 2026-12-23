@@ -95,7 +95,11 @@ void Test_Size_Prefix_Mismatch_Warns_But_Uses_File_Framing()
     auto heap = Read_Heap(cursor, Test_Layout(), Test_Schema(),
                           [&](const std::string& w) { warnings.push_back(w); });
     assert(heap["7"]["Health"] == 80);
-    assert(warnings.size() == 1);
+    // The 19-byte block is one byte short of the layout's trailing
+    // 4-byte Active field: it now defaults (with a warning) instead
+    // of reading past the block.
+    assert(heap["7"].contains("Active") && heap["7"]["Active"] == false);
+    assert(warnings.size() == 2);
     std::cout << "size-prefix warning OK\n";
 }
 
@@ -113,6 +117,27 @@ void Test_Enum_Out_Of_Range_Uses_Default_And_Warns()
     std::cout << "enum fallback OK\n";
 }
 
+void Test_Oversized_Field_Defaults_Instead_Of_Reading_Past_Block()
+{
+    // Schema describes a trailing field the file's block never had
+    // (retail BulletClass is 60 bytes; the patched source adds a
+    // 4-byte IsLocked bitfield group at offset 60). Decoding must
+    // default it, not read whatever follows the block in memory.
+    auto buffer = Heap_Buffer(); // size prefix 20, block is 20 bytes
+    auto layout = Test_Layout();
+    layout.total_size = 24; // schema claims the extra field exists
+    layout.fields.push_back({18, 4, FieldKind::Bool, "Extra", "", 0, FieldKind::Int32, {}, std::nullopt});
+    std::span<const std::byte> span(buffer.data(), buffer.size());
+    LegacyCursor cursor(span);
+    std::vector<std::string> warnings;
+    auto heap = Read_Heap(cursor, layout, Test_Schema(),
+                          [&](const std::string& w) { warnings.push_back(w); });
+    assert(heap["7"]["Health"] == 80);
+    assert(heap["7"].contains("Extra") && heap["7"]["Extra"] == false);
+    assert(!warnings.empty());
+    std::cout << "oversized field defaults OK\n";
+}
+
 } // namespace
 
 int main()
@@ -120,6 +145,7 @@ int main()
     Test_Decode_Heap();
     Test_Size_Prefix_Mismatch_Warns_But_Uses_File_Framing();
     Test_Enum_Out_Of_Range_Uses_Default_And_Warns();
+    Test_Oversized_Field_Defaults_Instead_Of_Reading_Past_Block();
     std::cout << "legacy_heap_test: all passed\n";
     return 0;
 }

@@ -20,7 +20,39 @@ void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const Warni
             out[field.json_name] = nullptr;
         }
     } else {
-        out[field.json_name] = nullptr;
+        // Typed zero default: FROM_JSON asserts numbers/bools/strings,
+        // so a null placeholder for a field that merely fell back
+        // (e.g. MouseClass::Frame, one byte past the file's block)
+        // would abort the whole load. Enums/arrays keep null; callers
+        // overlay them over template values.
+        switch (field.kind) {
+        case FieldKind::Int8:
+        case FieldKind::Int16:
+        case FieldKind::Int32:
+        case FieldKind::Target:
+        case FieldKind::CodedPointer:
+        case FieldKind::HouseOrdinal:
+        case FieldKind::TypeOrdinal:
+            out[field.json_name] = int64_t{0};
+            break;
+        case FieldKind::UInt8:
+        case FieldKind::UInt16:
+        case FieldKind::UInt32:
+            out[field.json_name] = uint32_t{0};
+            break;
+        case FieldKind::Float32:
+            out[field.json_name] = 0.0f;
+            break;
+        case FieldKind::Bool:
+            out[field.json_name] = false;
+            break;
+        case FieldKind::CharBuffer:
+            out[field.json_name] = std::string{};
+            break;
+        default:
+            out[field.json_name] = nullptr;
+            break;
+        }
     }
     if (warn) {
         warn(context + ": no usable source value for '" + field.json_name + "', using default");
@@ -34,56 +66,56 @@ std::string Resolve_Enum(const LegacySchema& schema, const std::string& table_na
     return LegacySaveParser::Resolve_Enum_Name(schema, table_name, ordinal, field.size, warn, context);
 }
 
-nlohmann::json Decode_Scalar(const std::byte* block, const FieldDescriptor& field, FieldKind kind,
+nlohmann::json Decode_Scalar(std::span<const std::byte> block, const FieldDescriptor& field, FieldKind kind,
                              const LegacySchema& schema, const WarningCallback& warn, const std::string& context)
 {
     switch (kind) {
     case FieldKind::Int8:
     case FieldKind::Int16:
     case FieldKind::Int32:
-        return LegacyCursor::Read_SLE(block, field.offset, field.size);
+        return LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, field.size);
     case FieldKind::UInt8:
     case FieldKind::UInt16:
     case FieldKind::UInt32:
-        return LegacyCursor::Read_ULE(block, field.offset, field.size);
+        return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
     case FieldKind::Float32: {
-        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block, field.offset, field.size));
+        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size));
         float value;
         std::memcpy(&value, &bits, sizeof(value));
         return value;
     }
     case FieldKind::Bool:
-        return LegacyCursor::Read_ULE(block, field.offset, field.size) != 0;
+        return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size) != 0;
     case FieldKind::Enum:
         return Resolve_Enum(schema, field.enum_table,
-                            LegacyCursor::Read_SLE(block, field.offset, field.size), field, warn, context);
+                            LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, field.size), field, warn, context);
     case FieldKind::Target: {
         // Legacy TARGET: unsigned short, 12-bit mantissa / 4-bit kind.
         // NCO TARGET: int, 24-bit mantissa / 8-bit kind. Kind order is identical.
-        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block, field.offset, 2));
+        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, 2));
         return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
     }
     case FieldKind::CodedPointer: {
         // Pointer slot coded by Code_All_Pointers(): TARGET in the low 16 bits.
-        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block, field.offset, 4) & 0xFFFFu);
+        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, 4) & 0xFFFFu);
         return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
     }
     case FieldKind::HouseOrdinal:
         // Pointer slot coded as a HousesType ordinal (signed char in the
         // low byte), e.g. TechnoClass::House and HouseClass::Class.
         return LegacySaveParser::Resolve_Enum_Name(schema, "HousesType",
-                                             LegacyCursor::Read_SLE(block, field.offset, 1), 1, warn, context);
+                                             LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, 1), 1, warn, context);
     case FieldKind::TypeOrdinal:
         // Pointer slot coded as a bare type ordinal in the low 16 bits,
         // e.g. AircraftClass::Class (AircraftType). The caller maps the
         // ordinal to a {"Kind", "Instance"} reference for its heap.
-        return LegacyCursor::Read_SLE(block, field.offset, 2);
+        return LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, 2);
     default:
         throw std::runtime_error("Decode_Scalar: unsupported kind");
     }
 }
 
-nlohmann::json Decode_Field(const std::byte* block, const FieldDescriptor& field,
+nlohmann::json Decode_Field(std::span<const std::byte> block, const FieldDescriptor& field,
                             const LegacySchema& schema, const WarningCallback& warn, const std::string& context)
 {
     switch (field.kind) {
@@ -96,16 +128,16 @@ nlohmann::json Decode_Field(const std::byte* block, const FieldDescriptor& field
             // (bit 0 = LSB, rightmost char). Emit it directly so the
             // self-ally bit survives instead of being replaced by the
             // completion default "0000000000".
-            const std::uint32_t value = LegacyCursor::Read_ULE(block, field.offset, field.size);
+            const std::uint32_t value = LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
             std::string bitset_string(10, '0');
             for (std::uint32_t bit = 0; bit < 10; ++bit) {
                 bitset_string[9 - bit] = (value & (1u << bit)) ? '1' : '0';
             }
             return bitset_string;
         }
-        return LegacyCursor::Read_ULE(block, field.offset, field.size);
+        return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
     case FieldKind::CharBuffer: {
-        std::string_view view(reinterpret_cast<const char*>(block + field.offset), field.count);
+        std::string_view view(reinterpret_cast<const char*>(block.data() + field.offset), field.count);
         std::size_t end = view.find('\0');
         return std::string(view.substr(0, end == std::string_view::npos ? view.size() : end));
     }
@@ -134,7 +166,7 @@ nlohmann::json Decode_Field(const std::byte* block, const FieldDescriptor& field
     case FieldKind::CodedPointer:
         return Decode_Scalar(block, field, FieldKind::CodedPointer, schema, warn, context);
     case FieldKind::BitfieldGroup: {
-        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block, field.offset, field.size));
+        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size));
         nlohmann::json group = nlohmann::json::object();
         for (const auto& sub : field.subfields) {
             uint32_t mask = sub.width >= 32 ? 0xFFFFFFFFu : ((1u << sub.width) - 1u);
@@ -285,13 +317,14 @@ nlohmann::json Unflatten_Dotted(const nlohmann::json& flat)
     return nested;
 }
 
-nlohmann::json Decode_Raw_Block(const ClassLayout& layout, const std::byte* block,
+nlohmann::json Decode_Raw_Block(const ClassLayout& layout, std::span<const std::byte> block,
                                 const LegacySchema& schema, const WarningCallback& warn)
 {
-    if (block == nullptr || layout.total_size == 0) {
+    if (block.empty() || layout.total_size == 0) {
         throw LegacyCursorError("Decode_Raw_Block: empty block or layout");
     }
     const std::string context = layout.name;
+    const std::size_t block_size = block.size(); // file framing, not layout.total_size
     nlohmann::json out = nlohmann::json::object();
     for (const auto& field : layout.fields) {
         if (field.offset + field.size > layout.total_size && field.kind != FieldKind::CharBuffer
@@ -329,9 +362,11 @@ nlohmann::json Decode_Raw_Block(const ClassLayout& layout, const std::byte* bloc
         }
         try {
             out[field.json_name] = Decode_Field(block, field, schema, warn, context);
-        } catch (const LegacyCursorError&) {
-            throw;
         } catch (const std::exception& e) {
+            // A field read past the file's block (schema describes a field
+            // the shipped binary never had) defaults, like any other
+            // unmapped value; it must not abort the whole conversion.
+            // Structural truncation is already thrown by Read_Raw_Block.
             Emit_Default(out, field, warn, context + " (decode failed: " + e.what() + ")");
         }
     }
@@ -367,7 +402,7 @@ nlohmann::json Read_Heap(LegacyCursor& cursor, const ClassLayout& layout,
     for (int32_t i = 0; i < count; ++i) {
         int32_t index = cursor.Read_I32();
         auto block = Read_Framed_Object(cursor, layout, warn);
-        heap[std::to_string(index)] = Decode_Raw_Block(layout, block.data(), schema, warn);
+        heap[std::to_string(index)] = Decode_Raw_Block(layout, std::span<const std::byte>(block.data(), block.size()), schema, warn);
     }
     return heap;
 }

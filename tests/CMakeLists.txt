@@ -21,6 +21,17 @@ target_include_directories(test_legacy_converter PRIVATE .. ../tiberiandawn)
 target_link_libraries(test_legacy_converter PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_converter COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.823)
 
+# Retail (unpatched) TD95 save: non-empty Anims/Bullets heaps, 60-byte
+# BulletClass blocks (see legacy_converter_retail_test.cpp).
+add_executable(test_legacy_converter_retail legacy_converter_retail_test.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_schema.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
+target_include_directories(test_legacy_converter_retail PRIVATE .. ../tiberiandawn)
+target_link_libraries(test_legacy_converter_retail PRIVATE nlohmann_json::nlohmann_json)
+add_test(NAME legacy_converter_retail COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter_retail> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.000)
+
 add_executable(test_miscasm miscasm.cpp)
 target_include_directories(test_miscasm PUBLIC .. ../common)
 target_compile_definitions(test_miscasm PUBLIC TRUE_FALSE_DEFINED ENGLISH $<$<CONFIG:Debug>:_DEBUG> _WINDOWS _CRT_SECURE_NO_DEPRECATE _CRT_NONSTDC_NO_DEPRECATE WINSOCK_IPX)

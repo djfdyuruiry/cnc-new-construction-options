@@ -36,7 +36,7 @@ using WarningCallback = std::function<void(const std::string&)>;
 std::string Resolve_Enum_Name(const LegacySchema& schema, const std::string& table_name, int64_t ordinal,
                               uint32_t size, const WarningCallback& warn, const std::string& context);
 
-nlohmann::json Decode_Raw_Block(const ClassLayout& layout, const std::byte* block,
+nlohmann::json Decode_Raw_Block(const ClassLayout& layout, std::span<const std::byte> block,
                                 const LegacySchema& schema, const WarningCallback& warn);
 
 std::vector<std::byte> Read_Framed_Object(LegacyCursor& cursor, const ClassLayout& layout,
