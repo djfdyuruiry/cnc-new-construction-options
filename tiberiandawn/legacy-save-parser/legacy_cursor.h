@@ -15,7 +15,7 @@
  * Every read throws LegacyCursorError on truncation; callers convert that
  * into a failed load rather than misaligning subsequent sections.
  */
-namespace LegacySave {
+namespace LegacySaveParser {
 
 class LegacyCursorError : public std::runtime_error
 {
@@ -58,4 +58,4 @@ private:
     std::size_t Position_ = 0;
 };
 
-} // namespace LegacySave
+} // namespace LegacySaveParser

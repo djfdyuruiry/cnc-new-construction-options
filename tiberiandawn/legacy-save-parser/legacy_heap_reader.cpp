@@ -4,7 +4,7 @@
 #include <cstring>
 #include <stdexcept>
 
-namespace LegacySave {
+namespace LegacySaveParser {
 namespace {
 
 void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const WarningCallback& warn,
@@ -31,7 +31,7 @@ std::string Resolve_Enum(const LegacySchema& schema, const std::string& table_na
                          const FieldDescriptor& field, const WarningCallback& warn,
                          const std::string& context)
 {
-    return LegacySave::Resolve_Enum_Name(schema, table_name, ordinal, field.size, warn, context);
+    return LegacySaveParser::Resolve_Enum_Name(schema, table_name, ordinal, field.size, warn, context);
 }
 
 nlohmann::json Decode_Scalar(const std::byte* block, const FieldDescriptor& field, FieldKind kind,
@@ -71,7 +71,7 @@ nlohmann::json Decode_Scalar(const std::byte* block, const FieldDescriptor& fiel
     case FieldKind::HouseOrdinal:
         // Pointer slot coded as a HousesType ordinal (signed char in the
         // low byte), e.g. TechnoClass::House and HouseClass::Class.
-        return LegacySave::Resolve_Enum_Name(schema, "HousesType",
+        return LegacySaveParser::Resolve_Enum_Name(schema, "HousesType",
                                              LegacyCursor::Read_SLE(block, field.offset, 1), 1, warn, context);
     case FieldKind::TypeOrdinal:
         // Pointer slot coded as a bare type ordinal in the low 16 bits,
@@ -171,6 +171,27 @@ std::string Resolve_Enum_Name(const LegacySchema& schema, const std::string& tab
                               uint32_t size, const WarningCallback& warn, const std::string& context)
 {
     const EnumTable* table = schema.Find_Enum(table_name);
+    if (table != nullptr && !table->converter_type.empty()) {
+        // Preferred path: cast the stored ordinal to the NCO enum type and
+        // let TdTypeConverter produce the string (prefix stripping and INI
+        // patch aliases included), instead of enumerating member names.
+        // Quirky cases are short-circuited first: Watcom packs small enums
+        // to the smallest fitting type, so a 1/2-byte enum with values past
+        // 127 is stored unsigned and a signed read goes negative.
+        const int64_t candidates[] = {ordinal,
+                                      (size == 1 || size == 2) && ordinal < 0
+                                          ? ordinal + (size == 1 ? 256 : 65536)
+                                          : ordinal};
+        for (const int64_t candidate : candidates) {
+            if (const auto name = Resolve_Enum_Via_Type_Converter(table->converter_type, candidate);
+                name.has_value()) {
+                return *name;
+            }
+        }
+        // Hook unavailable (standalone tests) or ordinal unknown to the
+        // converter: fall through to the by_ordinal table below, which
+        // converter-backed tables leave empty, then to the default.
+    }
     const auto lookup = [&](int64_t candidate) -> std::optional<std::string> {
         if (table == nullptr) {
             return std::nullopt;
@@ -351,4 +372,4 @@ nlohmann::json Read_Heap(LegacyCursor& cursor, const ClassLayout& layout,
     return heap;
 }
 
-} // namespace LegacySave
+} // namespace LegacySaveParser

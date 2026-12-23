@@ -12,7 +12,7 @@
 #include "legacy_heap_reader.h"
 #include "legacy_schema.h"
 
-namespace LegacySave {
+namespace LegacySaveParser {
 
 constexpr std::size_t LEGACY_DESCRIP_MAX = 44;
 constexpr std::size_t MOVIE_BUFFER_SIZE = 512; // _MAX_FNAME + _MAX_EXT in the TD95 build
@@ -55,4 +55,4 @@ struct ConvertedDocument {
 ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacySchema& schema,
                                   const nlohmann::json& template_doc, const WarningCallback& warn);
 
-} // namespace LegacySave
+} // namespace LegacySaveParser

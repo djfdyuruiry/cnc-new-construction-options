@@ -10,12 +10,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "legacy/legacy_cursor.h"
-#include "legacy/legacy_heap_reader.h"
+#include "legacy-save-parser/legacy_cursor.h"
+#include "legacy-save-parser/legacy_heap_reader.h"
 
 namespace {
 
-using namespace LegacySave;
+using namespace LegacySaveParser;
 
 std::vector<std::byte> Heap_Buffer()
 {

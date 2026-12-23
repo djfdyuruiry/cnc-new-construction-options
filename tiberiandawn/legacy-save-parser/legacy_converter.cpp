@@ -8,7 +8,7 @@
 #include "legacy_schema_td95.h"
 #endif
 
-namespace LegacySave {
+namespace LegacySaveParser {
 namespace {
 
 constexpr int32_t kTargetMask = 0xFFFF;
@@ -559,4 +559,4 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     return result;
 }
 
-} // namespace LegacySave
+} // namespace LegacySaveParser

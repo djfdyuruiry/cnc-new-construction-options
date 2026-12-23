@@ -187,11 +187,17 @@ if(NOT BUILD_REMASTER_TD)
     # The Remaster flavour gets its own dataset (legacy_schema_remaster.h)
     # in the Phase 3 VM build; never link both.
     list(APPEND TIBDAWN_SRC
-        legacy/legacy_converter.cpp
-        legacy/legacy_cursor.cpp
-        legacy/legacy_heap_reader.cpp
-        legacy/legacy_schema.cpp
+        legacy-save-parser/legacy_converter.cpp
+        legacy-save-parser/legacy_cursor.cpp
+        legacy-save-parser/legacy_heap_reader.cpp
+        legacy-save-parser/legacy_schema.cpp
+        legacy-save-parser/legacy_type_converter.cpp
     )
+    # The game build links the TdTypeConverter-backed enum hook; standalone
+    # decoder tests compile legacy_schema.cpp without this definition and
+    # get the nullopt stub instead.
+    set_source_files_properties(legacy-save-parser/legacy_schema.cpp
+        PROPERTIES COMPILE_DEFINITIONS LEGACY_SAVE_PARSER_HAS_TYPE_CONVERTER)
 endif()
 
 if(CMAKE_CONFIGURATION_TYPES)

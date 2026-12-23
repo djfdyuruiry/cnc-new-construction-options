@@ -13,12 +13,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "legacy/legacy_converter.h"
-#include "legacy/legacy_schema_td95.h"
+#include "legacy-save-parser/legacy_converter.h"
+#include "legacy-save-parser/legacy_schema_td95.h"
 
 namespace {
 
-using namespace LegacySave;
+using namespace LegacySaveParser;
 
 std::vector<std::byte> Read_Fixture(const char* path)
 {

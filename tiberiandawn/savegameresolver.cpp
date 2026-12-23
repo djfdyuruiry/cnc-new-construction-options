@@ -8,8 +8,8 @@
 #include "savegameresolver.h"
 
 #ifndef REMASTER_BUILD
-#include "legacy/legacy_converter.h"
-#include "legacy/legacy_schema_td95.h"
+#include "legacy-save-parser/legacy_converter.h"
+#include "legacy-save-parser/legacy_schema_td95.h"
 #endif
 
 //The implementation of the current save game version
@@ -200,7 +200,7 @@ std::string Scen_Var_To_String(int32_t ordinal)
 // Build a v1 header for a legacy binary save. Deliberately does NOT use
 // SaveGameHeader::Read_Globals(): that dereferences PlayerPtr, which may be
 // null after Clear_Scenario(). Every field is given a valid default instead.
-SaveGameHeader Build_Legacy_Header(const LegacySave::ConvertedDocument& converted)
+SaveGameHeader Build_Legacy_Header(const LegacySaveParser::ConvertedDocument& converted)
 {
     SaveGameHeader header;
     header.Version = SaveGame_v1::Version_Name;
@@ -238,9 +238,9 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
         return std::nullopt;
     }
 
-    const auto& schema = LegacySave::Get_Td95_Schema();
-    LegacySave::LegacyHeaderInfo header_info;
-    if (!LegacySave::Try_Read_Legacy_Header(data, header_info) ||
+    const auto& schema = LegacySaveParser::Get_Td95_Schema();
+    LegacySaveParser::LegacyHeaderInfo header_info;
+    if (!LegacySaveParser::Try_Read_Legacy_Header(data, header_info) ||
         header_info.version != schema.savegame_version) {
         CNC_LOG_ERROR("Legacy save game version mismatch (file 0x{:X}, expected 0x{:X}); refusing "
                          "to load (this build only accepts TD95 saves)",
@@ -255,7 +255,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     const nlohmann::json template_doc = template_save;
 
     std::size_t warning_count = 0;
-    auto converted = LegacySave::Convert_To_Json(
+    auto converted = LegacySaveParser::Convert_To_Json(
         data, schema, template_doc, [&warning_count](const std::string& message) {
             if (warning_count < 20) {
                 CNC_LOG_WARN("Legacy conversion: {}", message);
@@ -554,9 +554,9 @@ std::optional<SaveGameHeader> SaveGameResolver::Load_Header(const std::string& p
     if (const auto full_path = Resolve_Full_Path(path); full_path.has_value()) {
         std::vector<std::byte> data;
         if (Read_All_Bytes(*full_path, data)) {
-            LegacySave::LegacyHeaderInfo info;
-            if (LegacySave::Try_Read_Legacy_Header(data, info) &&
-                info.version == LegacySave::Get_Td95_Schema().savegame_version) {
+            LegacySaveParser::LegacyHeaderInfo info;
+            if (LegacySaveParser::Try_Read_Legacy_Header(data, info) &&
+                info.version == LegacySaveParser::Get_Td95_Schema().savegame_version) {
                 SaveGameHeader legacy_header;
                 legacy_header.Version = SaveGame_v1::Version_Name;
                 legacy_header.ScenarioGameType = "NORMAL";

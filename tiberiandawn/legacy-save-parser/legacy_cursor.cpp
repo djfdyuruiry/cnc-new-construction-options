@@ -3,7 +3,7 @@
 #include <cstring>
 #include <string>
 
-namespace LegacySave {
+namespace LegacySaveParser {
 
 void LegacyCursor::Seek(std::size_t absolute_position)
 {
@@ -117,4 +117,4 @@ int64_t LegacyCursor::Read_SLE(const std::byte* block, std::size_t offset, uint3
     return static_cast<int64_t>(unsigned_value);
 }
 
-} // namespace LegacySave
+} // namespace LegacySaveParser

@@ -24,7 +24,7 @@
  * to schema defaults and are reported. Structural corruption (truncation,
  * size-prefix mismatch) throws LegacyCursorError.
  */
-namespace LegacySave {
+namespace LegacySaveParser {
 
 using WarningCallback = std::function<void(const std::string&)>;
 
@@ -45,4 +45,4 @@ std::vector<std::byte> Read_Framed_Object(LegacyCursor& cursor, const ClassLayou
 nlohmann::json Read_Heap(LegacyCursor& cursor, const ClassLayout& layout,
                          const LegacySchema& schema, const WarningCallback& warn);
 
-} // namespace LegacySave
+} // namespace LegacySaveParser

@@ -21,7 +21,7 @@
 #include <string>
 #include <vector>
 
-namespace LegacySave {
+namespace LegacySaveParser {
 
 enum class FieldKind
 {
@@ -92,6 +92,13 @@ struct EnumTable
     // for contiguous enums, where index = ordinal - first_ordinal.
     // Sparse enums (e.g. DirType: 0, 32, 64, ...) need this.
     std::vector<int32_t> ordinals;
+    // When set, ordinals are ordinal-identical to this NCO enum type and
+    // resolution casts the stored ordinal to it and asks TdTypeConverter
+    // for the string form (prefix stripping / INI patch aliases included).
+    // No member names need enumerating in the schema. Empty for quirky
+    // enums whose legacy ordinals differ from NCO's (AnimType,
+    // PlayerColorType): those keep a by_ordinal table instead.
+    std::string converter_type;
 };
 
 struct LegacySchema
@@ -105,4 +112,14 @@ struct LegacySchema
     const ClassLayout* Find_Class(const std::string& name) const;
 };
 
-} // namespace LegacySave
+/**
+ * Game-build only: resolve a legacy ordinal through TdTypeConverter by
+ * casting it to the named NCO enum type (EnumTable::converter_type).
+ * Returns std::nullopt when no game-build implementation is linked
+ * (standalone decoder tests), when the type is unknown, or when the
+ * ordinal is not a value the converter knows. Callers fall back to the
+ * schema's by_ordinal table (and then the default) in those cases.
+ */
+std::optional<std::string> Resolve_Enum_Via_Type_Converter(std::string_view converter_type, int64_t ordinal);
+
+} // namespace LegacySaveParser

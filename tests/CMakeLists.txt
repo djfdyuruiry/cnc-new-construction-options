@@ -4,19 +4,19 @@ add_dependencies(tests test_miscasm test_face test_rect test_fading test_lcw tes
 # Legacy binary save decoder: self-contained (stdlib + nlohmann/json only),
 # no game/common linkage so it can run on any host.
 add_executable(test_legacy_heap legacy_heap_test.cpp
-    ../tiberiandawn/legacy/legacy_schema.cpp
-    ../tiberiandawn/legacy/legacy_cursor.cpp
-    ../tiberiandawn/legacy/legacy_heap_reader.cpp)
+    ../tiberiandawn/legacy-save-parser/legacy_schema.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp)
 target_include_directories(test_legacy_heap PRIVATE .. ../tiberiandawn)
 target_link_libraries(test_legacy_heap PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_heap COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_heap>)
 
 # TD95 binary -> SaveGame_v1 JSON converter against the genuine fixture.
 add_executable(test_legacy_converter legacy_converter_test.cpp
-    ../tiberiandawn/legacy/legacy_schema.cpp
-    ../tiberiandawn/legacy/legacy_cursor.cpp
-    ../tiberiandawn/legacy/legacy_heap_reader.cpp
-    ../tiberiandawn/legacy/legacy_converter.cpp)
+    ../tiberiandawn/legacy-save-parser/legacy_schema.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
 target_include_directories(test_legacy_converter PRIVATE .. ../tiberiandawn)
 target_link_libraries(test_legacy_converter PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_converter COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.823)
