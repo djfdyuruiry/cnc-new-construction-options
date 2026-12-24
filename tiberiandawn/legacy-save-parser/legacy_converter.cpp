@@ -306,9 +306,9 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 #endif
     cursor.Seek(header_offset + LEGACY_DESCRIP_MAX + 4 + 1 + 4);
     if (result.header.version != schema.savegame_version) {
-        throw LegacyCursorError("Convert_To_Json: SAVEGAME_VERSION mismatch (file 0x" +
-                                std::to_string(result.header.version) + " != schema 0x" +
-                                std::to_string(schema.savegame_version) + ")");
+        throw LegacyCursorError(std::format(
+            "Convert_To_Json: SAVEGAME_VERSION mismatch (file 0x{:X} != schema 0x{:X})",
+            result.header.version, schema.savegame_version));
     }
 
     nlohmann::json doc = template_doc.is_object() ? template_doc : nlohmann::json::object();

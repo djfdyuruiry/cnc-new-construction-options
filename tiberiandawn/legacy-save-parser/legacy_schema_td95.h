@@ -14,7 +14,7 @@ namespace LegacySaveParser {
 inline const LegacySchema& Get_Td95_Schema() {
     static const LegacySchema schema = [] {
         LegacySchema s;
-        s.savegame_version = 0x10001897u;
+        s.savegame_version = 0x1001897u;
         s.classes = {
             { "AircraftClass", 178u, 4u, {
                 {0u, 4u, FieldKind::UInt32, "Coord", "", 0u, FieldKind::Int32, {}, std::nullopt},

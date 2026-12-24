@@ -14,7 +14,7 @@ cross-checked with an MSVC sizeof dump on the Windows VM. Unsupported
 constructs (nested types by value, doubles, unions) are reported, not guessed.
 
 Usage:
-    gen_schema.py <upstream_dir> <output_header> [--validate-version 0x010001897]
+    gen_schema.py <upstream_dir> <output_header> [--validate-version 0x1001897]
 """
 
 import re

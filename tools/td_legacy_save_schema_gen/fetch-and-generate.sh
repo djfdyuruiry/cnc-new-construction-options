@@ -64,11 +64,11 @@ generate_td95() {
     fi
     echo "Generating legacy_schema_td95.h from ${source}"
     # Known +5: the patched source sums to 0x100189C, the retail fixture
-    # to 0x10001897 (MouseClass +1, BulletClass +4). The header is still
+    # to 0x1001897 (MouseClass +1, BulletClass +4). The header is still
     # written on mismatch, so warn instead of failing the run.
     if ! python3 "${script_dir}/gen_schema.py" "${source}" \
             tiberiandawn/legacy-save-parser/legacy_schema_td95.h \
-            --validate-version 0x010001897; then
+            --validate-version 0x1001897; then
         echo "WARNING: TD95 SAVEGAME_VERSION mismatch (known +5, see above)" >&2
     fi
 }
