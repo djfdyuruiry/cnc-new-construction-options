@@ -4,7 +4,9 @@
 #include <format>
 #include <stdexcept>
 
-#ifndef REMASTER_BUILD
+#ifdef REMASTER_BUILD
+#include "legacy_schema_remaster.h"
+#else
 #include "legacy_schema_td95.h"
 #endif
 
@@ -92,10 +94,15 @@ std::vector<int32_t> Read_Layer(LegacyCursor& cursor)
 // MEGAMAPS build numbers them on a 128-wide grid. Translate legacy
 // cell numbers before keying GameMap.Array / GameCellTriggers and
 // before storing ZoneCell / RadarCell, or every row after the first
-// lands on the wrong cell.
+// lands on the wrong cell. The Remaster build is 64-wide like NCO's
+// Remaster variant, so its cell numbers pass through unchanged.
 int32_t Legacy_Cell_To_Nco(int32_t legacy_cell)
 {
+#ifdef REMASTER_BUILD
+    return legacy_cell;
+#else
     return (legacy_cell % 64) + (legacy_cell / 64) * 128;
+#endif
 }
 
 void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json& game_map,
@@ -112,13 +119,18 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
         auto block = Read_Framed_Object(cursor, cell_layout, warn);
         auto decoded = Decode_Raw_Block(cell_layout, std::span<const std::byte>(block.data(), block.size()), schema, warn);
         // NCO expects Flag as an 8-char std::bitset string (bit 0 = Center).
-        if (!block.empty()) {
-            const auto flag_byte = std::to_integer<uint8_t>(block[28]);
-            std::string flag_string(8, '0');
-            for (int bit = 0; bit < 8; ++bit) {
-                flag_string[static_cast<std::size_t>(7 - bit)] = (flag_byte & (1u << bit)) ? '1' : '0';
+        // The schema decodes the Flag union as a raw UInt32, so rebuild the
+        // bitset from its low byte at the layout's Flag offset (28 in TD95,
+        // 36 in the Remaster).
+        for (const auto& candidate : cell_layout.fields) {
+            if (candidate.json_name == "Flag" && candidate.offset < block.size()) {
+                const auto flag_byte = std::to_integer<uint8_t>(block[candidate.offset]);
+                std::string flag_string(8, '0');
+                for (int bit = 0; bit < 8; ++bit) {
+                    flag_string[static_cast<std::size_t>(7 - bit)] = (flag_byte & (1u << bit)) ? '1' : '0';
+                }
+                decoded["Flag"] = flag_string;
             }
-            decoded["Flag"] = flag_string;
         }
         // Optional coded trigger pointer, present iff the IsTrigger bit (4)
         // of the first stored byte group is set.
@@ -229,12 +241,43 @@ nlohmann::json Read_Base(LegacyCursor& cursor, const LegacySchema& schema, const
 
 } // namespace
 
+// Offset of the 53-byte save header within `data`, or data.size() when the
+// prefix is malformed. TD95 saves carry the header at offset 0; Remaster
+// saves prepend the DLLExportClass::Save prologue (DLL API version, fixed
+// 229-byte multiplayer block, six size-prefixed SidebarGlyphxClass saves,
+// SpecialClass (140 bytes), a super-weapons bool, and 4095 zero bytes of
+// expansion padding).
+std::size_t Legacy_Header_Offset(std::span<const std::byte> data)
+{
+#ifdef REMASTER_BUILD
+    try {
+        LegacyCursor cursor(data);
+        (void)cursor.Read_U32(); // CNC_DLL_API_VERSION
+        cursor.Seek(cursor.Position() + 229);
+        for (int i = 0; i < 6; ++i) { // MAX_PLAYERS size-prefixed sidebars
+            const int32_t size = cursor.Read_I32();
+            if (size < 0 || size > (1 << 20)) {
+                return data.size();
+            }
+            cursor.Seek(cursor.Position() + static_cast<std::size_t>(size));
+        }
+        cursor.Seek(cursor.Position() + 140 + 1 + 4095); // SpecialClass, bool, padding
+        return cursor.Position();
+    } catch (const LegacyCursorError&) {
+        return data.size();
+    }
+#else
+    return 0;
+#endif
+}
+
 bool Try_Read_Legacy_Header(std::span<const std::byte> data, LegacyHeaderInfo& out)
 {
-    if (data.size() < LEGACY_DESCRIP_MAX + 4 + 1 + 4) {
+    const std::size_t header_offset = Legacy_Header_Offset(data);
+    if (data.size() < header_offset + LEGACY_DESCRIP_MAX + 4 + 1 + 4) {
         return false;
     }
-    LegacyCursor cursor(data);
+    LegacyCursor cursor(std::span<const std::byte>(data.data() + header_offset, data.size() - header_offset));
     std::string_view raw = cursor.Read_Bytes(LEGACY_DESCRIP_MAX);
     std::size_t end = raw.find_first_of("\0\r\n");
     out.description = std::string(raw.substr(0, end == std::string_view::npos ? raw.size() : end));
@@ -249,10 +292,19 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 {
     LegacyCursor cursor(data);
     ConvertedDocument result;
+    const std::size_t header_offset = Legacy_Header_Offset(data);
     if (!Try_Read_Legacy_Header(data, result.header)) {
         throw LegacyCursorError("Convert_To_Json: truncated file header");
     }
-    cursor.Seek(LEGACY_DESCRIP_MAX + 4 + 1 + 4);
+#ifdef REMASTER_BUILD
+    if (schema.dll_api_version.has_value()) {
+        LegacyCursor prologue(data);
+        if (prologue.Read_U32() != *schema.dll_api_version) {
+            throw LegacyCursorError("Convert_To_Json: CNC_DLL_API_VERSION mismatch");
+        }
+    }
+#endif
+    cursor.Seek(header_offset + LEGACY_DESCRIP_MAX + 4 + 1 + 4);
     if (result.header.version != schema.savegame_version) {
         throw LegacyCursorError("Convert_To_Json: SAVEGAME_VERSION mismatch (file 0x" +
                                 std::to_string(result.header.version) + " != schema 0x" +
@@ -281,10 +333,10 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
             }
         }
         // ZoneCell/RadarCell are legacy 64-wide cell numbers; translate
-        // them to NCO's 128-wide numbering. RadarCell sits in the
-        // 1-byte-drift region of the generated MouseClass layout (from
-        // BandX onward the generated offsets read 1 byte high), so
-        // re-read it from the raw block at the corrected offset.
+        // them to NCO's 128-wide numbering (identity for the Remaster
+        // build). Re-read them from the raw block because the TD95
+        // MouseClass layout drifts 1 byte past BandX; the Remaster
+        // layout is exact.
         for (const char* key : {"ZoneCell", "RadarCell"}) {
             const FieldDescriptor* field = nullptr;
             for (const auto& candidate : mouse_layout.fields) {
@@ -296,7 +348,15 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
             if (field == nullptr) {
                 continue;
             }
+#ifndef REMASTER_BUILD
+            // RadarCell sits in the 1-byte-drift region of the generated
+            // TD95 MouseClass layout (from BandX onward the generated
+            // offsets read 1 byte high), so re-read it at the corrected
+            // offset. The Remaster layout is exact; no correction needed.
             const uint32_t raw_offset = field->offset >= 313 ? field->offset - 1 : field->offset;
+#else
+            const uint32_t raw_offset = field->offset;
+#endif
             if (raw_offset + field->size <= block.size()) {
                 game_map[key] = Legacy_Cell_To_Nco(
                     static_cast<int32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), raw_offset, field->size)));
@@ -304,13 +364,16 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
         }
         // The Theater byte is authoritative (it precedes the Mouse block).
         game_map["Theater"] = Resolve_Enum_Name(schema, "TheaterType", result.theater, 1, warn, "MouseClass");
+#ifndef REMASTER_BUILD
         // HelpClass fields sit after a 1-byte layout drift in the generated
         // MouseClass (their offsets read 1 byte high), so they decode as
         // garbage. Help text is transient UI state; zero it rather than
-        // render a bogus pointer-sized text id.
+        // render a bogus pointer-sized text id. The Remaster layout is
+        // exact, so its HelpClass fields decode correctly.
         for (const char* key : {"Text", "DrawX", "DrawY", "Width", "Cost", "Color", "X", "Y"}) {
             game_map[key] = 0;
         }
+#endif
         // Remember where the cell section starts so trigger pointers can be
         // collected without disturbing the main walk.
         const std::size_t cell_section_offset = cursor.Position();
@@ -476,15 +539,25 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     const int32_t frame = cursor.Read_I32();
     const std::string win_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
     const std::string lose_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
-    const int32_t selected_count = cursor.Read_I32();
-    if (selected_count < 0 || selected_count > 10000) {
-        throw LegacyCursorError("Convert_To_Json: implausible selected-object count");
-    }
-    for (int32_t i = 0; i < selected_count; ++i) {
-        // CurrentObject is a DynamicVectorArrayClass keyed by house; the
-        // legacy list has no house split, so selection is left at the
-        // template value (best-effort) rather than guessing a bucket.
-        (void)Reencode_Target(cursor.Read_I32());
+#ifdef REMASTER_BUILD
+    // Remaster Save_Misc_Values writes one count + target list per house
+    // (SelectedObjectsType::COUNT == HOUSE_COUNT); TD95 writes a single
+    // unkeyed list. CurrentObject is a DynamicVectorArrayClass keyed by
+    // house, and the legacy lists are not restored either way: selection
+    // is left at the template value (best-effort) rather than guessing a
+    // bucket.
+    constexpr int32_t kSelectedHouseCount = 10;
+#else
+    constexpr int32_t kSelectedHouseCount = 1;
+#endif
+    for (int32_t h = 0; h < kSelectedHouseCount; ++h) {
+        const int32_t selected_count = cursor.Read_I32();
+        if (selected_count < 0 || selected_count > 10000) {
+            throw LegacyCursorError("Convert_To_Json: implausible selected-object count");
+        }
+        for (int32_t i = 0; i < selected_count; ++i) {
+            (void)Reencode_Target(cursor.Read_I32());
+        }
     }
     if (warn) {
         warn("Convert_To_Json: CurrentObject selection not restored from legacy misc values; using template");

@@ -29,6 +29,7 @@ void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const Warni
         case FieldKind::Int8:
         case FieldKind::Int16:
         case FieldKind::Int32:
+        case FieldKind::Int64:
         case FieldKind::Target:
         case FieldKind::CodedPointer:
         case FieldKind::HouseOrdinal:
@@ -38,7 +39,8 @@ void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const Warni
         case FieldKind::UInt8:
         case FieldKind::UInt16:
         case FieldKind::UInt32:
-            out[field.json_name] = uint32_t{0};
+        case FieldKind::UInt64:
+            out[field.json_name] = uint64_t{0};
             break;
         case FieldKind::Float32:
             out[field.json_name] = 0.0f;
@@ -73,10 +75,12 @@ nlohmann::json Decode_Scalar(std::span<const std::byte> block, const FieldDescri
     case FieldKind::Int8:
     case FieldKind::Int16:
     case FieldKind::Int32:
+    case FieldKind::Int64:
         return LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, field.size);
     case FieldKind::UInt8:
     case FieldKind::UInt16:
     case FieldKind::UInt32:
+    case FieldKind::UInt64:
         return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
     case FieldKind::Float32: {
         uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size));

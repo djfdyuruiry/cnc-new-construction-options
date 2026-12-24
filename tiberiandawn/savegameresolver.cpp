@@ -7,8 +7,10 @@
 #include "savegame_v1.h"
 #include "savegameresolver.h"
 
-#ifndef REMASTER_BUILD
 #include "legacy-save-parser/legacy_converter.h"
+#ifdef REMASTER_BUILD
+#include "legacy-save-parser/legacy_schema_remaster.h"
+#else
 #include "legacy-save-parser/legacy_schema_td95.h"
 #endif
 
@@ -154,7 +156,6 @@ std::optional<char> First_Non_Whitespace_Byte(const std::string& full_path)
     return std::nullopt;
 }
 
-#ifndef REMASTER_BUILD
 // Map a 1-byte HousesType ordinal to the string form TdTypeConverter expects.
 std::string House_Ordinal_To_String(int32_t ordinal)
 {
@@ -238,13 +239,19 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
         return std::nullopt;
     }
 
+#ifdef REMASTER_BUILD
+    const auto& schema = LegacySaveParser::Get_Remaster_Schema();
+    const char* flavor_name = "Remaster";
+#else
     const auto& schema = LegacySaveParser::Get_Td95_Schema();
+    const char* flavor_name = "TD95";
+#endif
     LegacySaveParser::LegacyHeaderInfo header_info;
     if (!LegacySaveParser::Try_Read_Legacy_Header(data, header_info) ||
         header_info.version != schema.savegame_version) {
         CNC_LOG_ERROR("Legacy save game version mismatch (file 0x{:X}, expected 0x{:X}); refusing "
-                         "to load (this build only accepts TD95 saves)",
-                         header_info.version, schema.savegame_version);
+                         "to load (this build only accepts {} saves)",
+                         header_info.version, schema.savegame_version, flavor_name);
         return std::nullopt;
     }
 
@@ -358,10 +365,12 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     // holds a std::optional<std::string> that memset would corrupt, and its
     // normal constructor is safe.
     complete_heap("HousesHeap", [&] { return Heap_Slot_Default_Object<HouseClass>(Houses, true); });
+#ifndef REMASTER_BUILD
     // TD95 HouseClass has no handicap bias fields; the NoInit completion
     // template leaves them at fixed 0, which zeroes weapon firepower
     // (bullet Strength = Attack * FirepowerBias) and makes every unit
     // deal no damage. Restore the neutral bias of 1.0 for all houses.
+    // The Remaster HouseClass carries real bias fields, decoded above.
     if (converted.doc.contains("Objects") && converted.doc["Objects"].contains("HousesHeap") &&
         converted.doc["Objects"]["HousesHeap"].is_object()) {
         for (auto& [_key, house] : converted.doc["Objects"]["HousesHeap"].items()) {
@@ -373,6 +382,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
             }
         }
     }
+#endif
     complete_heap("TeamTypesHeap", [&] { return Heap_Slot_Default_Object<TeamTypeClass>(TeamTypes, true); });
     complete_heap("TeamsHeap", [&] { return Heap_Slot_Default_Object<TeamClass>(Teams, true); });
     complete_heap("TriggersHeap", [&] { return Heap_Slot_Default_Object<TriggerClass>(Triggers, true); });
@@ -400,10 +410,13 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
                 for (auto& [_key, cell] : converted.doc["GameMap"]["Array"].items()) {
                     if (cell.is_object()) {
                         fill_missing(cell, default_json);
+#ifndef REMASTER_BUILD
                         // TD95 tracks a single visibility flag per cell;
                         // NCO draws from the per-house masks instead.
                         // Attribute the legacy flags to the player house
                         // so explored terrain is not drawn as shroud.
+                        // The Remaster CellClass carries the per-house
+                        // masks directly, so no re-derivation is needed.
                         const auto player_bit = 1u << converted.header.house_ordinal;
                         if (cell.value("IsVisible", false)) {
                             cell["IsVisibleByPlayerMask"] = player_bit;
@@ -411,6 +424,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
                         if (cell.value("IsMapped", false)) {
                             cell["IsMappedByPlayerMask"] = player_bit;
                         }
+#endif
                     }
                 }
             }
@@ -419,10 +433,12 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
         }
     }
 
+#ifndef REMASTER_BUILD
     // Display/Power/Sidebar geometry in the legacy MouseClass block decodes
     // with a 1-byte layout drift (generated offsets read 1 byte high from
     // DisplayClass onward), so restore those resolution-derived keys from a
-    // fresh live-globals snapshot instead of trusting the decode.
+    // fresh live-globals snapshot instead of trusting the decode. The
+    // Remaster MouseClass layout is exact, so its decoded geometry is kept.
     {
         SaveGame_v1 geometry_template;
         geometry_template.Read_Globals();
@@ -443,6 +459,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
             }
         }
     }
+#endif
 
     // Keep the view at the saved position: the fixture's
     // DesiredTacticalCoord decodes as 0, which would make the first
@@ -531,7 +548,6 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     }
     return Hydrate(Build_Legacy_Header(converted), save);
 }
-#endif // REMASTER_BUILD
 
 } // namespace
 
@@ -547,8 +563,7 @@ std::optional<SaveGameHeader> SaveGameResolver::Load_Header(const std::string& p
         return std::nullopt;
     }
 
-#ifndef REMASTER_BUILD
-    // Phase 2b: a legacy TD95 binary save under the same file name — synthesize
+    // Phase 2b: a legacy binary save under the same file name — synthesize
     // a v1 header so the load dialog lists it as valid instead of "(old)".
     // The full conversion still happens in Load().
     if (const auto full_path = Resolve_Full_Path(path); full_path.has_value()) {
@@ -556,7 +571,11 @@ std::optional<SaveGameHeader> SaveGameResolver::Load_Header(const std::string& p
         if (Read_All_Bytes(*full_path, data)) {
             LegacySaveParser::LegacyHeaderInfo info;
             if (LegacySaveParser::Try_Read_Legacy_Header(data, info) &&
+#ifdef REMASTER_BUILD
+                info.version == LegacySaveParser::Get_Remaster_Schema().savegame_version) {
+#else
                 info.version == LegacySaveParser::Get_Td95_Schema().savegame_version) {
+#endif
                 SaveGameHeader legacy_header;
                 legacy_header.Version = SaveGame_v1::Version_Name;
                 legacy_header.ScenarioGameType = "NORMAL";
@@ -574,7 +593,6 @@ std::optional<SaveGameHeader> SaveGameResolver::Load_Header(const std::string& p
             }
         }
     }
-#endif
 
     return std::nullopt;
 }
@@ -603,12 +621,8 @@ std::optional<SaveGameHeader> SaveGameResolver::Load(const std::string& path)
         return std::nullopt;
     }
 
-#ifndef REMASTER_BUILD
-    // Binary file: treat as a legacy TD95 save and auto-convert it.
-    CNC_LOGGER_INFO("Non-JSON save game file detected, attempting legacy TD95 conversion: {}", path);
+    // Binary file: treat as a legacy save (TD95 in the standalone build,
+    // Remaster DLL save in the Remaster build) and auto-convert it.
+    CNC_LOGGER_INFO("Non-JSON save game file detected, attempting legacy conversion: {}", path);
     return Load_Legacy(path);
-#else
-    CNC_LOGGER_ERROR("Binary save game files are not supported by this build yet, file path: {}", path);
-    return std::nullopt;
-#endif
 }

@@ -31,6 +31,8 @@ enum class FieldKind
     UInt8,
     UInt16,
     UInt32,
+    Int64,
+    UInt64,
     Float32,
     Bool,         // 1 or 4 bytes, as recorded in size
     CharBuffer,   // fixed-length NUL-terminated buffer; count = byte length

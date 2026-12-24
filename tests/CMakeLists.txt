@@ -32,6 +32,30 @@ target_include_directories(test_legacy_converter_retail PRIVATE .. ../tiberianda
 target_link_libraries(test_legacy_converter_retail PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_converter_retail COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter_retail> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.000)
 
+# Remaster Collection DLL save -> SaveGame_v1 JSON converter against the
+# genuine siphoned fixture (DLL prologue + 64-wide body). REMASTER_BUILD
+# selects the Remaster schema dataset in legacy_converter.cpp.
+add_executable(test_legacy_converter_remaster legacy_converter_remaster_test.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_schema.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
+target_include_directories(test_legacy_converter_remaster PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_converter_remaster PRIVATE REMASTER_BUILD)
+target_link_libraries(test_legacy_converter_remaster PRIVATE nlohmann_json::nlohmann_json)
+add_test(NAME legacy_converter_remaster COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter_remaster> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/remaster_savegame_nod13c.sav)
+
+if(MSVC)
+    # The generated schema headers contain multi-thousand-line static
+    # initializers that exceed cl.exe's default compiler heap (C1060).
+    set_source_files_properties(
+        legacy_converter_test.cpp
+        legacy_converter_retail_test.cpp
+        legacy_converter_remaster_test.cpp
+        ../tiberiandawn/legacy-save-parser/legacy_converter.cpp
+        PROPERTIES COMPILE_OPTIONS /Zm1024)
+endif()
+
 add_executable(test_miscasm miscasm.cpp)
 target_include_directories(test_miscasm PUBLIC .. ../common)
 target_compile_definitions(test_miscasm PUBLIC TRUE_FALSE_DEFINED ENGLISH $<$<CONFIG:Debug>:_DEBUG> _WINDOWS _CRT_SECURE_NO_DEPRECATE _CRT_NONSTDC_NO_DEPRECATE WINSOCK_IPX)

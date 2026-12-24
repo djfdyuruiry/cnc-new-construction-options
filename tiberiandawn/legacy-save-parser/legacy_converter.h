@@ -38,7 +38,9 @@ struct ConvertedDocument {
 };
 
 /**
- * Convert a complete TD95 binary save into a SaveGame_v1-shaped JSON document.
+ * Convert a complete legacy binary save into a SaveGame_v1-shaped JSON
+ * document. In REMASTER_BUILD this is a Remaster Collection DLL save
+ * (DLLSave prologue + TD95-identical body); otherwise a TD95 Win95 save.
  *
  * The document is built by overlaying decoded legacy values onto
  * `template_doc` (a serialization of current live globals, e.g. from
