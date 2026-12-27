@@ -14,7 +14,7 @@
 //
 // Quirky enums are deliberately absent: AnimType (NCO inserted 14 rot
 // animations before ANIM_SMOKE_M) and PlayerColorType (renumbered) keep
-// by_ordinal tables in the generated schema, resolved before this hook
+// ByOrdinal tables in the generated schema, resolved before this hook
 // is consulted.
 namespace LegacySaveParser {
 namespace {

@@ -26,12 +26,12 @@ public:
 class LegacyCursor
 {
 public:
-    explicit LegacyCursor(std::span<const std::byte> data) : Data_(data) {}
+    explicit LegacyCursor(std::span<const std::byte> data) : Data(data) {}
 
-    std::size_t Position() const { return Position_; }
-    std::size_t Size() const { return Data_.size(); }
-    bool At_End() const { return Position_ >= Data_.size(); }
-    std::size_t Remaining() const { return Data_.size() - Position_; }
+    std::size_t Get_Position() const { return Position; }
+    std::size_t Size() const { return Data.size(); }
+    bool At_End() const { return Position >= Data.size(); }
+    std::size_t Remaining() const { return Data.size() - Position; }
 
     void Seek(std::size_t absolute_position);
 
@@ -61,8 +61,8 @@ public:
 
 private:
     void Require(std::size_t count) const;
-    std::span<const std::byte> Data_;
-    std::size_t Position_ = 0;
+    std::span<const std::byte> Data;
+    std::size_t Position = 0;
 };
 
 } // namespace LegacySaveParser

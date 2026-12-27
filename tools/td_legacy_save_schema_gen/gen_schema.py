@@ -907,7 +907,7 @@ def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dl
              "// Source: " + source_label + str(source_dir),
              *abi_note,
              "// Validate against SAVEGAME_VERSION and real fixtures before relying",
-             "// on them. Field json_name values use upstream names; the converter",
+             "// on them. Field JsonName values use upstream names; the converter",
              "// maps them to SaveGame_v1 keys.",
              '#include "legacy_schema.h"', "",
              "namespace LegacySaveParser {",
@@ -915,10 +915,10 @@ def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dl
              f"inline const LegacySchema& {getter}() {{",
              "    static const LegacySchema schema = [] {",
              "        LegacySchema s;",
-             "        s.savegame_version = 0x" + format(savegame_version, "X") + "u;"]
+             "        s.SaveGameVersion = 0x" + format(savegame_version, "X") + "u;"]
     if dll_api_version is not None:
-        lines.append("        s.dll_api_version = 0x" + format(dll_api_version, "X") + "u;")
-    lines.append("        s.classes = {")
+        lines.append("        s.DllApiVersion = 0x" + format(dll_api_version, "X") + "u;")
+    lines.append("        s.Classes = {")
     scalar_kinds = {"Int8", "Int16", "Int32", "UInt8", "UInt16", "UInt32",
                     "Int64", "UInt64", "Float32", "Bool", "Enum", "Target"}
     for layout in layouts.values():
@@ -1030,7 +1030,7 @@ def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dl
         "VoxType": "VoxType", "WarheadType": "WarheadType",
         "WeaponType": "WeaponType",
     }
-    lines.append("        s.enums = {")
+    lines.append("        s.Enums = {")
     for name in sorted(referenced):
         values = all_enums.get(name)
         if not values:

@@ -7,10 +7,10 @@ namespace LegacySaveParser {
 
 void LegacyCursor::Seek(std::size_t absolute_position)
 {
-    if (absolute_position > Data_.size()) {
+    if (absolute_position > Data.size()) {
         throw LegacyCursorError("LegacyCursor::Seek past end of buffer");
     }
-    Position_ = absolute_position;
+    Position = absolute_position;
 }
 
 void LegacyCursor::Require(std::size_t count) const
@@ -23,7 +23,7 @@ void LegacyCursor::Require(std::size_t count) const
 uint8_t LegacyCursor::Read_U8()
 {
     Require(1);
-    return static_cast<uint8_t>(Data_[Position_++]);
+    return static_cast<uint8_t>(Data[Position++]);
 }
 
 int8_t LegacyCursor::Read_I8()
@@ -34,8 +34,8 @@ int8_t LegacyCursor::Read_I8()
 uint16_t LegacyCursor::Read_U16()
 {
     Require(2);
-    uint16_t value = static_cast<uint16_t>(Read_ULE(Data_.data() + Position_, Remaining(), 0, 2));
-    Position_ += 2;
+    uint16_t value = static_cast<uint16_t>(Read_ULE(Data.data() + Position, Remaining(), 0, 2));
+    Position += 2;
     return value;
 }
 
@@ -47,8 +47,8 @@ int16_t LegacyCursor::Read_I16()
 uint32_t LegacyCursor::Read_U32()
 {
     Require(4);
-    uint32_t value = static_cast<uint32_t>(Read_ULE(Data_.data() + Position_, Remaining(), 0, 4));
-    Position_ += 4;
+    uint32_t value = static_cast<uint32_t>(Read_ULE(Data.data() + Position, Remaining(), 0, 4));
+    Position += 4;
     return value;
 }
 
@@ -78,17 +78,17 @@ bool LegacyCursor::Read_Bool32()
 std::string_view LegacyCursor::Read_Bytes(std::size_t count)
 {
     Require(count);
-    std::string_view view(reinterpret_cast<const char*>(Data_.data() + Position_), count);
-    Position_ += count;
+    std::string_view view(reinterpret_cast<const char*>(Data.data() + Position), count);
+    Position += count;
     return view;
 }
 
 std::vector<std::byte> LegacyCursor::Read_Raw_Block(std::size_t count)
 {
     Require(count);
-    std::vector<std::byte> block(Data_.begin() + static_cast<std::ptrdiff_t>(Position_),
-                                  Data_.begin() + static_cast<std::ptrdiff_t>(Position_ + count));
-    Position_ += count;
+    std::vector<std::byte> block(Data.begin() + static_cast<std::ptrdiff_t>(Position),
+                                  Data.begin() + static_cast<std::ptrdiff_t>(Position + count));
+    Position += count;
     return block;
 }
 

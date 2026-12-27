@@ -10,14 +10,14 @@ namespace {
 void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const WarningCallback& warn,
                   const std::string& context)
 {
-    if (field.json_name.empty()) {
+    if (field.JsonName.empty()) {
         return;
     }
-    if (field.default_json.has_value()) {
+    if (field.DefaultJson.has_value()) {
         try {
-            out[field.json_name] = nlohmann::json::parse(*field.default_json);
+            out[field.JsonName] = nlohmann::json::parse(*field.DefaultJson);
         } catch (const nlohmann::json::exception&) {
-            out[field.json_name] = nullptr;
+            out[field.JsonName] = nullptr;
         }
     } else {
         // Typed zero default: FROM_JSON asserts numbers/bools/strings,
@@ -25,7 +25,7 @@ void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const Warni
         // (e.g. MouseClass::Frame, one byte past the file's block)
         // would abort the whole load. Enums/arrays keep null; callers
         // overlay them over template values.
-        switch (field.kind) {
+        switch (field.Kind) {
         case FieldKind::Int8:
         case FieldKind::Int16:
         case FieldKind::Int32:
@@ -34,30 +34,30 @@ void Emit_Default(nlohmann::json& out, const FieldDescriptor& field, const Warni
         case FieldKind::CodedPointer:
         case FieldKind::HouseOrdinal:
         case FieldKind::TypeOrdinal:
-            out[field.json_name] = int64_t{0};
+            out[field.JsonName] = int64_t{0};
             break;
         case FieldKind::UInt8:
         case FieldKind::UInt16:
         case FieldKind::UInt32:
         case FieldKind::UInt64:
-            out[field.json_name] = uint64_t{0};
+            out[field.JsonName] = uint64_t{0};
             break;
         case FieldKind::Float32:
-            out[field.json_name] = 0.0f;
+            out[field.JsonName] = 0.0f;
             break;
         case FieldKind::Bool:
-            out[field.json_name] = false;
+            out[field.JsonName] = false;
             break;
         case FieldKind::CharBuffer:
-            out[field.json_name] = std::string{};
+            out[field.JsonName] = std::string{};
             break;
         default:
-            out[field.json_name] = nullptr;
+            out[field.JsonName] = nullptr;
             break;
         }
     }
     if (warn) {
-        warn(context + ": no usable source value for '" + field.json_name + "', using default");
+        warn(context + ": no usable source value for '" + field.JsonName + "', using default");
     }
 }
 
@@ -65,7 +65,7 @@ std::string Resolve_Enum(const LegacySchema& schema, const std::string& table_na
                          const FieldDescriptor& field, const WarningCallback& warn,
                          const std::string& context)
 {
-    return LegacySaveParser::Resolve_Enum_Name(schema, table_name, ordinal, field.size, warn, context);
+    return LegacySaveParser::Resolve_Enum_Name(schema, table_name, ordinal, field.Size, warn, context);
 }
 
 nlohmann::json Decode_Scalar(std::span<const std::byte> block, const FieldDescriptor& field, FieldKind kind,
@@ -76,44 +76,44 @@ nlohmann::json Decode_Scalar(std::span<const std::byte> block, const FieldDescri
     case FieldKind::Int16:
     case FieldKind::Int32:
     case FieldKind::Int64:
-        return LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, field.size);
+        return LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, field.Size);
     case FieldKind::UInt8:
     case FieldKind::UInt16:
     case FieldKind::UInt32:
     case FieldKind::UInt64:
-        return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
+        return LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size);
     case FieldKind::Float32: {
-        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size));
+        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size));
         float value;
         std::memcpy(&value, &bits, sizeof(value));
         return value;
     }
     case FieldKind::Bool:
-        return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size) != 0;
+        return LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size) != 0;
     case FieldKind::Enum:
-        return Resolve_Enum(schema, field.enum_table,
-                            LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, field.size), field, warn, context);
+        return Resolve_Enum(schema, field.EnumTable,
+                            LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, field.Size), field, warn, context);
     case FieldKind::Target: {
         // Legacy TARGET: unsigned short, 12-bit mantissa / 4-bit kind.
         // NCO TARGET: int, 24-bit mantissa / 8-bit kind. Kind order is identical.
-        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, 2));
+        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, 2));
         return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
     }
     case FieldKind::CodedPointer: {
         // Pointer slot coded by Code_All_Pointers(): TARGET in the low 16 bits.
-        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, 4) & 0xFFFFu);
+        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, 4) & 0xFFFFu);
         return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
     }
     case FieldKind::HouseOrdinal:
         // Pointer slot coded as a HousesType ordinal (signed char in the
         // low byte), e.g. TechnoClass::House and HouseClass::Class.
         return LegacySaveParser::Resolve_Enum_Name(schema, "HousesType",
-                                             LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, 1), 1, warn, context);
+                                             LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, 1), 1, warn, context);
     case FieldKind::TypeOrdinal:
         // Pointer slot coded as a bare type ordinal in the low 16 bits,
         // e.g. AircraftClass::Class (AircraftType). The caller maps the
         // ordinal to a {"Kind", "Instance"} reference for its heap.
-        return LegacyCursor::Read_SLE(block.data(), block.size(), field.offset, 2);
+        return LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, 2);
     default:
         throw std::runtime_error("Decode_Scalar: unsupported kind");
     }
@@ -122,82 +122,82 @@ nlohmann::json Decode_Scalar(std::span<const std::byte> block, const FieldDescri
 nlohmann::json Decode_Field(std::span<const std::byte> block, const FieldDescriptor& field,
                             const LegacySchema& schema, const WarningCallback& warn, const std::string& context)
 {
-    switch (field.kind) {
+    switch (field.Kind) {
     case FieldKind::UInt8:
     case FieldKind::UInt16:
     case FieldKind::UInt32:
-        if (field.json_name == "Allies") {
+        if (field.JsonName == "Allies") {
             // HouseClass::Allies is a plain unsigned bitmask in the legacy
             // layout, but NCO expects a HOUSE_COUNT-wide bitset string
             // (bit 0 = LSB, rightmost char). Emit it directly so the
             // self-ally bit survives instead of being replaced by the
             // completion default "0000000000".
-            const std::uint32_t value = LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
+            const std::uint32_t value = LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size);
             std::string bitset_string(10, '0');
             for (std::uint32_t bit = 0; bit < 10; ++bit) {
                 bitset_string[9 - bit] = (value & (1u << bit)) ? '1' : '0';
             }
             return bitset_string;
         }
-        return LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size);
+        return LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size);
     case FieldKind::CharBuffer: {
-        std::string_view view(reinterpret_cast<const char*>(block.data() + field.offset), field.count);
+        std::string_view view(reinterpret_cast<const char*>(block.data() + field.Offset), field.Count);
         std::size_t end = view.find('\0');
         return std::string(view.substr(0, end == std::string_view::npos ? view.size() : end));
     }
     case FieldKind::TargetArray: {
         nlohmann::json array = nlohmann::json::array();
-        for (uint32_t i = 0; i < field.count; ++i) {
+        for (uint32_t i = 0; i < field.Count; ++i) {
             FieldDescriptor element = field;
-            element.offset = field.offset + static_cast<std::size_t>(i) * field.size;
-            element.kind = field.size == 4 ? FieldKind::CodedPointer : FieldKind::Target;
+            element.Offset = field.Offset + static_cast<std::size_t>(i) * field.Size;
+            element.Kind = field.Size == 4 ? FieldKind::CodedPointer : FieldKind::Target;
             // TARGET arrays are asserted with JsonUnsignedInt by
             // Object_Target_Array_From_Json; store them unsigned.
             array.push_back(static_cast<uint32_t>(
-                Decode_Scalar(block, element, element.kind, schema, warn, context).get<int64_t>()));
+                Decode_Scalar(block, element, element.Kind, schema, warn, context).get<int64_t>()));
         }
         return array;
     }
     case FieldKind::FixedArray: {
         nlohmann::json array = nlohmann::json::array();
-        for (uint32_t i = 0; i < field.count; ++i) {
+        for (uint32_t i = 0; i < field.Count; ++i) {
             FieldDescriptor element = field;
-            element.offset = field.offset + static_cast<std::size_t>(i) * field.size;
-            array.push_back(Decode_Scalar(block, element, field.element_kind, schema, warn, context));
+            element.Offset = field.Offset + static_cast<std::size_t>(i) * field.Size;
+            array.push_back(Decode_Scalar(block, element, field.ElementKind, schema, warn, context));
         }
         return array;
     }
     case FieldKind::CodedPointer:
         return Decode_Scalar(block, field, FieldKind::CodedPointer, schema, warn, context);
     case FieldKind::BitfieldGroup: {
-        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.offset, field.size));
+        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size));
         nlohmann::json group = nlohmann::json::object();
-        for (const auto& sub : field.subfields) {
-            uint32_t mask = sub.width >= 32 ? 0xFFFFFFFFu : ((1u << sub.width) - 1u);
-            uint32_t value = (bits >> sub.bit_offset) & mask;
-            if (!sub.enum_table.empty()) {
-                group[sub.json_name] = Resolve_Enum(schema, sub.enum_table, value, field, warn, context);
-            } else if (sub.width > 1 && (sub.json_name == "IsTargettingMode" || sub.json_name == "NukePieces" ||
-                                         sub.json_name == "Allies" || sub.json_name == "SpecialRadarFrame" ||
-                                         sub.json_name == "RadarAnimFrame")) {
+        for (const auto& sub : field.Subfields) {
+            uint32_t mask = sub.Width >= 32 ? 0xFFFFFFFFu : ((1u << sub.Width) - 1u);
+            uint32_t value = (bits >> sub.BitOffset) & mask;
+            if (!sub.EnumTable.empty()) {
+                group[sub.JsonName] = Resolve_Enum(schema, sub.EnumTable, value, field, warn, context);
+            } else if (sub.Width > 1 && (sub.JsonName == "IsTargettingMode" || sub.JsonName == "NukePieces" ||
+                                         sub.JsonName == "Allies" || sub.JsonName == "SpecialRadarFrame" ||
+                                         sub.JsonName == "RadarAnimFrame")) {
                 // The only multi-bit bitfields NCO serializes as bitset
                 // strings (BITFIELD_OF_WIDTH_TO_JSON): index 0 is the LSB.
-                std::string bitset_string(sub.width, '0');
-                for (uint32_t bit = 0; bit < sub.width; ++bit) {
-                    bitset_string[static_cast<std::size_t>(sub.width - 1 - bit)] =
+                std::string bitset_string(sub.Width, '0');
+                for (uint32_t bit = 0; bit < sub.Width; ++bit) {
+                    bitset_string[static_cast<std::size_t>(sub.Width - 1 - bit)] =
                         (value & (1u << bit)) ? '1' : '0';
                 }
-                group[sub.json_name] = bitset_string;
+                group[sub.JsonName] = bitset_string;
             } else {
                 // NCO's BITFIELD_FROM_JSON does j.get<bool>() for every other
                 // bitfield, including multi-bit ones like FlashCount.
-                group[sub.json_name] = value != 0;
+                group[sub.JsonName] = value != 0;
             }
         }
         return group;
     }
     default:
-        return Decode_Scalar(block, field, field.kind, schema, warn, context);
+        return Decode_Scalar(block, field, field.Kind, schema, warn, context);
     }
 }
 
@@ -207,7 +207,7 @@ std::string Resolve_Enum_Name(const LegacySchema& schema, const std::string& tab
                               uint32_t size, const WarningCallback& warn, const std::string& context)
 {
     const EnumTable* table = schema.Find_Enum(table_name);
-    if (table != nullptr && !table->converter_type.empty()) {
+    if (table != nullptr && !table->ConverterType.empty()) {
         // Preferred path: cast the stored ordinal to the NCO enum type and
         // let TdTypeConverter produce the string (prefix stripping and INI
         // patch aliases included), instead of enumerating member names.
@@ -219,13 +219,13 @@ std::string Resolve_Enum_Name(const LegacySchema& schema, const std::string& tab
                                           ? ordinal + (size == 1 ? 256 : 65536)
                                           : ordinal};
         for (const int64_t candidate : candidates) {
-            if (const auto name = Resolve_Enum_Via_Type_Converter(table->converter_type, candidate);
+            if (const auto name = Resolve_Enum_Via_Type_Converter(table->ConverterType, candidate);
                 name.has_value()) {
                 return *name;
             }
         }
         // Hook unavailable (standalone tests) or ordinal unknown to the
-        // converter: fall through to the by_ordinal table below, which
+        // converter: fall through to the ByOrdinal table below, which
         // converter-backed tables leave empty, then to the default.
     }
     const auto lookup = [&](int64_t candidate) -> std::optional<std::string> {
@@ -233,28 +233,28 @@ std::string Resolve_Enum_Name(const LegacySchema& schema, const std::string& tab
             return std::nullopt;
         }
         std::size_t index;
-        if (!table->ordinals.empty()) {
-            const auto it = std::lower_bound(table->ordinals.begin(), table->ordinals.end(),
+        if (!table->Ordinals.empty()) {
+            const auto it = std::lower_bound(table->Ordinals.begin(), table->Ordinals.end(),
                                              static_cast<int32_t>(candidate));
-            if (it == table->ordinals.end() || *it != candidate) {
+            if (it == table->Ordinals.end() || *it != candidate) {
                 return std::nullopt;
             }
-            index = static_cast<std::size_t>(it - table->ordinals.begin());
+            index = static_cast<std::size_t>(it - table->Ordinals.begin());
         } else {
-            const int64_t contiguous = candidate - table->first_ordinal;
-            if (contiguous < 0 || contiguous >= static_cast<int64_t>(table->by_ordinal.size())) {
+            const int64_t contiguous = candidate - table->FirstOrdinal;
+            if (contiguous < 0 || contiguous >= static_cast<int64_t>(table->ByOrdinal.size())) {
                 return std::nullopt;
             }
             index = static_cast<std::size_t>(contiguous);
         }
-        std::string name = table->by_ordinal[index];
+        std::string name = table->ByOrdinal[index];
         if (name.empty()) {
             return std::nullopt;
         }
-        if (!table->prefix.empty() && name.starts_with(table->prefix)) {
-            name = name.substr(table->prefix.size());
+        if (!table->Prefix.empty() && name.starts_with(table->Prefix)) {
+            name = name.substr(table->Prefix.size());
         }
-        for (const auto& [from, to] : table->renames) {
+        for (const auto& [from, to] : table->Renames) {
             if (name == from) {
                 return to;
             }
@@ -284,9 +284,9 @@ std::string Resolve_Enum_Name(const LegacySchema& schema, const std::string& tab
     }
     if (warn) {
         warn(context + ": enum '" + table_name + "' ordinal " + std::to_string(ordinal) + " unmapped, using '"
-             + (table != nullptr ? table->default_name : std::string()) + "'");
+             + (table != nullptr ? table->DefaultName : std::string()) + "'");
     }
-    return table != nullptr ? table->default_name : std::string{};
+    return table != nullptr ? table->DefaultName : std::string{};
 }
 
 
@@ -324,24 +324,24 @@ nlohmann::json Unflatten_Dotted(const nlohmann::json& flat)
 nlohmann::json Decode_Raw_Block(const ClassLayout& layout, std::span<const std::byte> block,
                                 const LegacySchema& schema, const WarningCallback& warn)
 {
-    if (block.empty() || layout.total_size == 0) {
+    if (block.empty() || layout.TotalSize == 0) {
         throw LegacyCursorError("Decode_Raw_Block: empty block or layout");
     }
-    const std::string context = layout.name;
-    const std::size_t block_size = block.size(); // file framing, not layout.total_size
+    const std::string context = layout.Name;
+    const std::size_t block_size = block.size(); // file framing, not layout.TotalSize
     nlohmann::json out = nlohmann::json::object();
-    for (const auto& field : layout.fields) {
-        if (field.offset + field.size > layout.total_size && field.kind != FieldKind::CharBuffer
-            && field.kind != FieldKind::TargetArray && field.kind != FieldKind::FixedArray) {
+    for (const auto& field : layout.Fields) {
+        if (field.Offset + field.Size > layout.TotalSize && field.Kind != FieldKind::CharBuffer
+            && field.Kind != FieldKind::TargetArray && field.Kind != FieldKind::FixedArray) {
             // Only reject when the field overruns the schema's known layout;
             // the file's size prefix (trusted by Read_Framed_Object) may
             // legitimately differ by a byte or two.
-            if (field.offset + field.size > layout.total_size + 8) {
-                throw LegacyCursorError("Decode_Raw_Block: field '" + field.json_name + "' overruns "
-                                        + layout.name + " total_size");
+            if (field.Offset + field.Size > layout.TotalSize + 8) {
+                throw LegacyCursorError("Decode_Raw_Block: field '" + field.JsonName + "' overruns "
+                                        + layout.Name + " TotalSize");
             }
         }
-        if (field.kind == FieldKind::BitfieldGroup) {
+        if (field.Kind == FieldKind::BitfieldGroup) {
             // Bitfield storage has no JSON name of its own: flatten each
             // subfield as a top-level key, matching NCO's flat
             // BITFIELD_FROM_JSON(field) expectations.
@@ -351,21 +351,21 @@ nlohmann::json Decode_Raw_Block(const ClassLayout& layout, std::span<const std::
                     out[name] = value;
                 }
             } catch (const std::exception& e) {
-                for (const auto& sub : field.subfields) {
-                    Emit_Default(out, FieldDescriptor{field.offset, field.size, FieldKind::Bool, sub.json_name, "", 0,
+                for (const auto& sub : field.Subfields) {
+                    Emit_Default(out, FieldDescriptor{field.Offset, field.Size, FieldKind::Bool, sub.JsonName, "", 0,
                                                       FieldKind::Int32, {}, std::nullopt},
                                  warn, context + " (bitfield decode failed: " + e.what() + ")");
                 }
             }
             continue;
         }
-        if (field.json_name.empty()) {
+        if (field.JsonName.empty()) {
             // Upstream-only field: its bytes are consumed implicitly by the
             // fixed-size raw block; only report it once per class layout use.
             continue;
         }
         try {
-            out[field.json_name] = Decode_Field(block, field, schema, warn, context);
+            out[field.JsonName] = Decode_Field(block, field, schema, warn, context);
         } catch (const std::exception& e) {
             // A field read past the file's block (schema describes a field
             // the shipped binary never had) defaults, like any other
@@ -381,16 +381,16 @@ std::vector<std::byte> Read_Framed_Object(LegacyCursor& cursor, const ClassLayou
                                           const WarningCallback& warn)
 {
     // Trust the size prefix stored in the file: it is the ground truth for
-    // how many bytes this object occupies. The schema total_size is only a
+    // how many bytes this object occupies. The schema TotalSize is only a
     // cross-check (MouseClass is +1 in the generated schema vs. the fixture).
     int32_t prefix = cursor.Read_I32();
     if (prefix < 0 || prefix > (1 << 20)) {
         throw LegacyCursorError("Read_Framed_Object: implausible size prefix " + std::to_string(prefix)
-                                + " for " + layout.name);
+                                + " for " + layout.Name);
     }
-    if (warn && static_cast<std::uint32_t>(prefix) != layout.total_size) {
-        warn("Read_Framed_Object: size prefix " + std::to_string(prefix) + " != schema total_size "
-             + std::to_string(layout.total_size) + " for " + layout.name + "; using file framing");
+    if (warn && static_cast<std::uint32_t>(prefix) != layout.TotalSize) {
+        warn("Read_Framed_Object: size prefix " + std::to_string(prefix) + " != schema TotalSize "
+             + std::to_string(layout.TotalSize) + " for " + layout.Name + "; using file framing");
     }
     return cursor.Read_Raw_Block(static_cast<std::size_t>(prefix));
 }
@@ -400,7 +400,7 @@ nlohmann::json Read_Heap(LegacyCursor& cursor, const ClassLayout& layout,
 {
     int32_t count = cursor.Read_I32();
     if (count < 0) {
-        throw LegacyCursorError("Read_Heap: negative count for " + layout.name);
+        throw LegacyCursorError("Read_Heap: negative count for " + layout.Name);
     }
     nlohmann::json heap = nlohmann::json::object();
     for (int32_t i = 0; i < count; ++i) {

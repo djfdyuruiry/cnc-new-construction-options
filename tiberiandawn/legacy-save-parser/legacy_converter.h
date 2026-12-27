@@ -20,21 +20,21 @@ constexpr std::size_t WAYPOINT_COUNT = 28;     // WAYPT_COUNT
 constexpr std::size_t VIEW_COUNT = 4;
 
 struct LegacyHeaderInfo {
-    std::string description;      // NUL/CR/LF-trimmed
-    std::uint32_t scenario = 0;   // scenario number from the file header
-    std::int32_t house_ordinal = 0; // 1-byte HousesType ordinal (0=GOOD, 1=BAD, ...)
-    std::uint32_t version = 0;    // SAVEGAME_VERSION as stored in the file
+    std::string Description;      // NUL/CR/LF-trimmed
+    std::uint32_t Scenario = 0;   // scenario number from the file header
+    std::int32_t HouseOrdinal = 0; // 1-byte HousesType ordinal (0=GOOD, 1=BAD, ...)
+    std::uint32_t Version = 0;    // SAVEGAME_VERSION as stored in the file
 };
 
 /** Parse only the 53-byte file header. Returns false on truncation. */
 bool Try_Read_Legacy_Header(std::span<const std::byte> data, LegacyHeaderInfo& out);
 
 struct ConvertedDocument {
-    nlohmann::json doc;          // complete SaveGame_v1-shaped document (template overlaid)
-    LegacyHeaderInfo header;
-    std::int32_t scen_dir = 0;   // signed-char ScenarioDirType ordinal from misc values
-    std::int32_t scen_var = 0;   // signed-char ScenarioVarType ordinal from misc values
-    std::uint8_t theater = 0;    // TheaterType ordinal byte preceding the Mouse block
+    nlohmann::json Doc;          // complete SaveGame_v1-shaped document (template overlaid)
+    LegacyHeaderInfo Header;
+    std::int32_t ScenDir = 0;   // signed-char ScenarioDirType ordinal from misc values
+    std::int32_t ScenVar = 0;   // signed-char ScenarioVarType ordinal from misc values
+    std::uint8_t Theater = 0;    // TheaterType ordinal byte preceding the Mouse block
 };
 
 /**

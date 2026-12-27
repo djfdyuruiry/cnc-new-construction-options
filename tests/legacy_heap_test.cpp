@@ -40,28 +40,28 @@ std::vector<std::byte> Heap_Buffer()
 ClassLayout Test_Layout()
 {
     ClassLayout layout;
-    layout.name = "TestClass";
-    layout.total_size = 20;
-    layout.vtable_size = 4;
-    layout.fields = {
+    layout.Name = "TestClass";
+    layout.TotalSize = 20;
+    layout.VtableSize = 4;
+    layout.Fields = {
         {8, 4, FieldKind::Int32, "Health", "", 0, FieldKind::Int32, {}, std::nullopt},
         {12, 1, FieldKind::Enum, "House", "HousesType", 0, FieldKind::Int32, {}, std::nullopt},
         {16, 4, FieldKind::CodedPointer, "TargetRef", "", 0, FieldKind::Int32, {}, std::nullopt},
     };
     // Active is at offset 16? No: block is vtable(4) Health(4) House(1) pad(3) Target(4) Active(4) = 20.
     // Correct offsets: Health=4, House=8, Target=12, Active=16.
-    layout.fields[0].offset = 4;
-    layout.fields[1].offset = 8;
-    layout.fields[2].offset = 12;
-    layout.fields.push_back({16, 4, FieldKind::Bool, "Active", "", 0, FieldKind::Int32, {}, std::nullopt});
+    layout.Fields[0].Offset = 4;
+    layout.Fields[1].Offset = 8;
+    layout.Fields[2].Offset = 12;
+    layout.Fields.push_back({16, 4, FieldKind::Bool, "Active", "", 0, FieldKind::Int32, {}, std::nullopt});
     return layout;
 }
 
 LegacySchema Test_Schema()
 {
     LegacySchema schema;
-    schema.savegame_version = 0x1234;
-    schema.enums.push_back({"HousesType", {"NONE", "GOOD", "BAD"}, {}, "NONE"});
+    schema.SaveGameVersion = 0x1234;
+    schema.Enums.push_back({"HousesType", {"NONE", "GOOD", "BAD"}, {}, "NONE"});
     return schema;
 }
 
@@ -125,8 +125,8 @@ void Test_Oversized_Field_Defaults_Instead_Of_Reading_Past_Block()
     // default it, not read whatever follows the block in memory.
     auto buffer = Heap_Buffer(); // size prefix 20, block is 20 bytes
     auto layout = Test_Layout();
-    layout.total_size = 24; // schema claims the extra field exists
-    layout.fields.push_back({18, 4, FieldKind::Bool, "Extra", "", 0, FieldKind::Int32, {}, std::nullopt});
+    layout.TotalSize = 24; // schema claims the extra field exists
+    layout.Fields.push_back({18, 4, FieldKind::Bool, "Extra", "", 0, FieldKind::Int32, {}, std::nullopt});
     std::span<const std::byte> span(buffer.data(), buffer.size());
     LegacyCursor cursor(span);
     std::vector<std::string> warnings;

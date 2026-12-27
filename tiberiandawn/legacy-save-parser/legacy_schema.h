@@ -48,67 +48,67 @@ enum class FieldKind
 
 struct BitfieldSubfield
 {
-    std::string json_name;
-    uint32_t bit_offset = 0;
-    uint32_t width = 0;
-    // JSON value written for this subfield: raw integer, unless enum_table is set.
-    std::string enum_table;
-    std::optional<std::string> default_json;
+    std::string JsonName;
+    uint32_t BitOffset = 0;
+    uint32_t Width = 0;
+    // JSON value written for this subfield: raw integer, unless EnumTable is set.
+    std::string EnumTable;
+    std::optional<std::string> DefaultJson;
 };
 
 struct FieldDescriptor
 {
-    uint32_t offset = 0;
-    uint32_t size = 0; // byte size of the storage unit (element size for arrays)
-    FieldKind kind = FieldKind::Int32;
-    std::string json_name; // empty => upstream-only field: skip (and warn)
-    std::string enum_table; // for Enum / FixedArray of enums / bitfield enums
-    uint32_t count = 0; // CharBuffer length, array element count
-    FieldKind element_kind = FieldKind::Int32; // FixedArray only
-    std::vector<BitfieldSubfield> subfields; // BitfieldGroup only
-    std::optional<std::string> default_json; // emitted when source field missing/unmapped
+    uint32_t Offset = 0;
+    uint32_t Size = 0; // byte size of the storage unit (element size for arrays)
+    FieldKind Kind = FieldKind::Int32;
+    std::string JsonName; // empty => upstream-only field: skip (and warn)
+    std::string EnumTable; // for Enum / FixedArray of enums / bitfield enums
+    uint32_t Count = 0; // CharBuffer length, array element count
+    FieldKind ElementKind = FieldKind::Int32; // FixedArray only
+    std::vector<BitfieldSubfield> Subfields; // BitfieldGroup only
+    std::optional<std::string> DefaultJson; // emitted when source field missing/unmapped
 };
 
 struct ClassLayout
 {
-    std::string name; // upstream class name, e.g. "UnitClass"
-    uint32_t total_size = 0; // sizeof() under the source ABI, incl. vtable
-    uint32_t vtable_size = 4; // Win32: 4. Skipped, never decoded.
-    std::vector<FieldDescriptor> fields; // flattened, base classes first
+    std::string Name; // upstream class name, e.g. "UnitClass"
+    uint32_t TotalSize = 0; // sizeof() under the source ABI, incl. vtable
+    uint32_t VtableSize = 4; // Win32: 4. Skipped, never decoded.
+    std::vector<FieldDescriptor> Fields; // flattened, base classes first
 };
 
-/** Upstream enum: ordinal -> name, plus renames to the NCO name FROM_JSON expects. */
+/** Upstream enum: ordinal -> name, plus Renames to the NCO name FROM_JSON expects. */
 struct EnumTable
 {
-    std::string name; // upstream enum name, e.g. "HousesType"
-    std::vector<std::string> by_ordinal; // index = ordinal - first_ordinal
+    std::string Name; // upstream enum name, e.g. "HousesType"
+    std::vector<std::string> ByOrdinal; // index = ordinal - FirstOrdinal
     // upstream name -> NCO name, for enums renamed between versions
-    std::vector<std::pair<std::string, std::string>> renames;
-    std::string default_name; // emitted (with warning) for out-of-range ordinals
-    int32_t first_ordinal = 0; // smallest ordinal in by_ordinal (e.g. -1 for HOUSE_NONE)
+    std::vector<std::pair<std::string, std::string>> Renames;
+    std::string DefaultName; // emitted (with warning) for out-of-range ordinals
+    int32_t FirstOrdinal = 0; // smallest ordinal in ByOrdinal (e.g. -1 for HOUSE_NONE)
     // Common member-name prefix (e.g. "MISSION_") stripped before emission,
     // matching TdTypeConverter's string form. Renames then map the stripped
     // name to INI patch aliases (e.g. BAD -> BADGUY).
-    std::string prefix;
-    // Explicit ordinal for each by_ordinal entry (parallel vector). Empty
-    // for contiguous enums, where index = ordinal - first_ordinal.
+    std::string Prefix;
+    // Explicit ordinal for each ByOrdinal entry (parallel vector). Empty
+    // for contiguous enums, where index = ordinal - FirstOrdinal.
     // Sparse enums (e.g. DirType: 0, 32, 64, ...) need this.
-    std::vector<int32_t> ordinals;
+    std::vector<int32_t> Ordinals;
     // When set, ordinals are ordinal-identical to this NCO enum type and
     // resolution casts the stored ordinal to it and asks TdTypeConverter
     // for the string form (prefix stripping / INI patch aliases included).
     // No member names need enumerating in the schema. Empty for quirky
     // enums whose legacy ordinals differ from NCO's (AnimType,
-    // PlayerColorType): those keep a by_ordinal table instead.
-    std::string converter_type;
+    // PlayerColorType): those keep a ByOrdinal table instead.
+    std::string ConverterType;
 };
 
 struct LegacySchema
 {
-    uint32_t savegame_version = 0; // upstream SAVEGAME_VERSION value
-    std::optional<uint32_t> dll_api_version; // Remaster only
-    std::vector<EnumTable> enums;
-    std::vector<ClassLayout> classes;
+    uint32_t SaveGameVersion = 0; // upstream SAVEGAME_VERSION value
+    std::optional<uint32_t> DllApiVersion; // Remaster only
+    std::vector<EnumTable> Enums;
+    std::vector<ClassLayout> Classes;
 
     const EnumTable* Find_Enum(const std::string& name) const;
     const ClassLayout* Find_Class(const std::string& name) const;
@@ -116,11 +116,11 @@ struct LegacySchema
 
 /**
  * Game-build only: resolve a legacy ordinal through TdTypeConverter by
- * casting it to the named NCO enum type (EnumTable::converter_type).
+ * casting it to the named NCO enum type (EnumTable::ConverterType).
  * Returns std::nullopt when no game-build implementation is linked
  * (standalone decoder tests), when the type is unknown, or when the
  * ordinal is not a value the converter knows. Callers fall back to the
- * schema's by_ordinal table (and then the default) in those cases.
+ * schema's ByOrdinal table (and then the default) in those cases.
  */
 std::optional<std::string> Resolve_Enum_Via_Type_Converter(std::string_view converter_type, int64_t ordinal);
 

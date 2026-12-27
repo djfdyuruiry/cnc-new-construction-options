@@ -15,7 +15,7 @@
  * (heap -> object by index -> field values, see TFixedIHeapClass::TO_JSON).
  *
  * Legacy framing: int32 count, then per object: int32 heap index, int32
- * size prefix (== ClassLayout.total_size, asserted), raw object bytes
+ * size prefix (== ClassLayout.TotalSize, asserted), raw object bytes
  * including the 4-byte vtable. Field decoding is purely schema-driven and
  * host-ABI independent.
  *

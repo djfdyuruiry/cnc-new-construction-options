@@ -64,21 +64,21 @@ int main(int argc, char* argv[])
     const char* fixture_path = argc > 1 ? argv[1] : "tests/fixtures/savegame.000";
     const auto data = Read_Fixture(fixture_path);
     const auto& schema = Get_Td95_Schema();
-    assert(schema.savegame_version == 0x1001897u);
+    assert(schema.SaveGameVersion == 0x1001897u);
 
     LegacyHeaderInfo header;
     assert(Try_Read_Legacy_Header(data, header));
-    assert(header.scenario == 1);
-    assert(header.house_ordinal == 0); // HOUSE_GOOD (GDI)
-    assert(header.version == 0x1001897u);
+    assert(header.Scenario == 1);
+    assert(header.HouseOrdinal == 0); // HOUSE_GOOD (GDI)
+    assert(header.Version == 0x1001897u);
 
     std::size_t warnings = 0;
     const auto converted = Convert_To_Json(data, schema, Template_Doc(),
                                            [&warnings](const std::string&) { ++warnings; });
 
-    const auto& doc = converted.doc;
-    assert(converted.header.scenario == 1);
-    assert(converted.theater == 2); // THEATER_TEMPERATE
+    const auto& doc = converted.Doc;
+    assert(converted.Header.Scenario == 1);
+    assert(converted.Theater == 2); // THEATER_TEMPERATE
 
     // Heaps: counts from an independent byte walk of this fixture.
     const auto& objects = doc["Objects"];

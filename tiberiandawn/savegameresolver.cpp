@@ -206,23 +206,23 @@ SaveGameHeader Build_Legacy_Header(const LegacySaveParser::ConvertedDocument& co
     SaveGameHeader header;
     header.Version = SaveGame_v1::Version_Name;
     header.ScenarioGameType = "NORMAL";
-    header.ScenarioID = static_cast<int>(converted.header.scenario);
-    header.ScenarioDirection = Scen_Dir_To_String(converted.scen_dir);
+    header.ScenarioID = static_cast<int>(converted.Header.Scenario);
+    header.ScenarioDirection = Scen_Dir_To_String(converted.ScenDir);
     if (header.ScenarioDirection.empty()) {
         header.ScenarioDirection = "NONE";
     }
-    header.ScenarioVariation = Scen_Var_To_String(converted.scen_var);
+    header.ScenarioVariation = Scen_Var_To_String(converted.ScenVar);
     if (header.ScenarioVariation.empty()) {
         header.ScenarioVariation = "NONE";
     }
     header.ScenarioName = std::nullopt;
-    const auto house = House_Ordinal_To_String(converted.header.house_ordinal);
+    const auto house = House_Ordinal_To_String(converted.Header.HouseOrdinal);
     header.PlayerHouseType = house.empty() ? "GOODGUY" : house;
     header.PlayerActsLikeType = header.PlayerHouseType;
-    header.PlayerType = converted.header.house_ordinal == 1 ? "NOD"
-                        : converted.header.house_ordinal == 3 ? "JP"
-                        : converted.header.house_ordinal >= 4 ? "MPLAYER" : "GDI";
-    header.Description = converted.header.description;
+    header.PlayerType = converted.Header.HouseOrdinal == 1 ? "NOD"
+                        : converted.Header.HouseOrdinal == 3 ? "JP"
+                        : converted.Header.HouseOrdinal >= 4 ? "MPLAYER" : "GDI";
+    header.Description = converted.Header.Description;
     header.ScreenshotBase64.clear();
     return header;
 }
@@ -248,10 +248,10 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
 #endif
     LegacySaveParser::LegacyHeaderInfo header_info;
     if (!LegacySaveParser::Try_Read_Legacy_Header(data, header_info) ||
-        header_info.version != schema.savegame_version) {
+        header_info.Version != schema.SaveGameVersion) {
         CNC_LOG_ERROR("Legacy save game version mismatch (file 0x{:X}, expected 0x{:X}); refusing "
                          "to load (this build only accepts {} saves)",
-                         header_info.version, schema.savegame_version, flavor_name);
+                         header_info.Version, schema.SaveGameVersion, flavor_name);
         return std::nullopt;
     }
 
@@ -297,8 +297,8 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
         };
     const auto complete_heap = [&](const char* json_key, auto make_default) {
         CNC_LOG_DEBUG("Legacy conversion: completing {}", json_key);
-        if (!converted.doc.contains("Objects") || !converted.doc["Objects"].contains(json_key) ||
-            !converted.doc["Objects"][json_key].is_object()) {
+        if (!converted.Doc.contains("Objects") || !converted.Doc["Objects"].contains(json_key) ||
+            !converted.Doc["Objects"][json_key].is_object()) {
             return;
         }
         nlohmann::json default_object;
@@ -311,9 +311,9 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
         if (!default_object.is_object()) {
             return;
         }
-        for (const auto& [index, object] : converted.doc["Objects"][json_key].items()) {
+        for (const auto& [index, object] : converted.Doc["Objects"][json_key].items()) {
             if (object.is_object()) {
-                fill_missing(converted.doc["Objects"][json_key][index], default_object);
+                fill_missing(converted.Doc["Objects"][json_key][index], default_object);
             }
         }
     };
@@ -335,8 +335,8 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
             object["Class"] = reference;
         }
     };
-    if (converted.doc.contains("Objects")) {
-        auto& objects = converted.doc["Objects"];
+    if (converted.Doc.contains("Objects")) {
+        auto& objects = converted.Doc["Objects"];
         if (objects.contains("AircraftHeap")) {
             techno_class_to_reference(objects["AircraftHeap"], KIND_AIRCRAFT,
                                       [](int o) { return TdTypeConverter::To_String(static_cast<AircraftType>(o)); });
@@ -371,9 +371,9 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     // (bullet Strength = Attack * FirepowerBias) and makes every unit
     // deal no damage. Restore the neutral bias of 1.0 for all houses.
     // The Remaster HouseClass carries real bias fields, decoded above.
-    if (converted.doc.contains("Objects") && converted.doc["Objects"].contains("HousesHeap") &&
-        converted.doc["Objects"]["HousesHeap"].is_object()) {
-        for (auto& [_key, house] : converted.doc["Objects"]["HousesHeap"].items()) {
+    if (converted.Doc.contains("Objects") && converted.Doc["Objects"].contains("HousesHeap") &&
+        converted.Doc["Objects"]["HousesHeap"].is_object()) {
+        for (auto& [_key, house] : converted.Doc["Objects"]["HousesHeap"].items()) {
             if (house.is_object()) {
                 for (const char* key : {"FirepowerBias", "GroundspeedBias", "AirspeedBias", "ArmorBias",
                                         "ROFBias", "CostBias", "BuildSpeedBias", "RepairDelay", "BuildDelay"}) {
@@ -401,13 +401,13 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     // Cells: complete each decoded cell from a default-constructed
     // CellClass so NCO-only keys (IsMappedByPlayerMask, OverrideLand,
     // CTFFlag, ...) that the legacy layout does not carry are present.
-    if (converted.doc.contains("GameMap") && converted.doc["GameMap"].contains("Array") &&
-        converted.doc["GameMap"]["Array"].is_object()) {
+    if (converted.Doc.contains("GameMap") && converted.Doc["GameMap"].contains("Array") &&
+        converted.Doc["GameMap"]["Array"].is_object()) {
         try {
             const CellClass default_cell;
             const nlohmann::json default_json = nlohmann::json(default_cell);
             if (default_json.is_object()) {
-                for (auto& [_key, cell] : converted.doc["GameMap"]["Array"].items()) {
+                for (auto& [_key, cell] : converted.Doc["GameMap"]["Array"].items()) {
                     if (cell.is_object()) {
                         fill_missing(cell, default_json);
 #ifndef REMASTER_BUILD
@@ -417,7 +417,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
                         // so explored terrain is not drawn as shroud.
                         // The Remaster CellClass carries the per-house
                         // masks directly, so no re-derivation is needed.
-                        const auto player_bit = 1u << converted.header.house_ordinal;
+                        const auto player_bit = 1u << converted.Header.HouseOrdinal;
                         if (cell.value("IsVisible", false)) {
                             cell["IsVisibleByPlayerMask"] = player_bit;
                         }
@@ -443,7 +443,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
         SaveGame_v1 geometry_template;
         geometry_template.Read_Globals();
         const nlohmann::json& fresh_map = geometry_template.GameMap;
-        if (converted.doc.contains("GameMap") && converted.doc["GameMap"].is_object() && fresh_map.is_object()) {
+        if (converted.Doc.contains("GameMap") && converted.Doc["GameMap"].is_object() && fresh_map.is_object()) {
             for (const char* key : {"Credits", "TacLeptonWidth", "TacLeptonHeight", "TacPixelX", "TacPixelY",
                                     "BandX", "BandY", "NewX", "NewY", "RadX", "RadOffX", "RadY", "RadOffY",
                                     "RadWidth", "RadHeight", "RadIWidth", "RadIHeight", "RadPWidth",
@@ -454,7 +454,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
                                     "ButtonOneWidth", "ButtonTwoWidth", "ButtonThreeWidth", "ButtonHeight",
                                     "ZoomFactor", "PixelPtr", "XSize", "YSize", "Size"}) {
                 if (fresh_map.contains(key)) {
-                    converted.doc["GameMap"][key] = fresh_map[key];
+                    converted.Doc["GameMap"][key] = fresh_map[key];
                 }
             }
         }
@@ -467,8 +467,8 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     // input modes decoded from the drifted bitfield group (repair,
     // sell, ion-targetting, rubber-band): leaving them set makes
     // clicks preempt unit selection instead of selecting.
-    if (converted.doc.contains("GameMap") && converted.doc["GameMap"].is_object()) {
-        auto& game_map = converted.doc["GameMap"];
+    if (converted.Doc.contains("GameMap") && converted.Doc["GameMap"].is_object()) {
+        auto& game_map = converted.Doc["GameMap"];
         if (game_map.contains("TacticalCoord")) {
             game_map["DesiredTacticalCoord"] = game_map["TacticalCoord"];
         }
@@ -488,9 +488,9 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
     // overwrites the first and yields a single object instead of an array.
     // Duplicate the decoded object into a two-element array (the sidebar
     // recalculates strip geometry on load, so identical columns are fine).
-    if (converted.doc.contains("GameMap") && converted.doc["GameMap"].contains("Column") &&
-        converted.doc["GameMap"]["Column"].is_object()) {
-        auto columns = nlohmann::json::array({converted.doc["GameMap"]["Column"], converted.doc["GameMap"]["Column"]});
+    if (converted.Doc.contains("GameMap") && converted.Doc["GameMap"].contains("Column") &&
+        converted.Doc["GameMap"]["Column"].is_object()) {
+        auto columns = nlohmann::json::array({converted.Doc["GameMap"]["Column"], converted.Doc["GameMap"]["Column"]});
         // Buildables is BuildType[30] in NCO; the legacy decode flattened it
         // to a single (mistyped) object. The sidebar rebuilds buildable
         // lists on load, so fabricate empty entries.
@@ -504,7 +504,7 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
                 column["Buildables"] = buildables;
             }
         }
-        converted.doc["GameMap"]["Column"] = columns;
+        converted.Doc["GameMap"]["Column"] = columns;
     }
 
     // Template-snapshot VectorClass objects can be internally inconsistent
@@ -535,15 +535,15 @@ std::optional<SaveGameHeader> Load_Legacy(const std::string& path)
             }
         }
     };
-    fix_vector_sizes(converted.doc);
+    fix_vector_sizes(converted.Doc);
 
     if (const char* dump_path = std::getenv("NCO_DEBUG_DUMP_LEGACY_JSON"); dump_path != nullptr) {
         std::ofstream dump_stream(dump_path);
-        dump_stream << converted.doc.dump(1);
+        dump_stream << converted.Doc.dump(1);
     }
 
     SaveGame_v1 save;
-    if (!save.Load_From_Json(converted.doc)) {
+    if (!save.Load_From_Json(converted.Doc)) {
         return std::nullopt;
     }
     return Hydrate(Build_Legacy_Header(converted), save);
@@ -572,22 +572,22 @@ std::optional<SaveGameHeader> SaveGameResolver::Load_Header(const std::string& p
             LegacySaveParser::LegacyHeaderInfo info;
             if (LegacySaveParser::Try_Read_Legacy_Header(data, info) &&
 #ifdef REMASTER_BUILD
-                info.version == LegacySaveParser::Get_Remaster_Schema().savegame_version) {
+                info.Version == LegacySaveParser::Get_Remaster_Schema().SaveGameVersion) {
 #else
-                info.version == LegacySaveParser::Get_Td95_Schema().savegame_version) {
+                info.Version == LegacySaveParser::Get_Td95_Schema().SaveGameVersion) {
 #endif
                 SaveGameHeader legacy_header;
                 legacy_header.Version = SaveGame_v1::Version_Name;
                 legacy_header.ScenarioGameType = "NORMAL";
-                legacy_header.ScenarioID = static_cast<int>(info.scenario);
+                legacy_header.ScenarioID = static_cast<int>(info.Scenario);
                 legacy_header.ScenarioDirection = "NONE";
                 legacy_header.ScenarioVariation = "NONE";
                 legacy_header.ScenarioName = std::nullopt;
-                const auto house = House_Ordinal_To_String(info.house_ordinal);
+                const auto house = House_Ordinal_To_String(info.HouseOrdinal);
                 legacy_header.PlayerHouseType = house.empty() ? "GOODGUY" : house;
                 legacy_header.PlayerActsLikeType = legacy_header.PlayerHouseType;
                 legacy_header.PlayerType = "GDI";
-                legacy_header.Description = info.description;
+                legacy_header.Description = info.Description;
                 legacy_header.ScreenshotBase64.clear();
                 return legacy_header;
             }

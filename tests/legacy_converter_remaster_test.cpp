@@ -65,22 +65,22 @@ int main(int argc, char* argv[])
     const char* fixture_path = argc > 1 ? argv[1] : "tests/fixtures/remaster_savegame_nod13c.sav";
     const auto data = Read_Fixture(fixture_path);
     const auto& schema = Get_Remaster_Schema();
-    assert(schema.savegame_version == 0x1002F8Cu);
-    assert(schema.dll_api_version.has_value() && *schema.dll_api_version == 0x102u);
+    assert(schema.SaveGameVersion == 0x1002F8Cu);
+    assert(schema.DllApiVersion.has_value() && *schema.DllApiVersion == 0x102u);
 
     LegacyHeaderInfo header;
     assert(Try_Read_Legacy_Header(data, header));
-    assert(header.scenario == 13);
-    assert(header.house_ordinal == 1); // HOUSE_BAD (NOD)
-    assert(header.version == 0x1002F8Cu);
+    assert(header.Scenario == 13);
+    assert(header.HouseOrdinal == 1); // HOUSE_BAD (NOD)
+    assert(header.Version == 0x1002F8Cu);
 
     std::size_t warnings = 0;
     const auto converted = Convert_To_Json(data, schema, Template_Doc(),
                                            [&warnings](const std::string&) { ++warnings; });
 
-    const auto& doc = converted.doc;
-    assert(converted.header.scenario == 13);
-    assert(converted.theater == 0); // THEATER_DESERT
+    const auto& doc = converted.Doc;
+    assert(converted.Header.Scenario == 13);
+    assert(converted.Theater == 0); // THEATER_DESERT
 
     // Heaps: counts from the independent Python walk of this fixture.
     const auto& objects = doc["Objects"];

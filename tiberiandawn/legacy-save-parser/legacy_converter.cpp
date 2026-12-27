@@ -159,12 +159,12 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
         // The schema decodes the Flag union as a raw UInt32, so rebuild the
         // bitset from its low byte at the layout's Flag offset (28 in TD95,
         // 36 in the Remaster).
-        for (const auto& candidate : cell_layout.fields) {
-            if (candidate.json_name == "Flag" && candidate.offset < block.size()) {
+        for (const auto& candidate : cell_layout.Fields) {
+            if (candidate.JsonName == "Flag" && candidate.Offset < block.size()) {
                 // std::bitset::to_string prints bit 7 first and bit 0
                 // last (rightmost), which is the 8-char string NCO's
                 // Flag bitset expects (bit 0 = Center).
-                const auto flag_byte = std::to_integer<uint8_t>(block[candidate.offset]);
+                const auto flag_byte = std::to_integer<uint8_t>(block[candidate.Offset]);
                 decoded["Flag"] = std::bitset<8>(flag_byte).to_string();
             }
         }
@@ -292,16 +292,16 @@ std::size_t Legacy_Header_Offset(std::span<const std::byte> data)
     try {
         LegacyCursor cursor(data);
         (void)cursor.Read_U32(); // CNC_DLL_API_VERSION
-        cursor.Seek(cursor.Position() + 229);
+        cursor.Seek(cursor.Get_Position() + 229);
         for (int i = 0; i < 6; ++i) { // MAX_PLAYERS size-prefixed sidebars
             const int32_t size = cursor.Read_I32();
             if (size < 0 || size > (1 << 20)) {
                 return data.size();
             }
-            cursor.Seek(cursor.Position() + static_cast<std::size_t>(size));
+            cursor.Seek(cursor.Get_Position() + static_cast<std::size_t>(size));
         }
-        cursor.Seek(cursor.Position() + 140 + 1 + 4095); // SpecialClass, bool, padding
-        return cursor.Position();
+        cursor.Seek(cursor.Get_Position() + 140 + 1 + 4095); // SpecialClass, bool, padding
+        return cursor.Get_Position();
     } catch (const LegacyCursorError&) {
         return data.size();
     }
@@ -319,10 +319,10 @@ bool Try_Read_Legacy_Header(std::span<const std::byte> data, LegacyHeaderInfo& o
     LegacyCursor cursor(std::span<const std::byte>(data.data() + header_offset, data.size() - header_offset));
     std::string_view raw = cursor.Read_Bytes(LEGACY_DESCRIP_MAX);
     std::size_t end = raw.find_first_of("\0\r\n");
-    out.description = std::string(raw.substr(0, end == std::string_view::npos ? raw.size() : end));
-    out.scenario = cursor.Read_U32();
-    out.house_ordinal = cursor.Read_I8();
-    out.version = cursor.Read_U32();
+    out.Description = std::string(raw.substr(0, end == std::string_view::npos ? raw.size() : end));
+    out.Scenario = cursor.Read_U32();
+    out.HouseOrdinal = cursor.Read_I8();
+    out.Version = cursor.Read_U32();
     return true;
 }
 
@@ -332,28 +332,28 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     LegacyCursor cursor(data);
     ConvertedDocument result;
     const std::size_t header_offset = Legacy_Header_Offset(data);
-    if (!Try_Read_Legacy_Header(data, result.header)) {
+    if (!Try_Read_Legacy_Header(data, result.Header)) {
         throw LegacyCursorError("Convert_To_Json: truncated file header");
     }
 #ifdef REMASTER_BUILD
-    if (schema.dll_api_version.has_value()) {
+    if (schema.DllApiVersion.has_value()) {
         LegacyCursor prologue(data);
-        if (prologue.Read_U32() != *schema.dll_api_version) {
+        if (prologue.Read_U32() != *schema.DllApiVersion) {
             throw LegacyCursorError("Convert_To_Json: CNC_DLL_API_VERSION mismatch");
         }
     }
 #endif
     cursor.Seek(header_offset + LEGACY_DESCRIP_MAX + 4 + 1 + 4);
-    if (result.header.version != schema.savegame_version) {
+    if (result.Header.Version != schema.SaveGameVersion) {
         throw LegacyCursorError(std::format(
             "Convert_To_Json: SAVEGAME_VERSION mismatch (file 0x{:X} != schema 0x{:X})",
-            result.header.version, schema.savegame_version));
+            result.Header.Version, schema.SaveGameVersion));
     }
 
     nlohmann::json doc = template_doc.is_object() ? template_doc : nlohmann::json::object();
 
     // Map: Theater byte, then the framed Mouse block, then the cell list.
-    result.theater = cursor.Read_U8();
+    result.Theater = cursor.Read_U8();
     {
         const auto& mouse_layout = Require_Class(schema, "MouseClass");
         auto block = Read_Framed_Object(cursor, mouse_layout, warn);
@@ -378,8 +378,8 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
         // layout is exact.
         for (const char* key : {"ZoneCell", "RadarCell"}) {
             const FieldDescriptor* field = nullptr;
-            for (const auto& candidate : mouse_layout.fields) {
-                if (candidate.json_name == key) {
+            for (const auto& candidate : mouse_layout.Fields) {
+                if (candidate.JsonName == key) {
                     field = &candidate;
                     break;
                 }
@@ -392,17 +392,17 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
             // TD95 MouseClass layout (from BandX onward the generated
             // offsets read 1 byte high), so re-read it at the corrected
             // offset. The Remaster layout is exact; no correction needed.
-            const uint32_t raw_offset = field->offset >= 313 ? field->offset - 1 : field->offset;
+            const uint32_t raw_offset = field->Offset >= 313 ? field->Offset - 1 : field->Offset;
 #else
-            const uint32_t raw_offset = field->offset;
+            const uint32_t raw_offset = field->Offset;
 #endif
-            if (raw_offset + field->size <= block.size()) {
+            if (raw_offset + field->Size <= block.size()) {
                 game_map[key] = Legacy_Cell_To_Nco(
-                    static_cast<int32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), raw_offset, field->size)));
+                    static_cast<int32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), raw_offset, field->Size)));
             }
         }
         // The Theater byte is authoritative (it precedes the Mouse block).
-        game_map["Theater"] = Resolve_Enum_Name(schema, "TheaterType", result.theater, 1, warn, "MouseClass");
+        game_map["Theater"] = Resolve_Enum_Name(schema, "TheaterType", result.Theater, 1, warn, "MouseClass");
 #ifndef REMASTER_BUILD
         // HelpClass fields sit after a 1-byte layout drift in the generated
         // MouseClass (their offsets read 1 byte high), so they decode as
@@ -415,7 +415,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 #endif
         // Remember where the cell section starts so trigger pointers can be
         // collected without disturbing the main walk.
-        const std::size_t cell_section_offset = cursor.Position();
+        const std::size_t cell_section_offset = cursor.Get_Position();
         Read_Cells(cursor, schema, game_map, warn);
         // Collect cell trigger targets by replaying the cell section from a
         // scratch cursor; Read_Cells already consumed the real stream.
@@ -574,7 +574,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 
     // Misc values (Save_Misc_Values order). The first one written is
     // PlayerPtr, a coded pointer to the player's house. The house ordinal
-    // is already in result.header (read from the file header), so this
+    // is already in result.Header (read from the file header), so this
     // value is read only to keep the cursor aligned and then ignored.
     const int32_t player_house_coded = cursor.Read_I32();
     (void)player_house_coded;
@@ -609,8 +609,8 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     for (std::size_t i = 0; i < WAYPOINT_COUNT; ++i) {
         waypoints.push_back(static_cast<int32_t>(cursor.Read_I16()));
     }
-    result.scen_dir = cursor.Read_I8();
-    result.scen_var = cursor.Read_I8();
+    result.ScenDir = cursor.Read_I8();
+    result.ScenVar = cursor.Read_I8();
     const int32_t carry_over_money = cursor.Read_I32();
     const int32_t carry_over_percent = cursor.Read_I32();
     const uint32_t build_level = cursor.Read_U32();
@@ -625,7 +625,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 
     if (!cursor.At_End()) {
         throw LegacyCursorError("Convert_To_Json: trailing bytes after misc values (position " +
-                                std::to_string(cursor.Position()) + " of " + std::to_string(cursor.Size()) + ")");
+                                std::to_string(cursor.Get_Position()) + " of " + std::to_string(cursor.Size()) + ")");
     }
 
     auto& state = Ensure_Object(doc, "ScenarioState");
@@ -654,24 +654,24 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     // ("SC<player><scenario:02d><dir><var>.INI") when the template lacks one.
     if (!state.contains("ScenarioFileName") || !state["ScenarioFileName"].is_string() ||
         state["ScenarioFileName"].get<std::string>().empty()) {
-        const char player_prefix = result.header.house_ordinal == 0 ? 'G'
-                                   : result.header.house_ordinal == 1 ? 'B'
-                                   : result.header.house_ordinal == 2 ? 'C'
-                                   : result.header.house_ordinal == 3 ? 'J'
-                                   : result.header.house_ordinal >= 4 ? 'M'
+        const char player_prefix = result.Header.HouseOrdinal == 0 ? 'G'
+                                   : result.Header.HouseOrdinal == 1 ? 'B'
+                                   : result.Header.HouseOrdinal == 2 ? 'C'
+                                   : result.Header.HouseOrdinal == 3 ? 'J'
+                                   : result.Header.HouseOrdinal >= 4 ? 'M'
                                                                       : 'G';
-        const char dir_char = result.scen_dir == 1 ? 'W' : 'E';
-        const char var_char = result.scen_var == 0 ? 'A' : result.scen_var == 1 ? 'B' : result.scen_var == 2 ? 'C'
-                         : result.scen_var == 3 ? 'D' : 'L';
+        const char dir_char = result.ScenDir == 1 ? 'W' : 'E';
+        const char var_char = result.ScenVar == 0 ? 'A' : result.ScenVar == 1 ? 'B' : result.ScenVar == 2 ? 'C'
+                         : result.ScenVar == 3 ? 'D' : 'L';
         state["ScenarioFileName"] =
-            std::string("SC") + player_prefix + std::format("{:02d}", result.header.scenario) + dir_char + var_char +
+            std::string("SC") + player_prefix + std::format("{:02d}", result.Header.Scenario) + dir_char + var_char +
             ".INI";
         if (warn) {
             warn("Convert_To_Json: ScenarioFileName synthesized as " + state["ScenarioFileName"].get<std::string>());
         }
     }
 
-    result.doc = doc;
+    result.Doc = doc;
     return result;
 }
 

@@ -5,7 +5,7 @@
 // Layouts model the 32-bit Watcom ABI (-p1, vtable pointers trailing
 // the first base class data, bitfield units sized by declared type).
 // Validate against SAVEGAME_VERSION and real fixtures before relying
-// on them. Field json_name values use upstream names; the converter
+// on them. Field JsonName values use upstream names; the converter
 // maps them to SaveGame_v1 keys.
 #include "legacy_schema.h"
 
@@ -14,8 +14,8 @@ namespace LegacySaveParser {
 inline const LegacySchema& Get_Td95_Schema() {
     static const LegacySchema schema = [] {
         LegacySchema s;
-        s.savegame_version = 0x1001897u;
-        s.classes = {
+        s.SaveGameVersion = 0x1001897u;
+        s.Classes = {
             { "AircraftClass", 178u, 4u, {
                 {0u, 4u, FieldKind::UInt32, "Coord", "", 0u, FieldKind::Int32, {}, std::nullopt},
                 {4u, 4u, FieldKind::BitfieldGroup, "", "", 0u, FieldKind::Int32, {
@@ -2177,7 +2177,7 @@ inline const LegacySchema& Get_Td95_Schema() {
                 {24u, 1u, FieldKind::CharBuffer, "Name", "", 5u, FieldKind::Int32, {}, std::nullopt},
             }},
         };
-        s.enums = {
+        s.Enums = {
             { "AircraftType", {}, {}, "", 0, "", {}, "AircraftType" },
             { "AnimType", {
                 "ANIM_NONE",
