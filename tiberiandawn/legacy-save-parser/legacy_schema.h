@@ -103,6 +103,49 @@ struct EnumTable
     std::string ConverterType;
 };
 
+// Build a flattened ClassLayout by splicing shared base-class field
+// blocks (each shifted by its embedding delta) plus the class's own
+// fields. Generated headers emit each base block once and reuse it in
+// every derived class instead of repeating the base's fields.
+inline ClassLayout Make_Class_Layout(
+    std::string name, uint32_t total_size, uint32_t vtable_size,
+    std::vector<std::pair<const std::vector<FieldDescriptor>*, int32_t>> bases,
+    std::vector<FieldDescriptor> own_fields)
+{
+    ClassLayout layout;
+    layout.Name = std::move(name);
+    layout.TotalSize = total_size;
+    layout.VtableSize = vtable_size;
+    for (const auto& [block, delta] : bases) {
+        for (const auto& field : *block) {
+            FieldDescriptor shifted = field;
+            shifted.Offset = static_cast<uint32_t>(static_cast<int32_t>(field.Offset) + delta);
+            layout.Fields.push_back(std::move(shifted));
+        }
+    }
+    for (auto& field : own_fields) {
+        layout.Fields.push_back(std::move(field));
+    }
+    // Pointer slots coded as ordinals (not TARGETs) are identified only
+    // once the flattened offsets and the derived class are known, so
+    // remap them here rather than in the shared base blocks.
+    for (auto& field : layout.Fields) {
+        if (field.Kind != FieldKind::CodedPointer || field.Size != 4) {
+            continue;
+        }
+        if (field.JsonName == "House" ||
+            (layout.Name == "HouseClass" && field.JsonName == "Class" && field.Offset == 0)) {
+            field.Kind = FieldKind::HouseOrdinal;
+        } else if (field.JsonName == "Class" &&
+                   (layout.Name == "AircraftClass" || layout.Name == "BuildingClass" ||
+                    layout.Name == "BulletClass" || layout.Name == "InfantryClass" ||
+                    layout.Name == "UnitClass")) {
+            field.Kind = FieldKind::TypeOrdinal;
+        }
+    }
+    return layout;
+}
+
 struct LegacySchema
 {
     uint32_t SaveGameVersion = 0; // upstream SAVEGAME_VERSION value

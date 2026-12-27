@@ -301,6 +301,19 @@ class Layout:
         self.polymorphic = False
         self.warnings = []
         self.max_align = 1
+        # (base_name, offset_delta, field_count) for each base, in order.
+        # Base fields were copied into `fields` shifted by offset_delta
+        # (running base offset, minus 4 for a polymorphic base under
+        # MSVC, whose own layout reserves a vptr slot at offset 0).
+        # field_count counts every entry appended for that base,
+        # including a synthetic VTable entry. emit_header uses this to
+        # splice shared base-class field blocks instead of re-emitting
+        # every base field in every derived class.
+        self.base_chain = []
+        # Set when the MSVC end-of-layout pass inserted a vptr at offset 0
+        # and shifted every field by +4 (the base_chain deltas and the
+        # base-field prefix length then need +4 / +1 respectively).
+        self.msvc_vptr_shifted = False
 
 
 def eval_define_expr(expr, constants):
@@ -495,6 +508,7 @@ def layout_from_body(class_name, bases, body, source_dir, cache, warnings, const
         layout.synthetic_enums.update(base_layout.synthetic_enums)
         if base_layout.polymorphic:
             layout.polymorphic = True
+        prefix_len = len(layout.fields)
         if ABI == "msvc" and base_layout.polymorphic:
             # MSVC places a single vtable pointer at offset 0 of the
             # most-derived object; a polymorphic base's own layout
@@ -505,18 +519,21 @@ def layout_from_body(class_name, bases, body, source_dir, cache, warnings, const
             # object, so shift base fields back by 4 on embed.
             layout.fields.extend({**f, "offset": f["offset"] - 4 + offset}
                                  for f in base_layout.fields if f["kind"] != "VTable")
+            layout.base_chain.append((base_name, offset - 4, len(layout.fields) - prefix_len))
             offset += base_layout.total_size - 4
             if base_index > 0:
                 warnings.append(class_name + ": multiple polymorphic bases; "
                                 "single-vptr MSVC model assumed")
         else:
             layout.fields.extend({**f, "offset": f["offset"] + offset} for f in base_layout.fields)
+            layout.base_chain.append((base_name, offset, len(layout.fields) - prefix_len))
             offset += base_layout.total_size
             max_align = max(max_align, 1)
             if ABI != "msvc" and base_index == 0 and is_polymorphic and not any(f["kind"] == "VTable" for f in layout.fields):
                 layout.fields.append({"offset": offset, "size": 4, "kind": "VTable",
                                       "json_name": "", "count": 0, "enum_table": ""})
                 offset += 4
+                layout.base_chain[-1] = (*layout.base_chain[-1][:2], layout.base_chain[-1][2] + 1)
 
     local_layouts = {}
     # Pre-register nested typedef structs: `typedef struct [Name] { ... } Alias;`
@@ -802,6 +819,7 @@ def layout_from_body(class_name, bases, body, source_dir, cache, warnings, const
         layout.fields.insert(0, {"offset": 0, "size": 4, "kind": "VTable",
                                  "json_name": "", "count": 0, "enum_table": ""})
         offset += 4
+        layout.msvc_vptr_shifted = True
     elif not base_names and is_polymorphic:
         # Root polymorphic class: vptr trails its own data (Watcom -Vt).
         layout.fields.append({"offset": offset, "size": 4, "kind": "VTable",
@@ -882,7 +900,8 @@ def _cpp_str(value):
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dll_api_version=None):
+def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dll_api_version=None,
+                base_layouts=None):
     """Emit a legacy schema header: ClassLayout data plus referenced EnumTables."""
     constants, _, _ = load_constants(source_dir)
     all_enums = extract_enums(source_dir, constants)
@@ -910,33 +929,28 @@ def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dl
              "// on them. Field JsonName values use upstream names; the converter",
              "// maps them to SaveGame_v1 keys.",
              '#include "legacy_schema.h"', "",
-             "namespace LegacySaveParser {",
-             "",
-             f"inline const LegacySchema& {getter}() {{",
-             "    static const LegacySchema schema = [] {",
-             "        LegacySchema s;",
-             "        s.SaveGameVersion = 0x" + format(savegame_version, "X") + "u;"]
-    if dll_api_version is not None:
-        lines.append("        s.DllApiVersion = 0x" + format(dll_api_version, "X") + "u;")
-    lines.append("        s.Classes = {")
+             "namespace LegacySaveParser {", ""]
     scalar_kinds = {"Int8", "Int16", "Int32", "UInt8", "UInt16", "UInt32",
                     "Int64", "UInt64", "Float32", "Bool", "Enum", "Target"}
-    for layout in layouts.values():
-        lines.append('            { ' + _cpp_str(layout.name) + ", " + str(layout.total_size) + "u, 4u, {")
+
+    def emit_field_lines(fields, owner_name, indent="                "):
+        """C++ initialisers for `fields`, at the offsets stored in the
+        dicts (base-local for base blocks, absolute for own fields)."""
+        out = []
         pending_group = None  # [offset, unit_size, [(name, bit_offset, width)]]
         def flush_group():
             nonlocal pending_group
             if pending_group is None:
                 return
             off, unit, subs = pending_group
-            lines.append("                {" + str(off) + "u, " + str(unit) + "u, FieldKind::BitfieldGroup, "
-                         '\"\", \"\", 0u, FieldKind::Int32, {')
+            out.append(indent + "{" + str(off) + "u, " + str(unit) + "u, FieldKind::BitfieldGroup, "
+                       '"", "", 0u, FieldKind::Int32, {')
             for name, bit_off, width in subs:
-                lines.append("                    {" + _cpp_str(name) + ", " + str(bit_off) + "u, "
-                             + str(width) + 'u, "", std::nullopt},')
-            lines.append("                }, std::nullopt},")
+                out.append(indent + "        {" + _cpp_str(name) + ", " + str(bit_off) + "u, "
+                           + str(width) + 'u, "", std::nullopt},')
+            out.append(indent + "}, std::nullopt},")
             pending_group = None
-        for index, field in enumerate(layout.fields):
+        for field in fields:
             kind = field["kind"]
             if kind == "VTable":
                 continue
@@ -947,42 +961,71 @@ def emit_header(layouts, source_dir, output_path, warnings, savegame_version, dl
                 pending_group[2].append((field["json_name"], field["count"], field.get("width", 1)))
                 continue
             flush_group()
-            # Pointer slots coded as HousesType ordinals (not TARGETs):
-            # TechnoClass::House and HouseClass::Class.
-            if kind == "CodedPointer" and field["size"] == 4 and (
-                    field["json_name"] == "House"
-                    or (layout.name == "HouseClass" and field["json_name"] == "Class" and field["offset"] == 0)):
-                kind = "HouseOrdinal"
-            # Techno type Class slots are bare type ordinals, not TARGETs.
-            elif kind == "CodedPointer" and field["size"] == 4 and field["json_name"] == "Class" and layout.name in (
-                    "AircraftClass", "BuildingClass", "BulletClass", "InfantryClass", "UnitClass"):
-                kind = "TypeOrdinal"
-            base = ("                {" + str(field["offset"]) + "u, " + str(field["size"]) + "u, "
+            # CodedPointer -> HouseOrdinal/TypeOrdinal remapping happens in
+            # Make_Class_Layout, once offsets and the derived class are known.
+            base = (indent + "{" + str(field["offset"]) + "u, " + str(field["size"]) + "u, "
                     + "FieldKind::" + kind + ", " + _cpp_str(field["json_name"]) + ", ")
             if kind in scalar_kinds:
-                lines.append(base + _cpp_str(field.get("enum_table", ""))
-                             + ", 0u, FieldKind::Int32, {}, std::nullopt},")
+                out.append(base + _cpp_str(field.get("enum_table", ""))
+                           + ", 0u, FieldKind::Int32, {}, std::nullopt},")
             elif kind in ("CodedPointer", "HouseOrdinal", "TypeOrdinal"):
-                lines.append(base + '"", 0u, FieldKind::Int32, {}, std::nullopt},')
+                out.append(base + '"", 0u, FieldKind::Int32, {}, std::nullopt},')
             elif kind == "CodedPointerArray":
-                lines.append("                {" + str(field["offset"]) + "u, 4u, FieldKind::TargetArray, "
-                             + _cpp_str(field["json_name"]) + ', "", ' + str(field["count"])
-                             + "u, FieldKind::Int32, {}, std::nullopt},")
+                out.append(indent + "{" + str(field["offset"]) + "u, 4u, FieldKind::TargetArray, "
+                           + _cpp_str(field["json_name"]) + ', "", ' + str(field["count"])
+                           + "u, FieldKind::Int32, {}, std::nullopt},")
             elif kind == "Int8Array":
-                lines.append("                {" + str(field["offset"]) + "u, 1u, FieldKind::CharBuffer, "
-                             + _cpp_str(field["json_name"]) + ', "", ' + str(field["count"])
-                             + "u, FieldKind::Int32, {}, std::nullopt},")
+                out.append(indent + "{" + str(field["offset"]) + "u, 1u, FieldKind::CharBuffer, "
+                           + _cpp_str(field["json_name"]) + ', "", ' + str(field["count"])
+                           + "u, FieldKind::Int32, {}, std::nullopt},")
             elif kind.endswith("Array"):
                 element = kind[:-5]
-                lines.append("                {" + str(field["offset"]) + "u, " + str(field["size"]) + "u, "
-                             "FieldKind::FixedArray, " + _cpp_str(field["json_name"]) + ", "
-                             + _cpp_str(field.get("enum_table", "")) + ", " + str(field["count"])
-                             + "u, FieldKind::" + element + ", {}, std::nullopt},")
+                out.append(indent + "{" + str(field["offset"]) + "u, " + str(field["size"]) + "u, "
+                           "FieldKind::FixedArray, " + _cpp_str(field["json_name"]) + ", "
+                           + _cpp_str(field.get("enum_table", "")) + ", " + str(field["count"])
+                           + "u, FieldKind::" + element + ", {}, std::nullopt},")
             else:
-                warnings.append(layout.name + ": unmapped generator kind '" + kind + "' for '"
+                warnings.append(owner_name + ": unmapped generator kind '" + kind + "' for '"
                                 + field["json_name"] + "'; field skipped")
         flush_group()
-        lines.append("            }},")
+        return out
+
+    # Shared base-class field blocks, emitted once at namespace scope
+    # (base-local offsets) and spliced into every derived class via
+    # Make_Class_Layout.
+    used_bases = []
+    for layout in layouts.values():
+        for base_name, _delta, _count in layout.base_chain:
+            if base_name not in used_bases:
+                used_bases.append(base_name)
+    lines.append("namespace {")
+    for base_name in used_bases:
+        lines.append("static const std::vector<FieldDescriptor> " + base_name.upper() + "_FIELDS = {")
+        lines.extend(emit_field_lines(base_layouts[base_name].fields, base_name))
+        lines.append("};")
+    lines.append("} // namespace")
+    lines.append("")
+    lines.append(f"inline const LegacySchema& {getter}() {{")
+    lines.append("    static const LegacySchema schema = [] {")
+    lines.append("        LegacySchema s;")
+    lines.append("        s.SaveGameVersion = 0x" + format(savegame_version, "X") + "u;")
+    if dll_api_version is not None:
+        lines.append("        s.DllApiVersion = 0x" + format(dll_api_version, "X") + "u;")
+    lines.append("        s.Classes = {")
+    for layout in layouts.values():
+        # The MSVC end-of-layout vptr pass shifted base fields by +4 and
+        # inserted a VTable entry at index 0, past the recorded deltas
+        # and prefix length.
+        shift = 4 if layout.msvc_vptr_shifted else 0
+        prefix_len = sum(count for _name, _delta, count in layout.base_chain) + (1 if shift else 0)
+        own_fields = layout.fields[prefix_len:]
+        bases_args = ", ".join(
+            "{" + "&" + base_name.upper() + "_FIELDS, " + str(delta + shift) + "}"
+            for base_name, delta, _count in layout.base_chain)
+        lines.append("            Make_Class_Layout(" + _cpp_str(layout.name) + ", "
+                     + str(layout.total_size) + "u, 4u, {" + bases_args + "}, {")
+        lines.extend(emit_field_lines(own_fields, layout.name))
+        lines.append("            }),")
     lines.append("        };")
     # INI patch aliases from tiberiandawn/typeconverter.cpp: stripped
     # member name -> patch string TdTypeConverter expects.
@@ -1122,7 +1165,7 @@ def main(argv):
     emit_header(layouts, source_dir, output_path, warnings,
                 expected_version if expected_version is not None else 44 + 0x01000003 + sum(
                     layouts[n].total_size for n in VERSION_CLASSES) + 512 + 56,
-                dll_api_version=dll_api_version)
+                dll_api_version=dll_api_version, base_layouts=cache)
     print(f"generated {output_path}")
     print("class total_size:")
     total = 0
