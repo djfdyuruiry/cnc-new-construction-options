@@ -22,7 +22,7 @@
     },
     {
       "name": "openal-soft",
-      "version>=": "1.25.1#2",
+      "version>=": "1.25.2#1",
       "features": [
         "pipewire"
       ],
@@ -30,7 +30,7 @@
     },
     {
       "name": "openal-soft",
-      "version>=": "1.25.1#2",
+      "version>=": "1.25.2#1",
       "platform": "!linux"
     },
     {
@@ -80,7 +80,7 @@
     },
     { 
       "name": "openal-soft",
-      "version": "1.25.1#2"
+      "version": "1.25.2#1"
     },
     {
       "name": "sdl2",
