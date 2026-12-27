@@ -1,5 +1,6 @@
 #include "legacy_converter.h"
 
+#include <bitset>
 #include <cstring>
 #include <format>
 #include <stdexcept>
@@ -13,13 +14,46 @@
 namespace LegacySaveParser {
 namespace {
 
-constexpr int32_t kTargetMask = 0xFFFF;
+constexpr int32_t TARGET_MASK = 0xFFFF;
+
+// Legacy TARGET (unsigned short, 16 bits) packs a kind in the top nibble
+// and a mantissa in the low 12 bits:
+//
+//     bits 15..12: kind      bits 11..0: mantissa
+//
+// NCO's TARGET (int, 32 bits) widens both fields:
+//
+//     bits 31..24: kind      bits 23..0: mantissa
+//
+// KindType ordering is identical in both, so re-encoding is just moving
+// the kind up 12 places and leaving the mantissa where it is.
+constexpr uint16_t LEGACY_TARGET_KIND_MASK = 0xF000;      // top nibble (bits 12-15)
+constexpr uint16_t LEGACY_TARGET_MANTISSA_MASK = 0x0FFF;  // low 12 bits
+constexpr int NCO_KIND_SHIFT = 12;                       // bits 12-15 -> bits 24-31 (x4096)
 
 int32_t Reencode_Target(int32_t legacy_coded)
 {
-    const auto legacy = static_cast<uint16_t>(legacy_coded & kTargetMask);
-    return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
+    const auto legacy = static_cast<uint16_t>(legacy_coded & TARGET_MASK); // keep only the low 16 bits
+    // & with the kind mask keeps just the kind (top nibble), then << moves
+    // it 12 places left so it sits in bits 24-31. The mantissa & is the
+    // low 12 bits, unchanged. | merges the two disjoint fields.
+    const uint32_t kind = static_cast<uint32_t>(legacy & LEGACY_TARGET_KIND_MASK) << NCO_KIND_SHIFT;
+    const uint32_t mantissa = legacy & LEGACY_TARGET_MANTISSA_MASK;
+    return static_cast<int32_t>(kind | mantissa);
 }
+
+// Map widths, mirroring tiberiandawn/defines.h (MAP_CELL_W and
+// ORIGINAL_MAP_CELL_W, both (1 << MAP_CELL_MAX_X_BITS)). defines.h itself
+// needs game types, so the parser keeps these local copies. Under
+// MEGAMAPS the NCO grid is 128 wide while legacy saves are 64 wide; the
+// Remaster build does not define MEGAMAPS and its grid is 64 like NCO's.
+#ifdef MEGAMAPS
+constexpr int32_t NCO_MAP_CELL_WIDTH = 1 << 7;    // MAP_CELL_W: 128
+constexpr int32_t LEGACY_MAP_CELL_WIDTH = 1 << 6; // ORIGINAL_MAP_CELL_W: 64
+#else
+constexpr int32_t NCO_MAP_CELL_WIDTH = 1 << 6;    // MAP_CELL_W: 64
+constexpr int32_t LEGACY_MAP_CELL_WIDTH = NCO_MAP_CELL_WIDTH;
+#endif
 
 const ClassLayout& Require_Class(const LegacySchema& schema, const char* name)
 {
@@ -90,18 +124,21 @@ std::vector<int32_t> Read_Layer(LegacyCursor& cursor)
     return entries;
 }
 
-// TD95 numbers cells on a 64-wide grid (ORIGINAL_MAP_CELL_W); NCO's
-// MEGAMAPS build numbers them on a 128-wide grid. Translate legacy
-// cell numbers before keying GameMap.Array / GameCellTriggers and
-// before storing ZoneCell / RadarCell, or every row after the first
-// lands on the wrong cell. The Remaster build is 64-wide like NCO's
-// Remaster variant, so its cell numbers pass through unchanged.
+// Legacy saves number cells on a 64-wide grid. Under MEGAMAPS NCO
+// numbers them on a 128-wide grid, so translate before keying
+// GameMap.Array / GameCellTriggers and before storing ZoneCell /
+// RadarCell, or every row after the first lands on the wrong cell.
+// Without MEGAMAPS (Remaster) both grids are 64 wide and cell numbers
+// pass through unchanged.
 int32_t Legacy_Cell_To_Nco(int32_t legacy_cell)
 {
-#ifdef REMASTER_BUILD
-    return legacy_cell;
+#ifdef MEGAMAPS
+    // Split the flat number into row and column: % keeps the remainder
+    // after dividing by the row width (the column), / discards it
+    // (the row). Rebuild with NCO's row width: row * NCO width + column.
+    return (legacy_cell % LEGACY_MAP_CELL_WIDTH) + (legacy_cell / LEGACY_MAP_CELL_WIDTH) * NCO_MAP_CELL_WIDTH;
 #else
-    return (legacy_cell % 64) + (legacy_cell / 64) * 128;
+    return legacy_cell;
 #endif
 }
 
@@ -124,16 +161,17 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
         // 36 in the Remaster).
         for (const auto& candidate : cell_layout.fields) {
             if (candidate.json_name == "Flag" && candidate.offset < block.size()) {
+                // std::bitset::to_string prints bit 7 first and bit 0
+                // last (rightmost), which is the 8-char string NCO's
+                // Flag bitset expects (bit 0 = Center).
                 const auto flag_byte = std::to_integer<uint8_t>(block[candidate.offset]);
-                std::string flag_string(8, '0');
-                for (int bit = 0; bit < 8; ++bit) {
-                    flag_string[static_cast<std::size_t>(7 - bit)] = (flag_byte & (1u << bit)) ? '1' : '0';
-                }
-                decoded["Flag"] = flag_string;
+                decoded["Flag"] = std::bitset<8>(flag_byte).to_string();
             }
         }
         // Optional coded trigger pointer, present iff the IsTrigger bit (4)
-        // of the first stored byte group is set.
+        // of the first stored byte group is set. >> 4 drops the low 4 bits
+        // (divides by 16), then & 1u keeps only the lowest remaining bit,
+        // which is the old bit 4; non-zero means the flag is set.
         const bool is_trigger = !block.empty() && ((std::to_integer<uint8_t>(block[0]) >> 4) & 1u) != 0;
         int32_t trigger_target = 0;
         if (is_trigger) {
@@ -149,27 +187,28 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
     }
 }
 
-// Second pass over the cell section is avoided: Read_Cells records trigger
-// targets into a side table through this helper type, filled by the main
-// walk. (Implemented inline in Convert_To_Json via a re-decode-free approach
-// below: see Collect_Cell_Triggers.)
+// One cell that carries a coded trigger pointer: its cell number (already
+// translated to NCO numbering) and the re-encoded TARGET of its trigger.
 struct CellTriggerRecord {
     int16_t cell = 0;
     int32_t target = 0;
 };
 
+// Read_Cells consumes the real cursor and throws away the trigger pointer
+// it reads for each flagged cell, so Convert_To_Json first remembers where
+// the cell section starts and then calls this with a scratch cursor over
+// just that section. This walks the cells a second time, decoding nothing
+// except the trigger trailers, and returns one record per flagged cell.
 std::vector<CellTriggerRecord> Collect_Cell_Triggers(LegacyCursor& cursor, const LegacySchema& schema,
                                                      const WarningCallback& warn)
 {
-    // Re-walk only the cell section is not possible after the fact, so this
-    // is called from Convert_To_Json through a capturing cursor copy made
-    // before Read_Cells. Kept as a free function for testability.
     const auto& cell_layout = Require_Class(schema, "CellClass");
     const uint32_t count = cursor.Read_U32();
     std::vector<CellTriggerRecord> records;
     for (uint32_t i = 0; i < count; ++i) {
         const int16_t cell_number = cursor.Read_I16();
         auto block = Read_Framed_Object(cursor, cell_layout, warn);
+        // Same IsTrigger test as Read_Cells: >> 4 then & 1u isolates bit 4.
         if (!block.empty() && ((std::to_integer<uint8_t>(block[0]) >> 4) & 1u) != 0) {
             records.push_back({static_cast<int16_t>(Legacy_Cell_To_Nco(cell_number)),
                                Reencode_Target(cursor.Read_I32())});
@@ -186,11 +225,11 @@ nlohmann::json Read_Score(LegacyCursor& cursor, const nlohmann::json& template_s
     }
     const auto block = cursor.Read_Raw_Block(static_cast<std::size_t>(prefix));
     // ScoreClass is a plain 11 x int32 after the 4-byte vtable slot.
-    static const char* kFields[] = {"Score", "NKilled", "GKilled", "CKilled", "NBKilled", "GBKilled",
+    static const char* FIELDS[] = {"Score", "NKilled", "GKilled", "CKilled", "NBKilled", "GBKilled",
                                     "CBKilled", "NHarvested", "GHarvested", "CHarvested", "ElapsedTime"};
     nlohmann::json score = template_score.is_object() ? template_score : nlohmann::json::object();
     for (std::size_t i = 0; i < 11 && 4 + 4 * (i + 1) <= block.size(); ++i) {
-        score[kFields[i]] = static_cast<int32_t>(LegacyCursor::Read_SLE(block.data(), block.size(), 4 + 4 * i, 4));
+        score[FIELDS[i]] = static_cast<int32_t>(LegacyCursor::Read_SLE(block.data(), block.size(), 4 + 4 * i, 4));
     }
     return score;
 }
@@ -412,7 +451,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
         const char* class_name;
         const char* json_key;
     };
-    static const HeapBinding kHeaps[] = {
+    static const HeapBinding HEAPS[] = {
         {"HouseClass", "HousesHeap"},       {"TeamTypeClass", "TeamTypesHeap"},
         {"TeamClass", "TeamsHeap"},         {"TriggerClass", "TriggersHeap"},
         {"AircraftClass", "AircraftHeap"},  {"AnimClass", "AnimsHeap"},
@@ -423,7 +462,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
         {"FactoryClass", "FactoriesHeap"},
     };
     nlohmann::json decoded_triggers;
-    for (const auto& binding : kHeaps) {
+    for (const auto& binding : HEAPS) {
         const auto& layout = Require_Class(schema, binding.class_name);
         auto decoded = Read_Heap(cursor, layout, schema, warn);
         // TeamTypeClass::Class is serialized with exactly ClassCount
@@ -498,7 +537,8 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
                 house_triggers["_items"] = nlohmann::json::object();
             }
             // Re-encode the trigger's heap index as an NCO TARGET for
-            // KIND_TRIGGER (10 in KindType order; NCO kind occupies bits 24-31).
+            // KIND_TRIGGER (10 in KindType order). << 24 lifts the kind
+            // into bits 24-31; | merges in the heap index in the low bits.
             const int32_t target = static_cast<int32_t>((10u << 24) | static_cast<uint32_t>(std::stoi(index)));
             house_triggers["_items"][std::to_string(house_triggers["_items"].size())] = target;
             house_triggers["ActiveCount"] = static_cast<int64_t>(house_triggers["_items"].size());
@@ -532,9 +572,12 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
         doc["AiBase"] = Read_Base(cursor, schema, nlohmann::json::object(), warn);
     }
 
-    // Misc values (Save_Misc_Values order).
+    // Misc values (Save_Misc_Values order). The first one written is
+    // PlayerPtr, a coded pointer to the player's house. The house ordinal
+    // is already in result.header (read from the file header), so this
+    // value is read only to keep the cursor aligned and then ignored.
     const int32_t player_house_coded = cursor.Read_I32();
-    (void)player_house_coded; // player house is taken from the file header
+    (void)player_house_coded;
     const uint32_t misc_scenario = cursor.Read_U32();
     const int32_t frame = cursor.Read_I32();
     const std::string win_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
@@ -546,11 +589,11 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     // house, and the legacy lists are not restored either way: selection
     // is left at the template value (best-effort) rather than guessing a
     // bucket.
-    constexpr int32_t kSelectedHouseCount = 10;
+    constexpr int32_t SELECTED_HOUSE_COUNT = 10;
 #else
-    constexpr int32_t kSelectedHouseCount = 1;
+    constexpr int32_t SELECTED_HOUSE_COUNT = 1;
 #endif
-    for (int32_t h = 0; h < kSelectedHouseCount; ++h) {
+    for (int32_t h = 0; h < SELECTED_HOUSE_COUNT; ++h) {
         const int32_t selected_count = cursor.Read_I32();
         if (selected_count < 0 || selected_count > 10000) {
             throw LegacyCursorError("Convert_To_Json: implausible selected-object count");
