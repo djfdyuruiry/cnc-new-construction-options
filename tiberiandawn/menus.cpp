@@ -481,7 +481,7 @@ int Main_Menu(unsigned int timeout)
     // we are about to view the main menu (rendered at 640x400) so zoom in if needed
     Enter_Original_Resolution_Mode();
 
-    int D_DIALOG_W = 152 * scale_factor, D_DIALOG_H = 136 * scale_factor, D_DIALOG_X = 85 * scale_factor,
+    int D_DIALOG_W = 152 * scale_factor, D_DIALOG_H = 170 * scale_factor, D_DIALOG_X = 85 * scale_factor,
         D_DIALOG_Y = 0, D_DIALOG_CX = D_DIALOG_X + (D_DIALOG_W / scale_factor),
 
         D_START_W = 125 * scale_factor, D_START_H = 9 * scale_factor, D_START_X = 98 * scale_factor,
@@ -543,6 +543,7 @@ int Main_Menu(unsigned int timeout)
         BUTTON_MULTI,
         BUTTON_RULESEDITOR,
         BUTTON_MAPEDITOR,
+        BUTTON_SETTINGSEDITOR,
         BUTTON_INTRO,
         BUTTON_EXIT,
     };
@@ -553,7 +554,7 @@ int Main_Menu(unsigned int timeout)
     KeyNumType input; // input from user
     int retval;       // return value
     int curbutton;
-    std::vector<TextButtonClass*> buttons(9);
+    std::vector<TextButtonClass*> buttons(10);
 
     ControlClass* commands = NULL; // the button list
 
@@ -670,6 +671,15 @@ int Main_Menu(unsigned int timeout)
                              D_MAPEDITOR_H);
     starty += ystep;
 
+    TextButtonClass settingseditorbtn(BUTTON_SETTINGSEDITOR,
+                             "Settings Editor", // TODO: Add mechanism for extending existing locale strings (support non-english)
+                             TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
+                             D_MAPEDITOR_X,
+                             starty,
+                             D_MAPEDITOR_W,
+                             D_MAPEDITOR_H);
+    starty += ystep;
+
     // TextButtonClass internetbutton(BUTTON_INTERNET, TXT_INTERNET,
     //	TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
     //	D_INTERNET_X, starty, D_INTERNET_W, D_INTERNET_H);
@@ -775,6 +785,7 @@ int Main_Menu(unsigned int timeout)
     multibtn.Add_Tail(*commands);
     ruleseditorbtn.Add_Tail(*commands);
     mapeditorbtn.Add_Tail(*commands);
+    settingseditorbtn.Add_Tail(*commands);
     introbtn.Add_Tail(*commands);
     exitbtn.Add_Tail(*commands);
 
@@ -799,6 +810,7 @@ int Main_Menu(unsigned int timeout)
     buttons[butt++] = &multibtn;
     buttons[butt++] = &ruleseditorbtn;
     buttons[butt++] = &mapeditorbtn;
+    buttons[butt++] = &settingseditorbtn;
     buttons[butt++] = &introbtn;
     buttons[butt++] = &exitbtn;
 #else
@@ -977,6 +989,14 @@ int Main_Menu(unsigned int timeout)
             break;
 
         case (BUTTON_MAPEDITOR | KN_BUTTON):
+            retval = (input & 0x7FFF) - BUTTON_EXPAND;
+#ifdef DEMO
+            retval += 1;
+#endif // DEMO
+            process = false;
+            break;
+
+        case (BUTTON_SETTINGSEDITOR | KN_BUTTON):
             retval = (input & 0x7FFF) - BUTTON_EXPAND;
 #ifdef DEMO
             retval += 1;

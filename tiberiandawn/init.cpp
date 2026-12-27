@@ -745,8 +745,9 @@ bool Select_Game(bool fade)
         SEL_SELECT_MISSION,   // select any mission from main campaigns
         SEL_LOAD_MISSION,     // load a saved game
         SEL_MULTIPLAYER_GAME, // play modem/null-modem/network game
-        SEL_RULES_EDITOR,       // open map editor mode
+        SEL_RULES_EDITOR,       // open rules editor mode
         SEL_MAP_EDITOR,       // open map editor mode
+        SEL_SETTINGS_EDITOR,  // open CONQUER.INI settings editor
         SEL_INTRO,            // replay the intro
         SEL_EXIT,             // exit to DOS
         SEL_FAME,             // view the hall of fame
@@ -1018,6 +1019,16 @@ bool Select_Game(bool fade)
                 Scen.Scenario = 1; // Set default scenario
 
                 process = false;
+                break;
+
+            /*
+            ** Settings Editor mode - edit CONQUER.INI settings
+            */
+            case SEL_SETTINGS_EDITOR:
+                Settings_Editor_Dialog();
+                display = true;
+                selection = SEL_NONE;
+
                 break;
 
 

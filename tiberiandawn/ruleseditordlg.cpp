@@ -397,6 +397,11 @@ class RulesEditorDialog : public Dialog<RulesEditorControls>
 
     RuleSections& Get_Active_Rule_Sections() const
     {
+        // external mode edits a single rule section container provided by the caller (e.g. CONQUER.INI settings)
+        if (ExternalSections != nullptr) {
+            return *ExternalSections;
+        }
+
         return ActiveSectionsAreType
             ? Rule.Get_Editable_Type_Rules().at(ActionSectionsTypeName)
             : Rule.Get_Editable_Rule_Sections();
@@ -602,6 +607,12 @@ class RulesEditorDialog : public Dialog<RulesEditorControls>
 
         CCFileClass ini_file(rules_filename);
         INIClass ini;
+
+        if (PreserveExistingIniEntries) {
+            // load the existing file first so entries not managed by the rule
+            // sections (e.g. vanilla keys in CONQUER.INI) are preserved on save
+            ini.Load(ini_file);
+        }
 
         Get_Active_Rule_Sections().Save_All_To_Ini(ini);
         ini.Save(ini_file);
@@ -907,7 +918,7 @@ class RulesEditorDialog : public Dialog<RulesEditorControls>
         section_dropdown.Set_Read_Only(true);
     }
 
-    static void Init_Rule_File_Names_If_Empty()
+    void Init_Rule_File_Names_If_Empty()
     {
         if (!RuleFileNames.empty()) {
             return;
@@ -941,7 +952,11 @@ class RulesEditorDialog : public Dialog<RulesEditorControls>
         Add_Button(PREVIOUS_BUTTON, previous_str.c_str()).Disable();
         Add_Button(NEXT_BUTTON, next_str.c_str());
 
-        Add_Button(LOAD_DEFAULTS_BUTTON, is_dos ? "Defaults" : "Load Defaults");
+        // resetting to defaults is only supported for game rules files
+        if (ExternalSections == nullptr) {
+            Add_Button(LOAD_DEFAULTS_BUTTON, is_dos ? "Defaults" : "Load Defaults");
+        }
+
         Add_Button(SAVE_CHANGES_BUTTON, "Save");
     }
 
@@ -1042,7 +1057,17 @@ class RulesEditorDialog : public Dialog<RulesEditorControls>
         );
     }
 
-    static inline std::vector<std::string> RuleFileNames;
+    /**
+     * When set, the dialog edits this external rule section container (single INI file mode)
+     * instead of the game rules sections.
+     */
+    RuleSections* ExternalSections = nullptr;
+
+    std::vector<std::string> RuleFileNames;
+
+    // in single INI file mode, load the existing file before saving so entries not
+    // managed by the rule sections are preserved
+    bool PreserveExistingIniEntries = false;
 
     bool ActiveSectionsAreType;
     std::string ActionSectionsTypeName;
@@ -1072,28 +1097,31 @@ protected:
             case FILE_DROPDOWN | KN_BUTTON: {
                 auto& file_dropdown = Get_Control<FILE_DROPDOWN, DropListClass>();
 
-                const auto idx = file_dropdown.Current_Index();
+                // external mode has a single fixed INI file, nothing to switch between
+                if (ExternalSections == nullptr) {
+                    const auto idx = file_dropdown.Current_Index();
 
-                if (Ensure_Unsaved_Changes_Resolved()) {
-                    if (idx == 0) {
-                        Set_Active_Rule_Sections(Rule.Get_Editable_Rule_Sections());
-                    } else {
-                        auto& type_rules = Rule.Get_Editable_Type_Rules();
-                        auto type_key_idx = 0;
+                    if (Ensure_Unsaved_Changes_Resolved()) {
+                        if (idx == 0) {
+                            Set_Active_Rule_Sections(Rule.Get_Editable_Rule_Sections());
+                        } else {
+                            auto& type_rules = Rule.Get_Editable_Type_Rules();
+                            auto type_key_idx = 0;
 
-                        for (const auto& type_name : type_rules | std::ranges::views::keys) {
-                            if (type_key_idx == idx - 1) {
-                                Set_Active_Rule_Sections(type_rules[type_name], type_name);
-                                break;
+                            for (const auto& type_name : type_rules | std::ranges::views::keys) {
+                                if (type_key_idx == idx - 1) {
+                                    Set_Active_Rule_Sections(type_rules[type_name], type_name);
+                                    break;
+                                }
+
+                                type_key_idx++;
                             }
-
-                            type_key_idx++;
                         }
-                    }
 
-                    PreviousFileIndex = idx;
-                } else {
-                    file_dropdown.Set_Selected_Index(PreviousFileIndex);
+                        PreviousFileIndex = idx;
+                    } else {
+                        file_dropdown.Set_Selected_Index(PreviousFileIndex);
+                    }
                 }
 
                 Collapse_Visible_Dropdowns(display);
@@ -1321,17 +1349,19 @@ protected:
             file_dropdown.Add_Item(file.data());
         }
 
-        // default to rules.ini
+        // default to the first file in the list
         file_dropdown.Set_Selected_Index(0);
         file_dropdown.Set_Read_Only(true);
 
-        // default to show rules.ini sections
-        Set_Active_Rule_Sections(Rule.Get_Editable_Rule_Sections());
+        // default to show sections of the active rule container
+        Set_Active_Rule_Sections(Get_Active_Rule_Sections());
     }
 
     void Init_Data() override
     {
-        Init_Rule_File_Names_If_Empty();
+        if (ExternalSections == nullptr) {
+            Init_Rule_File_Names_If_Empty();
+        }
     }
 
     void Init_Controls() override
@@ -1521,13 +1551,37 @@ protected:
     }
 
 public:
+    /**
+     * Rules editor for game rules INI files (RULES.INI and per-type rule files).
+     */
     RulesEditorDialog(const std::optional<std::string>& rule_source = std::nullopt)
         : Dialog(300, 195, 5, 5),
+        ActiveSectionsAreType(false),
         RulePageIndex(0),
         RulePageCount(0),
         RuleSourceToApply(rule_source)
     {
         CaptionText = "Rules Editor";
+    }
+
+    /**
+     * Generic rule section editor for a single external INI file (e.g. CONQUER.INI settings).
+     */
+    RulesEditorDialog(
+        RuleSections& sections,
+        const std::string& file_name,
+        const std::optional<std::string>& rule_source = std::nullopt
+    )
+        : Dialog(300, 195, 5, 5),
+        ExternalSections(&sections),
+        RuleFileNames{file_name},
+        PreserveExistingIniEntries(true),
+        ActiveSectionsAreType(false),
+        RulePageIndex(0),
+        RulePageCount(0),
+        RuleSourceToApply(rule_source)
+    {
+        CaptionText = "Settings Editor";
     }
 };
 
@@ -1574,6 +1628,41 @@ bool Rules_Editor_Dialog()
         Blit_Hid_Page_To_Seen_Buff();
         Show_Mouse();
     }
+
+    return result;
+}
+
+/**
+ * Editor for the CONQUER.INI settings (CommonSettings and TiberianDawnSettings rule sections).
+ */
+bool Settings_Editor_Dialog()
+{
+    const auto factor = (SeenBuff.Get_Width() == 320) ? 1 : 2;
+
+    RulesEditorDialog dialog(Settings.Get_Sections(), "CONQUER.INI");
+
+    dialog.Init(
+        Try_Get_Resolution_Mode_Width().value_or(SeenBuff.Get_Width()),
+        Try_Get_Resolution_Mode_Height().value_or(SeenBuff.Get_Height()),
+        factor
+    );
+
+    Load_Title_Screen(TitlePicture, &HidPage, Palette);
+    Blit_Hid_Page_To_Seen_Buff();
+    Set_Palette(Palette);
+
+    while (Get_Mouse_State() > 0)
+        Show_Mouse();
+
+    const auto result = dialog.Present();
+
+    /*------------------------------------------------------------------------
+    Restore screen
+    ------------------------------------------------------------------------*/
+    Hide_Mouse();
+    Load_Title_Screen(TitlePicture, &HidPage, Palette);
+    Blit_Hid_Page_To_Seen_Buff();
+    Show_Mouse();
 
     return result;
 }

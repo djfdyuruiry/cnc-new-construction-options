@@ -1159,4 +1159,6 @@ int Lookup_Country_Name(const ScenarioPlayerType& player, const int& index);
 
 bool Rules_Editor_Dialog();
 
+bool Settings_Editor_Dialog();
+
 #include "rulekeys-nco.h"
