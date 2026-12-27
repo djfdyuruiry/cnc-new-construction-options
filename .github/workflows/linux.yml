@@ -20,9 +20,9 @@ on:
         required: false
         default: 'tiberian-dawn'
       os:
-        description: 'OS to run on (e.g., ubuntu-24.04)'
+        description: 'OS to run on (e.g., ubuntu-26.04)'
         required: false
-        default: 'ubuntu-24.04'
+        default: 'ubuntu-26.04'
 
   pull_request:
     paths:
@@ -58,7 +58,7 @@ jobs:
           - cc: "${{ github.event.inputs.c_compiler || 'clang' }}"
             cxx: "${{ github.event.inputs.cpp_compiler || 'clang++' }}"
         os:
-          - "${{ github.event.inputs.os || 'ubuntu-24.04' }}"
+          - "${{ github.event.inputs.os || 'ubuntu-26.04' }}"
 
     steps:
     - uses: actions/checkout@v4
