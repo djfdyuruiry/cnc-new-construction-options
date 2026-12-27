@@ -20,59 +20,59 @@ void LegacyCursor::Require(std::size_t count) const
     }
 }
 
-uint8_t LegacyCursor::Read_U8()
+uint8_t LegacyCursor::Read_Unsigned_8()
 {
     Require(1);
     return static_cast<uint8_t>(Data[Position++]);
 }
 
-int8_t LegacyCursor::Read_I8()
+int8_t LegacyCursor::Read_Signed_8()
 {
-    return static_cast<int8_t>(Read_U8());
+    return static_cast<int8_t>(Read_Unsigned_8());
 }
 
-uint16_t LegacyCursor::Read_U16()
+uint16_t LegacyCursor::Read_Unsigned_16()
 {
     Require(2);
-    uint16_t value = static_cast<uint16_t>(Read_ULE(Data.data() + Position, Remaining(), 0, 2));
+    uint16_t value = static_cast<uint16_t>(Read_Unsigned_Little_Endian(Data.data() + Position, Remaining(), 0, 2));
     Position += 2;
     return value;
 }
 
-int16_t LegacyCursor::Read_I16()
+int16_t LegacyCursor::Read_Signed_16()
 {
-    return static_cast<int16_t>(Read_U16());
+    return static_cast<int16_t>(Read_Unsigned_16());
 }
 
-uint32_t LegacyCursor::Read_U32()
+uint32_t LegacyCursor::Read_Unsigned_32()
 {
     Require(4);
-    uint32_t value = static_cast<uint32_t>(Read_ULE(Data.data() + Position, Remaining(), 0, 4));
+    uint32_t value = static_cast<uint32_t>(Read_Unsigned_Little_Endian(Data.data() + Position, Remaining(), 0, 4));
     Position += 4;
     return value;
 }
 
-int32_t LegacyCursor::Read_I32()
+int32_t LegacyCursor::Read_Signed_32()
 {
-    return static_cast<int32_t>(Read_U32());
+    return static_cast<int32_t>(Read_Unsigned_32());
 }
 
-float LegacyCursor::Read_F32()
+float LegacyCursor::Read_Float_32()
 {
-    uint32_t bits = Read_U32();
+    uint32_t bits = Read_Unsigned_32();
     float value;
     std::memcpy(&value, &bits, sizeof(value));
     return value;
 }
 
-bool LegacyCursor::Read_Bool()
+bool LegacyCursor::Read_Bool_8()
 {
-    return Read_U8() != 0;
+    return Read_Unsigned_8() != 0;
 }
 
-bool LegacyCursor::Read_Bool32()
+bool LegacyCursor::Read_Bool_32()
 {
-    return Read_U32() != 0;
+    return Read_Unsigned_32() != 0;
 }
 
 std::string_view LegacyCursor::Read_Bytes(std::size_t count)
@@ -99,10 +99,10 @@ std::string LegacyCursor::Read_CString(std::size_t max_length)
     return std::string(view.substr(0, end == std::string_view::npos ? view.size() : end));
 }
 
-uint64_t LegacyCursor::Read_ULE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size)
+uint64_t LegacyCursor::Read_Unsigned_Little_Endian(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size)
 {
     if (offset > block_size || size > block_size - offset) {
-        throw LegacyCursorError("LegacyCursor::Read_ULE past end of block");
+        throw LegacyCursorError("LegacyCursor::Read_Unsigned_Little_Endian past end of block");
     }
     uint64_t value = 0;
     for (uint32_t i = 0; i < size; ++i) {
@@ -111,9 +111,9 @@ uint64_t LegacyCursor::Read_ULE(const std::byte* block, std::size_t block_size, 
     return value;
 }
 
-int64_t LegacyCursor::Read_SLE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size)
+int64_t LegacyCursor::Read_Signed_Little_Endian(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size)
 {
-    uint64_t unsigned_value = Read_ULE(block, block_size, offset, size);
+    uint64_t unsigned_value = Read_Unsigned_Little_Endian(block, block_size, offset, size);
     if (size > 0 && (unsigned_value & (uint64_t{1} << (size * 8 - 1)))) {
         unsigned_value |= ~uint64_t{0} << (size * 8);
     }

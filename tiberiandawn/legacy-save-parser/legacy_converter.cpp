@@ -112,14 +112,14 @@ void Overlay_Heap(nlohmann::json& dest_heap, const nlohmann::json& decoded_heap)
 
 std::vector<int32_t> Read_Layer(LegacyCursor& cursor)
 {
-    const int32_t count = cursor.Read_I32();
+    const int32_t count = cursor.Read_Signed_32();
     if (count < 0 || count > (1 << 16)) {
         throw LegacyCursorError("Read_Layer: implausible count " + std::to_string(count));
     }
     std::vector<int32_t> entries;
     entries.reserve(static_cast<std::size_t>(count));
     for (int32_t i = 0; i < count; ++i) {
-        entries.push_back(Reencode_Target(cursor.Read_I32()));
+        entries.push_back(Reencode_Target(cursor.Read_Signed_32()));
     }
     return entries;
 }
@@ -146,13 +146,13 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
                 const WarningCallback& warn)
 {
     const auto& cell_layout = Require_Class(schema, "CellClass");
-    const uint32_t count = cursor.Read_U32();
+    const uint32_t count = cursor.Read_Unsigned_32();
     if (count > 100000) {
         throw LegacyCursorError("Read_Cells: implausible cell count " + std::to_string(count));
     }
     auto& array = Ensure_Object(game_map, "Array");
     for (uint32_t i = 0; i < count; ++i) {
-        const int16_t cell_number = cursor.Read_I16();
+        const int16_t cell_number = cursor.Read_Signed_16();
         auto block = Read_Framed_Object(cursor, cell_layout, warn);
         auto decoded = Decode_Raw_Block(cell_layout, std::span<const std::byte>(block.data(), block.size()), schema, warn);
         // NCO expects Flag as an 8-char std::bitset string (bit 0 = Center).
@@ -175,7 +175,7 @@ void Read_Cells(LegacyCursor& cursor, const LegacySchema& schema, nlohmann::json
         const bool is_trigger = !block.empty() && ((std::to_integer<uint8_t>(block[0]) >> 4) & 1u) != 0;
         int32_t trigger_target = 0;
         if (is_trigger) {
-            trigger_target = Reencode_Target(cursor.Read_I32());
+            trigger_target = Reencode_Target(cursor.Read_Signed_32());
         }
         const std::string key = std::to_string(Legacy_Cell_To_Nco(cell_number));
         if (array.contains(key) && array[key].is_object() && decoded.is_object()) {
@@ -203,15 +203,15 @@ std::vector<CellTriggerRecord> Collect_Cell_Triggers(LegacyCursor& cursor, const
                                                      const WarningCallback& warn)
 {
     const auto& cell_layout = Require_Class(schema, "CellClass");
-    const uint32_t count = cursor.Read_U32();
+    const uint32_t count = cursor.Read_Unsigned_32();
     std::vector<CellTriggerRecord> records;
     for (uint32_t i = 0; i < count; ++i) {
-        const int16_t cell_number = cursor.Read_I16();
+        const int16_t cell_number = cursor.Read_Signed_16();
         auto block = Read_Framed_Object(cursor, cell_layout, warn);
         // Same IsTrigger test as Read_Cells: >> 4 then & 1u isolates bit 4.
         if (!block.empty() && ((std::to_integer<uint8_t>(block[0]) >> 4) & 1u) != 0) {
             records.push_back({static_cast<int16_t>(Legacy_Cell_To_Nco(cell_number)),
-                               Reencode_Target(cursor.Read_I32())});
+                               Reencode_Target(cursor.Read_Signed_32())});
         }
     }
     return records;
@@ -219,7 +219,7 @@ std::vector<CellTriggerRecord> Collect_Cell_Triggers(LegacyCursor& cursor, const
 
 nlohmann::json Read_Score(LegacyCursor& cursor, const nlohmann::json& template_score)
 {
-    const int32_t prefix = cursor.Read_I32();
+    const int32_t prefix = cursor.Read_Signed_32();
     if (prefix < 44 || prefix > (1 << 20)) {
         throw LegacyCursorError("Read_Score: implausible size prefix " + std::to_string(prefix));
     }
@@ -229,7 +229,7 @@ nlohmann::json Read_Score(LegacyCursor& cursor, const nlohmann::json& template_s
                                     "CBKilled", "NHarvested", "GHarvested", "CHarvested", "ElapsedTime"};
     nlohmann::json score = template_score.is_object() ? template_score : nlohmann::json::object();
     for (std::size_t i = 0; i < 11 && 4 + 4 * (i + 1) <= block.size(); ++i) {
-        score[FIELDS[i]] = static_cast<int32_t>(LegacyCursor::Read_SLE(block.data(), block.size(), 4 + 4 * i, 4));
+        score[FIELDS[i]] = static_cast<int32_t>(LegacyCursor::Read_Signed_Little_Endian(block.data(), block.size(), 4 + 4 * i, 4));
     }
     return score;
 }
@@ -237,21 +237,21 @@ nlohmann::json Read_Score(LegacyCursor& cursor, const nlohmann::json& template_s
 nlohmann::json Read_Base(LegacyCursor& cursor, const LegacySchema& schema, const nlohmann::json& template_base,
                          const WarningCallback& warn)
 {
-    const int32_t prefix = cursor.Read_I32();
+    const int32_t prefix = cursor.Read_Signed_32();
     if (prefix != 29) {
         if (warn) {
             warn("Read_Base: size prefix " + std::to_string(prefix) + " != 29; continuing best-effort");
         }
     }
-    const int32_t house_ordinal = cursor.Read_I8();
-    const int32_t num_struct = cursor.Read_I32();
+    const int32_t house_ordinal = cursor.Read_Signed_8();
+    const int32_t num_struct = cursor.Read_Signed_32();
     if (num_struct < 0 || num_struct > 10000) {
         throw LegacyCursorError("Read_Base: implausible node count " + std::to_string(num_struct));
     }
     nlohmann::json nodes = nlohmann::json::array();
     for (int32_t i = 0; i < num_struct; ++i) {
-        const int32_t type_ordinal = cursor.Read_I8();
-        const uint32_t coord = cursor.Read_U32();
+        const int32_t type_ordinal = cursor.Read_Signed_8();
+        const uint32_t coord = cursor.Read_Unsigned_32();
         nlohmann::json node;
         node["Type"] = Resolve_Enum_Name(schema, "StructType", type_ordinal, 1, warn, "BaseClass");
         node["Coord"] = coord;
@@ -291,10 +291,10 @@ std::size_t Legacy_Header_Offset(std::span<const std::byte> data)
 #ifdef REMASTER_BUILD
     try {
         LegacyCursor cursor(data);
-        (void)cursor.Read_U32(); // CNC_DLL_API_VERSION
+        (void)cursor.Read_Unsigned_32(); // CNC_DLL_API_VERSION
         cursor.Seek(cursor.Get_Position() + 229);
         for (int i = 0; i < 6; ++i) { // MAX_PLAYERS size-prefixed sidebars
-            const int32_t size = cursor.Read_I32();
+            const int32_t size = cursor.Read_Signed_32();
             if (size < 0 || size > (1 << 20)) {
                 return data.size();
             }
@@ -320,9 +320,9 @@ bool Try_Read_Legacy_Header(std::span<const std::byte> data, LegacyHeaderInfo& o
     std::string_view raw = cursor.Read_Bytes(LEGACY_DESCRIP_MAX);
     std::size_t end = raw.find_first_of("\0\r\n");
     out.Description = std::string(raw.substr(0, end == std::string_view::npos ? raw.size() : end));
-    out.Scenario = cursor.Read_U32();
-    out.HouseOrdinal = cursor.Read_I8();
-    out.Version = cursor.Read_U32();
+    out.Scenario = cursor.Read_Unsigned_32();
+    out.HouseOrdinal = cursor.Read_Signed_8();
+    out.Version = cursor.Read_Unsigned_32();
     return true;
 }
 
@@ -338,7 +338,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 #ifdef REMASTER_BUILD
     if (schema.DllApiVersion.has_value()) {
         LegacyCursor prologue(data);
-        if (prologue.Read_U32() != *schema.DllApiVersion) {
+        if (prologue.Read_Unsigned_32() != *schema.DllApiVersion) {
             throw LegacyCursorError("Convert_To_Json: CNC_DLL_API_VERSION mismatch");
         }
     }
@@ -353,7 +353,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     nlohmann::json doc = template_doc.is_object() ? template_doc : nlohmann::json::object();
 
     // Map: Theater byte, then the framed Mouse block, then the cell list.
-    result.Theater = cursor.Read_U8();
+    result.Theater = cursor.Read_Unsigned_8();
     {
         const auto& mouse_layout = Require_Class(schema, "MouseClass");
         auto block = Read_Framed_Object(cursor, mouse_layout, warn);
@@ -398,7 +398,7 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
 #endif
             if (raw_offset + field->Size <= block.size()) {
                 game_map[key] = Legacy_Cell_To_Nco(
-                    static_cast<int32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), raw_offset, field->Size)));
+                    static_cast<int32_t>(LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), raw_offset, field->Size)));
             }
         }
         // The Theater byte is authoritative (it precedes the Mouse block).
@@ -576,10 +576,10 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     // PlayerPtr, a coded pointer to the player's house. The house ordinal
     // is already in result.Header (read from the file header), so this
     // value is read only to keep the cursor aligned and then ignored.
-    const int32_t player_house_coded = cursor.Read_I32();
+    const int32_t player_house_coded = cursor.Read_Signed_32();
     (void)player_house_coded;
-    const uint32_t misc_scenario = cursor.Read_U32();
-    const int32_t frame = cursor.Read_I32();
+    const uint32_t misc_scenario = cursor.Read_Unsigned_32();
+    const int32_t frame = cursor.Read_Signed_32();
     const std::string win_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
     const std::string lose_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
 #ifdef REMASTER_BUILD
@@ -594,12 +594,12 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     constexpr int32_t SELECTED_HOUSE_COUNT = 1;
 #endif
     for (int32_t h = 0; h < SELECTED_HOUSE_COUNT; ++h) {
-        const int32_t selected_count = cursor.Read_I32();
+        const int32_t selected_count = cursor.Read_Signed_32();
         if (selected_count < 0 || selected_count > 10000) {
             throw LegacyCursorError("Convert_To_Json: implausible selected-object count");
         }
         for (int32_t i = 0; i < selected_count; ++i) {
-            (void)Reencode_Target(cursor.Read_I32());
+            (void)Reencode_Target(cursor.Read_Signed_32());
         }
     }
     if (warn) {
@@ -607,19 +607,19 @@ ConvertedDocument Convert_To_Json(std::span<const std::byte> data, const LegacyS
     }
     nlohmann::json waypoints = nlohmann::json::array();
     for (std::size_t i = 0; i < WAYPOINT_COUNT; ++i) {
-        waypoints.push_back(static_cast<int32_t>(cursor.Read_I16()));
+        waypoints.push_back(static_cast<int32_t>(cursor.Read_Signed_16()));
     }
-    result.ScenDir = cursor.Read_I8();
-    result.ScenVar = cursor.Read_I8();
-    const int32_t carry_over_money = cursor.Read_I32();
-    const int32_t carry_over_percent = cursor.Read_I32();
-    const uint32_t build_level = cursor.Read_U32();
+    result.ScenDir = cursor.Read_Signed_8();
+    result.ScenVar = cursor.Read_Signed_8();
+    const int32_t carry_over_money = cursor.Read_Signed_32();
+    const int32_t carry_over_percent = cursor.Read_Signed_32();
+    const uint32_t build_level = cursor.Read_Unsigned_32();
     const std::string brief_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
     nlohmann::json views = nlohmann::json::array();
     for (std::size_t i = 0; i < VIEW_COUNT; ++i) {
-        views.push_back(static_cast<int32_t>(cursor.Read_I16()));
+        views.push_back(static_cast<int32_t>(cursor.Read_Signed_16()));
     }
-    const int32_t end_count_down = cursor.Read_I32();
+    const int32_t end_count_down = cursor.Read_Signed_32();
     const std::string briefing_text = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
     const std::string action_movie = Read_Fixed_String(cursor, MOVIE_BUFFER_SIZE);
 

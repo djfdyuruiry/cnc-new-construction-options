@@ -76,44 +76,44 @@ nlohmann::json Decode_Scalar(std::span<const std::byte> block, const FieldDescri
     case FieldKind::Int16:
     case FieldKind::Int32:
     case FieldKind::Int64:
-        return LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, field.Size);
+        return LegacyCursor::Read_Signed_Little_Endian(block.data(), block.size(), field.Offset, field.Size);
     case FieldKind::UInt8:
     case FieldKind::UInt16:
     case FieldKind::UInt32:
     case FieldKind::UInt64:
-        return LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size);
+        return LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, field.Size);
     case FieldKind::Float32: {
-        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size));
+        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, field.Size));
         float value;
         std::memcpy(&value, &bits, sizeof(value));
         return value;
     }
     case FieldKind::Bool:
-        return LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size) != 0;
+        return LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, field.Size) != 0;
     case FieldKind::Enum:
         return Resolve_Enum(schema, field.EnumTable,
-                            LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, field.Size), field, warn, context);
+                            LegacyCursor::Read_Signed_Little_Endian(block.data(), block.size(), field.Offset, field.Size), field, warn, context);
     case FieldKind::Target: {
         // Legacy TARGET: unsigned short, 12-bit mantissa / 4-bit kind.
         // NCO TARGET: int, 24-bit mantissa / 8-bit kind. Kind order is identical.
-        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, 2));
+        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, 2));
         return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
     }
     case FieldKind::CodedPointer: {
         // Pointer slot coded by Code_All_Pointers(): TARGET in the low 16 bits.
-        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, 4) & 0xFFFFu);
+        uint16_t legacy = static_cast<uint16_t>(LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, 4) & 0xFFFFu);
         return static_cast<int32_t>(((legacy & 0xF000u) << 12) | (legacy & 0x0FFFu));
     }
     case FieldKind::HouseOrdinal:
         // Pointer slot coded as a HousesType ordinal (signed char in the
         // low byte), e.g. TechnoClass::House and HouseClass::Class.
         return LegacySaveParser::Resolve_Enum_Name(schema, "HousesType",
-                                             LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, 1), 1, warn, context);
+                                             LegacyCursor::Read_Signed_Little_Endian(block.data(), block.size(), field.Offset, 1), 1, warn, context);
     case FieldKind::TypeOrdinal:
         // Pointer slot coded as a bare type ordinal in the low 16 bits,
         // e.g. AircraftClass::Class (AircraftType). The caller maps the
         // ordinal to a {"Kind", "Instance"} reference for its heap.
-        return LegacyCursor::Read_SLE(block.data(), block.size(), field.Offset, 2);
+        return LegacyCursor::Read_Signed_Little_Endian(block.data(), block.size(), field.Offset, 2);
     default:
         throw std::runtime_error("Decode_Scalar: unsupported kind");
     }
@@ -132,14 +132,14 @@ nlohmann::json Decode_Field(std::span<const std::byte> block, const FieldDescrip
             // (bit 0 = LSB, rightmost char). Emit it directly so the
             // self-ally bit survives instead of being replaced by the
             // completion default "0000000000".
-            const std::uint32_t value = LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size);
+            const std::uint32_t value = LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, field.Size);
             std::string bitset_string(10, '0');
             for (std::uint32_t bit = 0; bit < 10; ++bit) {
                 bitset_string[9 - bit] = (value & (1u << bit)) ? '1' : '0';
             }
             return bitset_string;
         }
-        return LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size);
+        return LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, field.Size);
     case FieldKind::CharBuffer: {
         std::string_view view(reinterpret_cast<const char*>(block.data() + field.Offset), field.Count);
         std::size_t end = view.find('\0');
@@ -170,7 +170,7 @@ nlohmann::json Decode_Field(std::span<const std::byte> block, const FieldDescrip
     case FieldKind::CodedPointer:
         return Decode_Scalar(block, field, FieldKind::CodedPointer, schema, warn, context);
     case FieldKind::BitfieldGroup: {
-        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_ULE(block.data(), block.size(), field.Offset, field.Size));
+        uint32_t bits = static_cast<uint32_t>(LegacyCursor::Read_Unsigned_Little_Endian(block.data(), block.size(), field.Offset, field.Size));
         nlohmann::json group = nlohmann::json::object();
         for (const auto& sub : field.Subfields) {
             uint32_t mask = sub.Width >= 32 ? 0xFFFFFFFFu : ((1u << sub.Width) - 1u);
@@ -383,7 +383,7 @@ std::vector<std::byte> Read_Framed_Object(LegacyCursor& cursor, const ClassLayou
     // Trust the size prefix stored in the file: it is the ground truth for
     // how many bytes this object occupies. The schema TotalSize is only a
     // cross-check (MouseClass is +1 in the generated schema vs. the fixture).
-    int32_t prefix = cursor.Read_I32();
+    int32_t prefix = cursor.Read_Signed_32();
     if (prefix < 0 || prefix > (1 << 20)) {
         throw LegacyCursorError("Read_Framed_Object: implausible size prefix " + std::to_string(prefix)
                                 + " for " + layout.Name);
@@ -398,13 +398,13 @@ std::vector<std::byte> Read_Framed_Object(LegacyCursor& cursor, const ClassLayou
 nlohmann::json Read_Heap(LegacyCursor& cursor, const ClassLayout& layout,
                          const LegacySchema& schema, const WarningCallback& warn)
 {
-    int32_t count = cursor.Read_I32();
+    int32_t count = cursor.Read_Signed_32();
     if (count < 0) {
         throw LegacyCursorError("Read_Heap: negative count for " + layout.Name);
     }
     nlohmann::json heap = nlohmann::json::object();
     for (int32_t i = 0; i < count; ++i) {
-        int32_t index = cursor.Read_I32();
+        int32_t index = cursor.Read_Signed_32();
         auto block = Read_Framed_Object(cursor, layout, warn);
         heap[std::to_string(index)] = Decode_Raw_Block(layout, std::span<const std::byte>(block.data(), block.size()), schema, warn);
     }

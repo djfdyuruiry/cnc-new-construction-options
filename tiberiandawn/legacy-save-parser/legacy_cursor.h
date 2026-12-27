@@ -35,15 +35,15 @@ public:
 
     void Seek(std::size_t absolute_position);
 
-    uint8_t Read_U8();
-    int8_t Read_I8();
-    uint16_t Read_U16();
-    int16_t Read_I16();
-    uint32_t Read_U32();
-    int32_t Read_I32();
-    float Read_F32();
-    bool Read_Bool(); // one byte, non-zero is true
-    bool Read_Bool32(); // 4-byte bool as written by file.Write(&bool, sizeof(bool))
+    uint8_t Read_Unsigned_8();
+    int8_t Read_Signed_8();
+    uint16_t Read_Unsigned_16();
+    int16_t Read_Signed_16();
+    uint32_t Read_Unsigned_32();
+    int32_t Read_Signed_32();
+    float Read_Float_32();
+    bool Read_Bool_8(); // one byte, non-zero is true
+    bool Read_Bool_32(); // 4-byte bool as written by file.Write(&bool, sizeof(bool))
     std::string_view Read_Bytes(std::size_t count);
     std::vector<std::byte> Read_Raw_Block(std::size_t count);
     std::string Read_CString(std::size_t max_length); // NUL-trimmed, max_length bytes consumed
@@ -56,8 +56,8 @@ public:
      * in retail saves), and decoding must default those, not read
      * whatever follows the block in memory.
      */
-    static uint64_t Read_ULE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size);
-    static int64_t Read_SLE(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size);
+    static uint64_t Read_Unsigned_Little_Endian(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size);
+    static int64_t Read_Signed_Little_Endian(const std::byte* block, std::size_t block_size, std::size_t offset, uint32_t size);
 
 private:
     void Require(std::size_t count) const;
