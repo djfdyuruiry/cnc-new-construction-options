@@ -6,7 +6,7 @@
 # - Mirrors CI build defined in .github/workflows/linux.yml
 # - See wiki page: wiki/5.Building.md
 ##
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ENV LANG="C.UTF-8"
 
