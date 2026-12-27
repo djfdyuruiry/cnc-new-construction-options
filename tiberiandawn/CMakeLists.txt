@@ -155,6 +155,7 @@ set(TIBDAWN_SRC
     missionselect.cpp
     ruleseditordlg.cpp
     savegame_v1.cpp
+    savegame_v1_legacy.cpp
     savegameheader.cpp
     savegameresolver.cpp
     skirmishdlg.cpp
