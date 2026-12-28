@@ -27,7 +27,7 @@ concurrency:
 jobs:
   launcher-build:
     runs-on: ubuntu-24.04
-    
+
     defaults:
       run:
         working-directory: ./launcher
@@ -39,11 +39,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: "${{ github.event.pull_request.head.sha || github.sha }}"
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '11.0.x'
 
       - name: Set Git Info
         id: git-info
