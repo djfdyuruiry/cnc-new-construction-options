@@ -155,6 +155,7 @@ set(TIBDAWN_SRC
     missionselect.cpp
     ruleseditordlg.cpp
     savegame_v1.cpp
+    savegame_v1_legacy.cpp
     savegameheader.cpp
     savegameresolver.cpp
     skirmishdlg.cpp
@@ -180,6 +181,31 @@ if(NETWORKING)
         ipxmgr.cpp
         netdlg.cpp
     )
+endif()
+
+# Legacy binary save import: schema + cursor + heap decoder + converter.
+# One dataset is compiled per flavour, selected by REMASTER_BUILD
+# (legacy_schema_td95.h vs legacy_schema_remaster.h); never link both.
+list(APPEND TIBDAWN_SRC
+    legacy-save-parser/legacy_converter.cpp
+    legacy-save-parser/legacy_header.cpp
+    legacy-save-parser/legacy_cursor.cpp
+    legacy-save-parser/legacy_heap_reader.cpp
+    legacy-save-parser/legacy_schema.cpp
+    legacy-save-parser/legacy_type_converter.cpp
+)
+# The game build links the TdTypeConverter-backed enum hook; standalone
+# decoder tests compile legacy_schema.cpp without this definition and
+# get the nullopt stub instead.
+set_source_files_properties(legacy-save-parser/legacy_schema.cpp
+    PROPERTIES COMPILE_DEFINITIONS LEGACY_SAVE_PARSER_HAS_TYPE_CONVERTER)
+
+if(MSVC)
+    # The generated schema headers contain multi-thousand-line static
+    # initializers that exceed cl.exe's default compiler heap (C1060).
+    set_source_files_properties(legacy-save-parser/legacy_converter.cpp
+        legacy-save-parser/legacy_header.cpp
+        PROPERTIES COMPILE_OPTIONS /Zm1024)
 endif()
 
 if(CMAKE_CONFIGURATION_TYPES)

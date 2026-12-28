@@ -130,6 +130,12 @@ jobs:
           mono-complete \
           python3-jinja2
 
+    # Mono's BoringSSL (btls) provider reads /usr/share/.mono/new-certs/Trust,
+    # not /etc/ssl/certs, and Ubuntu 26.04 ships no cert-sync to populate it.
+    # Without this, GitHub nuget repos fail with CERTIFICATE_VERIFY_FAILED.
+    - name: Sync Mono Certificate Store
+      run: ./scripts/bin/sync-mono-certs.sh
+
     - name: Fetch Dependencies
       run: |
         # vcpkg sub-dependency libxcrypt needs this

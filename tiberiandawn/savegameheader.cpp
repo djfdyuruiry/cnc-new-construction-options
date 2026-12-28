@@ -4,6 +4,7 @@
 #include "function.h"
 #include "savegameheader.h"
 
+#include "legacy-save-parser/legacy_header.h"
 #include "typeconverter.h"
 
 bool SaveGameData::Apply_Rules(RulesClass& rules) const
@@ -85,6 +86,23 @@ bool SaveGameHeader::From_File(const std::string& path, SaveGameHeader& output)
     auto save_file_stream = std::ifstream(full_path);
 
     return From_Stream(save_file_stream, output);
+}
+
+SaveGameHeader SaveGameHeader::From_LegacyHeader(const LegacySaveParser::LegacyHeader& legacy)
+{
+    SaveGameHeader header;
+    header.Version = legacy.Version;
+    header.ScenarioGameType = legacy.ScenarioGameType;
+    header.ScenarioID = legacy.ScenarioID;
+    header.ScenarioDirection = legacy.ScenarioDirection;
+    header.ScenarioVariation = legacy.ScenarioVariation;
+    header.ScenarioName = std::nullopt;
+    header.PlayerHouseType = legacy.PlayerHouseType;
+    header.PlayerActsLikeType = legacy.PlayerActsLikeType;
+    header.PlayerType = legacy.PlayerType;
+    header.Description = legacy.Description;
+    header.ScreenshotBase64.clear();
+    return header;
 }
 
 void SaveGameHeader::Read_Globals()

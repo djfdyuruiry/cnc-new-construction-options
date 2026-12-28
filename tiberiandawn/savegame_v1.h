@@ -1,6 +1,7 @@
 #pragma once
 
 #include <fstream>
+#include <optional>
 #include <string>
 
 #include "common/cdfile.h"
@@ -249,6 +250,20 @@ public:
     nlohmann::json Rules;
 
     bool Load_From_File(const std::string& path);
+    /** Parse a SaveGame_v1 document already in memory (used by the legacy binary converter). */
+    bool Load_From_Json(const nlohmann::json& document);
+    /**
+     * Load a legacy binary save (TD95 in the standalone build, Remaster DLL
+     * save in the Remaster build): convert, complete, validate, and hydrate
+     * globals. Implemented in savegame_v1_legacy.cpp.
+     */
+    std::optional<SaveGameHeader> Load_From_Legacy_File(const std::string& path);
+    /**
+     * Write this parsed save and the given header into live globals and
+     * return the header populated with exported save data. Each save version
+     * decides how its globals are applied.
+     */
+    std::optional<SaveGameHeader> Hydrate(const SaveGameHeader& header) const;
     void Read_Globals();
     bool Validate() const;
     bool Write_Globals() const;

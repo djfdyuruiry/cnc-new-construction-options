@@ -434,11 +434,15 @@ bool SaveGame_v1::Load_From_File(const std::string& path)
         return false;
     }
 
+    return Load_From_Json(nlohmann::json::parse(save_line));
+}
+
+bool SaveGame_v1::Load_From_Json(const nlohmann::json& document)
+{
     std::string error_message;
 
-    // parse JSON
     try {
-        from_json(nlohmann::json::parse(save_line), *this);
+        from_json(document, *this);
 
         return Validate();
     } catch (const CncJsonException& e) {
@@ -449,6 +453,35 @@ bool SaveGame_v1::Load_From_File(const std::string& path)
 
     CNC_LOGGER_ERROR("Save game is corrupt, JSON parse error: {}", error_message);
     return false;
+}
+
+std::optional<SaveGameHeader> SaveGame_v1::Hydrate(const SaveGameHeader& header) const
+{
+    std::string error_message;
+
+    try {
+        if (header.Write_Globals() && Write_Globals()) {
+            SaveGameHeader hydrated = header;
+            hydrated.Set_SaveGameData(std::move(Export_SaveGameData()));
+
+            const auto screenshot_path = hydrated.Write_Screenshot_If_Present();
+
+            if (screenshot_path.has_value()) {
+                CNC_LOG_WARN("Screenshot: {}", *screenshot_path);
+            }
+
+            return hydrated;
+        }
+    } catch (const CncJsonException& e) {
+        error_message = e.what();
+    } catch (const nlohmann::json::exception& e) {
+        error_message = e.what();
+    } catch (const std::invalid_argument& e) {
+        error_message = e.what();
+    }
+
+    CNC_LOGGER_ERROR("Save game is corrupt, JSON parse error: {}", error_message);
+    return std::nullopt;
 }
 
 void SaveGame_v1::Read_Globals()
