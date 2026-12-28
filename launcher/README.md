@@ -35,7 +35,8 @@ A copy is saved to the user app data directory to preserve their settings.
 
 ## Building
 
-You will need the .NET 9.0 SDK, download it for your OS from here: https://dotnet.microsoft.com/en-us/download/dotnet/9.0
+You will need the .NET 11.0 SDK, download it for your OS from here: https://dotnet.microsoft.com/en-us/download/dotnet/11.0
+Alternatively, install it with [dotnetup](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnetup/) (`dotnetup install 11`), which also honours this directory's `global.json` pin. Build from this directory so `global.json` is picked up.
 
 1. Build and run the launcher:
    ```bash

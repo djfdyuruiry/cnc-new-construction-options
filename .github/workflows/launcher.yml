@@ -27,7 +27,7 @@ concurrency:
 jobs:
   launcher-build:
     runs-on: ubuntu-24.04
-    
+
     defaults:
       run:
         working-directory: ./launcher
