@@ -6,4 +6,4 @@
 
 ## Overlays
 
-*None*
+* `pipewire` — GitLab regenerates the 1.6.12 archive as gzip or bzip2 (same tree, two SHA-512s); the overlay accepts either hash. Remove once upstream does.
