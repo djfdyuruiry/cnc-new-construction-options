@@ -49,6 +49,33 @@ target_compile_definitions(test_legacy_converter_remaster PRIVATE REMASTER_BUILD
 target_link_libraries(test_legacy_converter_remaster PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_converter_remaster COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter_remaster> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/remaster_savegame_nod13c.sav)
 
+# Header-only legacy read (load-dialog path), once per flavour: good fixture
+# plus a wrong-flavour fixture that must be refused on version mismatch.
+add_executable(test_legacy_header legacy_header_test.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_header.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_schema.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
+target_include_directories(test_legacy_header PRIVATE .. ../tiberiandawn)
+target_link_libraries(test_legacy_header PRIVATE nlohmann_json::nlohmann_json)
+add_test(NAME legacy_header COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_header>
+    ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.823
+    ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/remaster_savegame_nod13c.sav)
+
+add_executable(test_legacy_header_remaster legacy_header_test.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_header.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_schema.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
+    ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
+target_include_directories(test_legacy_header_remaster PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_header_remaster PRIVATE REMASTER_BUILD)
+target_link_libraries(test_legacy_header_remaster PRIVATE nlohmann_json::nlohmann_json)
+add_test(NAME legacy_header_remaster COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_header_remaster>
+    ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/remaster_savegame_nod13c.sav
+    ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.823)
+
 if(MSVC)
     # The generated schema headers contain multi-thousand-line static
     # initializers that exceed cl.exe's default compiler heap (C1060).
@@ -56,7 +83,9 @@ if(MSVC)
         legacy_converter_test.cpp
         legacy_converter_retail_test.cpp
         legacy_converter_remaster_test.cpp
+        legacy_header_test.cpp
         ../tiberiandawn/legacy-save-parser/legacy_converter.cpp
+        ../tiberiandawn/legacy-save-parser/legacy_header.cpp
         PROPERTIES COMPILE_OPTIONS /Zm1024)
 endif()
 

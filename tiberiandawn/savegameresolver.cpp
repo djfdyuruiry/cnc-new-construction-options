@@ -6,6 +6,8 @@
 #include "savegame_v1.h"
 #include "savegameresolver.h"
 
+#include "legacy-save-parser/legacy_header.h"
+
 //The implementation of the current save game version
 #define CURRENT_SAVE_CLASS SaveGame_v1
 #define CURRENT_SAVE_CLASS_NAME NAMEOF(SaveGame_v1)
@@ -84,20 +86,32 @@ std::optional<char> First_Non_Whitespace_Byte(const std::string& full_path)
 
 std::optional<SaveGameHeader> SaveGameResolver::Load_Header(const std::string& path)
 {
-    SaveGameHeader header;
-
-    if (SaveGameHeader::From_File(path, header)) {
-        if (std::ranges::contains(Supported_Save_Versions, header.Version)) {
-            return header;
-        }
-        CNC_LOGGER_ERROR("Save game version '{}' is unsupported, file path: {}", header.Version, path);
+    const auto full_path = Resolve_Full_Path(path);
+    if (!full_path.has_value()) {
         return std::nullopt;
     }
 
-    // A legacy binary save under the same file name: synthesize a v1 header
-    // so the load dialog lists it as valid instead of "(old)". The full
-    // conversion still happens in Load().
-    return SaveGame_v1::Load_Legacy_Header(path);
+    // Dispatch on the first non-whitespace byte, mirroring Load(): '{' is a
+    // JSON save (header + supported-version check); anything else is a
+    // legacy binary save, whose header-only read is version-independent
+    // (see LegacySaveParser::Read_Header). A corrupt JSON file no longer
+    // falls through into a legacy read attempt.
+    if (const auto first_byte = First_Non_Whitespace_Byte(*full_path);
+        first_byte.has_value() && *first_byte == '{') {
+        SaveGameHeader header;
+        if (SaveGameHeader::From_File(path, header)) {
+            if (std::ranges::contains(Supported_Save_Versions, header.Version)) {
+                return header;
+            }
+            CNC_LOGGER_ERROR("Save game version '{}' is unsupported, file path: {}", header.Version, path);
+        }
+        return std::nullopt;
+    }
+
+    if (const auto legacy_header = LegacySaveParser::Read_Header(*full_path)) {
+        return SaveGameHeader::From_LegacyHeader(*legacy_header);
+    }
+    return std::nullopt;
 }
 
 std::optional<SaveGameHeader> SaveGameResolver::Load(const std::string& path)

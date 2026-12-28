@@ -188,6 +188,7 @@ endif()
 # (legacy_schema_td95.h vs legacy_schema_remaster.h); never link both.
 list(APPEND TIBDAWN_SRC
     legacy-save-parser/legacy_converter.cpp
+    legacy-save-parser/legacy_header.cpp
     legacy-save-parser/legacy_cursor.cpp
     legacy-save-parser/legacy_heap_reader.cpp
     legacy-save-parser/legacy_schema.cpp
@@ -203,6 +204,7 @@ if(MSVC)
     # The generated schema headers contain multi-thousand-line static
     # initializers that exceed cl.exe's default compiler heap (C1060).
     set_source_files_properties(legacy-save-parser/legacy_converter.cpp
+        legacy-save-parser/legacy_header.cpp
         PROPERTIES COMPILE_OPTIONS /Zm1024)
 endif()
 

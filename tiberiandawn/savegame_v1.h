@@ -259,12 +259,6 @@ public:
      */
     std::optional<SaveGameHeader> Load_From_Legacy_File(const std::string& path);
     /**
-     * Header-only variant of Load_From_Legacy_File for the load dialog:
-     * synthesize a v1 header from a legacy binary save without converting
-     * the full game state.
-     */
-    static std::optional<SaveGameHeader> Load_Legacy_Header(const std::string& path);
-    /**
      * Write this parsed save and the given header into live globals and
      * return the header populated with exported save data. Each save version
      * decides how its globals are applied.

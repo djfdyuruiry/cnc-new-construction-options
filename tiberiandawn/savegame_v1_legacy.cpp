@@ -7,14 +7,37 @@
 #include "savegame_v1.h"
 
 #include "legacy-save-parser/legacy_converter.h"
-#ifdef REMASTER_BUILD
-#include "legacy-save-parser/legacy_schema_remaster.h"
-#else
-#include "legacy-save-parser/legacy_schema_td95.h"
-#endif
+#include "legacy-save-parser/legacy_header.h"
+
+static_assert(LegacySaveParser::LEGACY_TARGET_VERSION == SaveGame_v1::Version_Name,
+              "Legacy header-only reads stamp LEGACY_TARGET_VERSION; "
+              "legacy conversion produces a SaveGame_v1 document");
 
 namespace {
 
+// Serialize a NoInit-constructed object placed in a real heap slot: a
+// key-complete default template whose As_Target()/ID() calls (used by
+// several TO_JSON implementations) see a valid heap member instead of
+// fatalling off-heap. The slot is re-constructed by heap from_json later.
+// With `zero` set, the slot is zeroed first (safe for classes whose
+// TO_JSON touches no virtuals/pointers); without it the vtable stays
+// intact for chains that call virtuals.
+template<typename T, typename Heap>
+nlohmann::json Heap_Slot_Default_Object(Heap& heap, bool zero)
+{
+    if (heap.Length() <= 0) {
+        return nlohmann::json();
+    }
+    T* slot = heap.Raw_Ptr(0);
+    if (slot == nullptr) {
+        return nlohmann::json();
+    }
+    new (slot) T{NoInitClass()};
+    if (zero) {
+        std::memset(slot, 0, sizeof(T));
+    }
+    return nlohmann::json(*slot);
+}
 std::optional<std::string> Resolve_Full_Path(const std::string& path)
 {
     CDFileClass file(path.c_str());
@@ -41,102 +64,6 @@ bool Read_All_Bytes(const std::string& full_path, std::vector<std::byte>& out)
     return stream.gcount() == size;
 }
 
-// Serialize a NoInit-constructed object placed in a real heap slot: a
-// key-complete default template whose As_Target()/ID() calls (used by
-// several TO_JSON implementations) see a valid heap member instead of
-// fatalling off-heap. The slot is re-constructed by heap from_json later.
-// With `zero` set, the slot is zeroed first (safe for classes whose
-// TO_JSON touches no virtuals/pointers); without it the vtable stays
-// intact for chains that call virtuals.
-template<typename T, typename Heap>
-nlohmann::json Heap_Slot_Default_Object(Heap& heap, bool zero)
-{
-    if (heap.Length() <= 0) {
-        return nlohmann::json();
-    }
-    T* slot = heap.Raw_Ptr(0);
-    if (slot == nullptr) {
-        return nlohmann::json();
-    }
-    new (slot) T{NoInitClass()};
-    if (zero) {
-        std::memset(slot, 0, sizeof(T));
-    }
-    return nlohmann::json(*slot);
-}
-// Map a 1-byte HousesType ordinal to the string form TdTypeConverter expects.
-std::string House_Ordinal_To_String(int32_t ordinal)
-{
-    switch (ordinal) {
-    case -1: return "NONE";
-    case 0: return "GOODGUY"; // HousesPatchTable alias for HOUSE_GOOD
-    case 1: return "BADGUY";  // HousesPatchTable alias for HOUSE_BAD
-    case 2: return "NEUTRAL";
-    case 3: return "JP";
-    case 4: return "MULTI1";
-    case 5: return "MULTI2";
-    case 6: return "MULTI3";
-    case 7: return "MULTI4";
-    case 8: return "MULTI5";
-    case 9: return "MULTI6";
-    default: return "";
-    }
-}
-
-std::string Scen_Dir_To_String(int32_t ordinal)
-{
-    switch (ordinal) {
-    case -1: return "NONE";
-    case 0: return "EAST";
-    case 1: return "WEST";
-    default: return "";
-    }
-}
-
-std::string Scen_Var_To_String(int32_t ordinal)
-{
-    switch (ordinal) {
-    case -1: return "NONE";
-    case 0: return "A";
-    case 1: return "B";
-    case 2: return "C";
-    case 3: return "D";
-    case 5: return "LOSE";
-    default: return "";
-    }
-}
-// Build a v1 header for a legacy binary save. Deliberately does NOT use
-// SaveGameHeader::Read_Globals(): that dereferences PlayerPtr, which may be
-// null after Clear_Scenario(). Every field is given a valid default instead.
-// `scen_dir`/`scen_var` are -1 when only the file header was read (the load
-// dialog listing path); the full conversion passes the misc-value ordinals.
-SaveGameHeader Build_Legacy_Header(const LegacySaveParser::LegacyHeaderInfo& info,
-                                   int32_t scen_dir, int32_t scen_var)
-{
-    SaveGameHeader header;
-    header.Version = SaveGame_v1::Version_Name;
-    header.ScenarioGameType = "NORMAL";
-    header.ScenarioID = static_cast<int>(info.Scenario);
-    header.ScenarioDirection = Scen_Dir_To_String(scen_dir);
-    if (header.ScenarioDirection.empty()) {
-        header.ScenarioDirection = "NONE";
-    }
-    header.ScenarioVariation = Scen_Var_To_String(scen_var);
-    if (header.ScenarioVariation.empty()) {
-        header.ScenarioVariation = "NONE";
-    }
-    header.ScenarioName = std::nullopt;
-    const auto house = House_Ordinal_To_String(info.HouseOrdinal);
-    header.PlayerHouseType = house.empty() ? "GOODGUY" : house;
-    header.PlayerActsLikeType = header.PlayerHouseType;
-    header.PlayerType = info.HouseOrdinal == 1 ? "NOD"
-                        : info.HouseOrdinal == 3 ? "JP"
-                        : info.HouseOrdinal >= 4 ? "MPLAYER" : "GDI";
-    header.Description = info.Description;
-    header.ScreenshotBase64.clear();
-    return header;
-}
-
 } // namespace
 
 std::optional<SaveGameHeader> SaveGame_v1::Load_From_Legacy_File(const std::string& path)
@@ -151,11 +78,10 @@ std::optional<SaveGameHeader> SaveGame_v1::Load_From_Legacy_File(const std::stri
         return std::nullopt;
     }
 
+    const auto& schema = LegacySaveParser::Current_Schema();
 #ifdef REMASTER_BUILD
-    const auto& schema = LegacySaveParser::Get_Remaster_Schema();
     const char* flavor_name = "Remaster";
 #else
-    const auto& schema = LegacySaveParser::Get_Td95_Schema();
     const char* flavor_name = "TD95";
 #endif
     LegacySaveParser::LegacyHeaderInfo header_info;
@@ -457,27 +383,7 @@ std::optional<SaveGameHeader> SaveGame_v1::Load_From_Legacy_File(const std::stri
     if (!Load_From_Json(converted.Doc)) {
         return std::nullopt;
     }
-    return Hydrate(Build_Legacy_Header(converted.Header, converted.ScenDir, converted.ScenVar));
-}
-
-std::optional<SaveGameHeader> SaveGame_v1::Load_Legacy_Header(const std::string& path)
-{
-    // Header-only variant of Load_From_Legacy_File: enough for the load
-    // dialog to list a legacy binary save as a valid v1 save instead of
-    // "(old)". The full conversion still happens in Load_From_Legacy_File().
-    if (const auto full_path = Resolve_Full_Path(path); full_path.has_value()) {
-        std::vector<std::byte> data;
-        if (Read_All_Bytes(*full_path, data)) {
-            LegacySaveParser::LegacyHeaderInfo info;
-            if (LegacySaveParser::Try_Read_Legacy_Header(data, info) &&
-#ifdef REMASTER_BUILD
-                info.Version == LegacySaveParser::Get_Remaster_Schema().SaveGameVersion) {
-#else
-                info.Version == LegacySaveParser::Get_Td95_Schema().SaveGameVersion) {
-#endif
-                return Build_Legacy_Header(info, -1, -1);
-            }
-        }
-    }
-    return std::nullopt;
+    return Hydrate(SaveGameHeader::From_LegacyHeader(
+        LegacySaveParser::Build_Header(converted.Header, converted.ScenDir, converted.ScenVar,
+                                       SaveGame_v1::Version_Name)));
 }

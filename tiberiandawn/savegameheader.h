@@ -33,6 +33,10 @@ private:
     static inline const auto& Logger = CncLogger::For(SaveGameData);
 };
 
+namespace LegacySaveParser {
+struct LegacyHeader;
+} // namespace LegacySaveParser
+
 class SaveGameHeader final
 {
 public:
@@ -54,6 +58,11 @@ public:
 
     static bool From_Stream(std::ifstream& stream, SaveGameHeader& output);
     static bool From_File(const std::string& path, SaveGameHeader& output);
+    // Adapt a legacy binary save's header (see LegacySaveParser::Read_Header).
+    // Deliberately does NOT use Read_Globals(): that dereferences PlayerPtr,
+    // which may be null after Clear_Scenario(). Legacy-only fields get valid
+    // defaults (no scenario name, no screenshot).
+    static SaveGameHeader From_LegacyHeader(const LegacySaveParser::LegacyHeader& header);
 
     void Read_Globals();
     void Read_Screenshot_If_Present();

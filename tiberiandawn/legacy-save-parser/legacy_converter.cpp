@@ -318,7 +318,9 @@ bool Try_Read_Legacy_Header(std::span<const std::byte> data, LegacyHeaderInfo& o
     }
     LegacyCursor cursor(std::span<const std::byte>(data.data() + header_offset, data.size() - header_offset));
     std::string_view raw = cursor.Read_Bytes(LEGACY_DESCRIP_MAX);
-    std::size_t end = raw.find_first_of("\0\r\n");
+    // Explicit length: a const char* overload would stop at the leading NUL
+    // and trim nothing.
+    std::size_t end = raw.find_first_of(std::string_view("\0\r\n", 3));
     out.Description = std::string(raw.substr(0, end == std::string_view::npos ? raw.size() : end));
     out.Scenario = cursor.Read_Unsigned_32();
     out.HouseOrdinal = cursor.Read_Signed_8();
