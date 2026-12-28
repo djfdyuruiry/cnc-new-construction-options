@@ -261,6 +261,8 @@ if(BUILD_NCO_RA)
 
     target_compile_definitions(NCO-RA PUBLIC $<$<CONFIG:Debug>:_DEBUG> $<$<BOOL:CNC_DEBUG_LOGGING>:DEBUG_LOGGING> ${NCO_DEFS})
     target_include_directories(NCO-RA PUBLIC ${CMAKE_SOURCE_DIR} .)
+    # function.h is included by almost every TU. Precompile it.
+    target_precompile_headers(NCO-RA PRIVATE "function.h")
     target_link_libraries(NCO-RA commonv ${NCO_LIBS} ${STATIC_LIBS})
     set_target_properties(NCO-RA PROPERTIES OUTPUT_NAME nco-ra)
     if(MAP_EDITOR_RA)

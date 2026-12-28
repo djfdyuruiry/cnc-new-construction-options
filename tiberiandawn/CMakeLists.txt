@@ -200,6 +200,14 @@ list(APPEND TIBDAWN_SRC
 set_source_files_properties(legacy-save-parser/legacy_schema.cpp
     PROPERTIES COMPILE_DEFINITIONS LEGACY_SAVE_PARSER_HAS_TYPE_CONVERTER)
 
+# These sources carry per-file compile flags, so keep them out of the
+# function.h precompiled header (see target_precompile_headers below).
+set_source_files_properties(
+    legacy-save-parser/legacy_schema.cpp
+    legacy-save-parser/legacy_converter.cpp
+    legacy-save-parser/legacy_header.cpp
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
 if(MSVC)
     # The generated schema headers contain multi-thousand-line static
     # initializers that exceed cl.exe's default compiler heap (C1060).
@@ -320,6 +328,8 @@ if(BUILD_NCO_TD)
 
     target_compile_definitions(NCO-TD PUBLIC $<$<CONFIG:Debug>:_DEBUG> ${NCO_DEFS} MEGAMAPS)
     target_include_directories(NCO-TD PUBLIC ${CMAKE_SOURCE_DIR} .)
+    # function.h is included by almost every TU. Precompile it.
+    target_precompile_headers(NCO-TD PRIVATE "function.h")
     target_link_libraries(NCO-TD commonv ${NCO_LIBS} ${STATIC_LIBS})
     set_target_properties(NCO-TD PROPERTIES OUTPUT_NAME nco-td)
     if(MAP_EDITOR_TD)
