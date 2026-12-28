@@ -46,11 +46,11 @@
 
 #include "function.h"
 #include "factory.h"
-#include "xpipe.h"
-#include "blowpipe.h"
-#include "shapipe.h"
-#include "lcwpipe.h"
-#include "lcwstraw.h"
+#include "common/xpipe.h"
+#include "common/blowpipe.h"
+#include "common/shapipe.h"
+#include "common/lcwpipe.h"
+#include "common/lcwstraw.h"
 #include "vortex.h"
 #include "carry.h"
 

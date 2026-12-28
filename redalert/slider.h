@@ -36,7 +36,7 @@
 #define SLIDER_H
 
 #include "gauge.h"
-#include "wwkeyboard.h"
+#include "common/wwkeyboard.h"
 
 class ControlClass;
 class ShapeButtonClass;

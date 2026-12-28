@@ -35,8 +35,8 @@
 #ifndef STATBTN_H
 #define STATBTN_H
 
-#include "gadget.h"
-#include "buff.h"
+#include "common/gadget.h"
+#include "common/buff.h"
 
 class StaticButtonClass : public GadgetClass
 {

@@ -40,7 +40,7 @@
 #include "building.h"
 #include "unit.h"
 #include "template.h"
-#include "endianness.h"
+#include "common/endianness.h"
 
 /****************************************************************************
 **	Each cell on the map is controlled by the following structure.

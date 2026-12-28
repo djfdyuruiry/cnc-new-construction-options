@@ -35,7 +35,7 @@
 #ifndef TEVENT_H
 #define TEVENT_H
 
-#include "endianness.h"
+#include "common/endianness.h"
 
 /*
 **	These are the trigger events that are checked for and if qualified, they will signal

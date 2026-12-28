@@ -49,7 +49,7 @@
 #include "ipxconn.h"
 
 #ifdef WINSOCK_IPX
-#include "wsproto.h"
+#include "common/wsproto.h"
 #endif // WINSOCK_IPX
 
 /*

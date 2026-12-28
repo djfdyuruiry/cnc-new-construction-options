@@ -36,7 +36,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "interpal.h"
+#include "common/interpal.h"
 #include "common/settings.h"
 #include "common/winasm.h"
 

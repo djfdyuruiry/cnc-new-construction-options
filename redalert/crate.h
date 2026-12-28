@@ -35,9 +35,9 @@
 #ifndef CRATE_H
 #define CRATE_H
 
-#include "ftimer.h"
+#include "common/ftimer.h"
 #include "jshell.h"
-#include "noinit.h"
+#include "common/noinit.h"
 
 class CrateClass
 {

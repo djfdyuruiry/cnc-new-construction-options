@@ -73,15 +73,15 @@
 
 #ifdef WINSOCK_IPX
 
-#include "wsproto.h"
-#include "wspudp.h"
+#include "common/wsproto.h"
+#include "common/wspudp.h"
 
 #else // WINSOCK_IPX
 
 #ifdef _WIN32
 #include "common/tcpip.h"
 #else
-#include "fakesock.h"
+#include "common/fakesock.h"
 #endif // _WIN32
 
 #endif // WINSOCK_IPX

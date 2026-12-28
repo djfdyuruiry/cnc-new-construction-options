@@ -19,10 +19,10 @@
 #include "function.h"
 #include "externs.h"
 #include "dllinterface.h"
-#include "gadget.h"
+#include "common/gadget.h"
 #include "defines.h" // VOC_COUNT, VOX_COUNT
 #include "sidebarglyphx.h"
-#include "mixfile.h"
+#include "common/mixfile.h"
 #include "ccini.h"
 
 extern "C" __declspec(dllexport) int __cdecl CNC_Editor_Startup();

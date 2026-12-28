@@ -35,9 +35,9 @@
 #ifndef HEAP_H
 #define HEAP_H
 
-#include "vector.h"
-#include "pipe.h"
-#include "straw.h"
+#include "common/vector.h"
+#include "common/pipe.h"
+#include "common/straw.h"
 
 /**************************************************************************
 **	This is a block memory management handler. It is used when memory is to

@@ -36,7 +36,7 @@
 #define SLIDER_H
 
 #include "gauge.h"
-#include "shapebtn.h"
+#include "common/shapebtn.h"
 
 /***************************************************************************
  * SliderClass -- Like a Windows ListBox structure									*

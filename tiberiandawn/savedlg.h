@@ -35,7 +35,7 @@
 #ifndef SAVEDLG_H
 #define SAVEDLG_H
 
-#include "gadget.h"
+#include "common/gadget.h"
 
 class SaveOptionsClass
 {

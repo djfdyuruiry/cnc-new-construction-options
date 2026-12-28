@@ -119,7 +119,7 @@
 #include "ipxconn.h"
 #include "ipxgconn.h"
 #include "common/ipxaddr.h"
-#include "connmgr.h"
+#include "common/connmgr.h"
 
 struct GlobalPacketType;
 

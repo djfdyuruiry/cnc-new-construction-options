@@ -37,7 +37,7 @@
 #if (0)
 
 #include "mpu.h"
-#include "ftimer.h"
+#include "common/ftimer.h"
 
 /*
 **	The "bool" integral type was defined by the C++ committee in

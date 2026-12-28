@@ -47,7 +47,7 @@
 #include "language.h"
 
 #ifdef NETWORKING
-#include "wsproto.h"
+#include "common/wsproto.h"
 #endif // NETWORKING
 #include "common/vqaaudio.h"
 

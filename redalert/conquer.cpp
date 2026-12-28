@@ -67,17 +67,17 @@
 
 #include "function.h"
 #include "msgbox.h"
-#include "keyframe.h"
+#include "common/keyframe.h"
 #include "language.h"
 
 #ifdef NETWORKING
-#include "wsproto.h"
+#include "common/wsproto.h"
 #endif // NETWORKING
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "interpal.h"
+#include "common/interpal.h"
 #include "vortex.h"
 #include "common/framelimit.h"
 #include "common/paths.h"

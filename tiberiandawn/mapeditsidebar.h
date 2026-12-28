@@ -5,7 +5,7 @@
 #include <memory>
 
 #include "dialogcontroldimension.h"
-#include "wwkeyboard.h"
+#include "common/wwkeyboard.h"
 
 class MapEditClass;
 

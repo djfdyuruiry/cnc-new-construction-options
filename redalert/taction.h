@@ -35,7 +35,7 @@
 #ifndef ACTION_H
 #define ACTION_H
 
-#include "endianness.h"
+#include "common/endianness.h"
 
 typedef enum TActionType : unsigned char
 {

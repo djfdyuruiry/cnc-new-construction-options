@@ -48,7 +48,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "keyframe.h"
+#include "common/keyframe.h"
 
 /*
 **	This is the list of animation stages to use when the harvester

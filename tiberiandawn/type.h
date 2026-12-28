@@ -39,7 +39,7 @@
 
 #include "mission.h"
 #include "target.h"
-#include "noinit.h"
+#include "common/noinit.h"
 
 class MapEditClass;
 class HouseClass;

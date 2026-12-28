@@ -36,7 +36,7 @@
 #define OBJECT_H
 
 #include "abstract.h"
-#include "smartptr.h"
+#include "common/smartptr.h"
 
 class RadioClass;
 class TechnoClass;

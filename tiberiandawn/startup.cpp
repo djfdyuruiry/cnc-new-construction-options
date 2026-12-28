@@ -38,7 +38,7 @@
 #include "common/ini.h"
 #include "common/paths.h"
 #include "common/utfargs.h"
-#include "settings.h"
+#include "common/settings.h"
 #include "tiberiandawnsettings.h"
 
 bool Read_Private_Config_Struct(FileClass& file, NewConfigType* config);

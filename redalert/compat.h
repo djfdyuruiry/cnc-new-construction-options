@@ -36,7 +36,7 @@
 #define COMPAT_H
 
 #include "tile.h"
-#include "endianness.h"
+#include "common/endianness.h"
 
 /*=========================================================================*/
 /* Define some Graphic Routines which will only be fixed by these defines	*/

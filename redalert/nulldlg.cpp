@@ -38,7 +38,7 @@
 #include "drop.h"
 #include "cheklist.h"
 #include "colrlist.h"
-#include "framelimit.h"
+#include "common/framelimit.h"
 #include "statbtn.h"
 #include "textbtn.h"
 

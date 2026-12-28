@@ -29,7 +29,7 @@
 #include "function.h"
 #include "externs.h"
 #include "dllinterface.h"
-#include "gadget.h"
+#include "common/gadget.h"
 #include "defines.h" // VOC_COUNT, VOX_COUNT
 #include "savegame_v1.h"
 #include "sidebarglyphx.h"

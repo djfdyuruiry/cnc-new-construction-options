@@ -36,7 +36,7 @@
 #define GOPTIONS_H
 
 #include "options.h"
-#include "gadget.h"
+#include "common/gadget.h"
 
 class GameOptionsClass : public OptionsClass
 {

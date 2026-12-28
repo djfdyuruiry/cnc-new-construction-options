@@ -44,8 +44,8 @@
 /*
 ********************************* Includes **********************************
 */
-#include "connect.h"
-#include "ipxaddr.h"
+#include "common/connect.h"
+#include "common/ipxaddr.h"
 
 /*
 ***************************** Class Declaration *****************************

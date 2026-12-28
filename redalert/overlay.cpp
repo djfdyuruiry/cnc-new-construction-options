@@ -40,9 +40,9 @@
 
 #include "function.h"
 #include "overlay.h"
-#include "lcwpipe.h"
-#include "lcwstraw.h"
-#include "xpipe.h"
+#include "common/lcwpipe.h"
+#include "common/lcwstraw.h"
+#include "common/xpipe.h"
 
 HousesType OverlayClass::ToOwn = HOUSE_NONE;
 
