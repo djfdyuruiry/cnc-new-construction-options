@@ -158,6 +158,12 @@ if(NETWORKING)
     )
 endif()
 
+# ccptr.cpp defines CCPtr<T>::Heap for every explicitly instantiated
+# class. With a PCH, clang records the *Type-class instantiations as
+# already instantiated and suppresses those Heap definitions, leaving
+# undefined references at link time. Compile it without the PCH.
+set_source_files_properties(ccptr.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
 if(CMAKE_CONFIGURATION_TYPES)
     # Glob all the header files together to add to the project for msvc/xcode.
     # Not ideal as CMake won't notice if you add any until something else prompts a CMake run
@@ -207,6 +213,8 @@ if(BUILD_REMASTER_RA)
     )
     target_compile_definitions(RedAlert PUBLIC $<$<CONFIG:Debug>:_DEBUG> $<$<BOOL:CNC_DEBUG_LOGGING>:DEBUG_LOGGING> $<$<BOOL:TRIGGER_DEBUGGER_MACRO>:TRIGGER_DEBUGGER_MACROA> ${REMASTER_DEFS})
     target_include_directories(RedAlert PUBLIC ${CMAKE_SOURCE_DIR} .)
+    # function.h is included by almost every TU. Precompile it.
+    target_precompile_headers(RedAlert PRIVATE "function.h")
     target_link_libraries(RedAlert commonr ${REMASTER_LIBS} ${STATIC_LIBS})
     set_target_properties(RedAlert PROPERTIES PREFIX "")
 
@@ -263,11 +271,6 @@ if(BUILD_NCO_RA)
     target_include_directories(NCO-RA PUBLIC ${CMAKE_SOURCE_DIR} .)
     # function.h is included by almost every TU. Precompile it.
     target_precompile_headers(NCO-RA PRIVATE "function.h")
-    # ccptr.cpp defines CCPtr<T>::Heap for every explicitly instantiated
-    # class. With a PCH, clang records the *Type-class instantiations as
-    # already instantiated and suppresses those Heap definitions, leaving
-    # undefined references at link time. Compile it without the PCH.
-    set_source_files_properties(ccptr.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     target_link_libraries(NCO-RA commonv ${NCO_LIBS} ${STATIC_LIBS})
     set_target_properties(NCO-RA PROPERTIES OUTPUT_NAME nco-ra)
     if(MAP_EDITOR_RA)
