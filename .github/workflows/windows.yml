@@ -131,7 +131,7 @@ jobs:
           fetch-depth: 0
           ref: "${{ github.event.pull_request.head.sha || github.sha }}"
 
-      - uses: ilammy/msvc-dev-cmd@v1.13.0
+      - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: ${{ matrix.arch.cmd }}
 
@@ -237,7 +237,7 @@ jobs:
         fetch-depth: 0
         ref: "${{ github.event.pull_request.head.sha || github.sha }}"
 
-    - uses: ilammy/msvc-dev-cmd@v1.13.0
+    - uses: TheMrMilchmann/setup-msvc-dev@v4
       with:
         arch: x86
 
