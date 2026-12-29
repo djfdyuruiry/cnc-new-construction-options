@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Build the msvc-wine toolchain image, then the NCO build image on top
-# of it, and run a preset (a CMake preset name such as msvc-wine-release
+# Build the msvc-wine Docker image (multi-stage: toolchain + build),
+# then run a preset (a CMake preset name such as msvc-wine-release
 # or msvc-wine-td, or smoke/shell; default: msvc-wine-td) with the
 # repo bind-mounted at /build. Artifacts land in the repo's own
 # build/<presetName>/, so no docker cp is needed.
 #
-# Layer order is deliberate: the toolchain image (MSVC download) is
-# built first and cached independently, so iterating on the build
-# image / entrypoint never re-downloads MSVC.
-# Set SKIP_TOOLCHAIN_BUILD=1 / SKIP_BUILD_IMAGE=1 to skip rebuilds.
+# Docker layer caching handles rebuilds: re-running this script only
+# rebuilds the layers that changed (the toolchain download is cached
+# with a BuildKit cache mount).
 set -eEuo pipefail
 
 script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,21 +23,11 @@ function main() {
 		exit 1
 	fi
 
-	if [ -z "${SKIP_TOOLCHAIN_BUILD:-}" ]; then
-		echo "Building toolchain image (MSVC download, cached after first run)..."
-		docker build --file "${script_path}/Dockerfile" \
-			--progress=plain \
-			-t "nco-msvc-wine:latest" "${repo_path}"
-	fi
-
-	if [ -z "${SKIP_BUILD_IMAGE:-}" ]; then
-		echo "Building NCO build image..."
-		docker build --file "${script_path}/build.Dockerfile" \
-			--build-arg "UID=$(id -u)" \
-			--build-arg "GID=$(id -g)" \
-			--progress=plain \
-			-t "nco-msvc-wine-build:latest" "${repo_path}"
-	fi
+	docker build --file "${script_path}/Dockerfile" --target build \
+		--build-arg "UID=$(id -u)" \
+		--build-arg "GID=$(id -g)" \
+		--progress=plain \
+		-t "nco-msvc-wine-build:latest" "${repo_path}"
 
 	local run_flags=()
 	if [ "${preset}" = "shell" ]; then

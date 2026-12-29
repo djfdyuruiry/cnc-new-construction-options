@@ -15,14 +15,23 @@ function main() {
   assert_variable_exists "TD_DATA_PATH" \
     "Set the env var TD_DATA_PATH to a directory that contains Tiberian Dawn game data and try again"
 
-  "${script_path}/5a.deploy-td.sh"
+  "${script_path}/6a.build-and-deploy-td.sh"
 
   pushd_silent "${TD_DATA_PATH}"
 
   local exit_code=0
+  local prefix_command=""
 
-  env -u WAYLAND_DISPLAY DISPLAY="${DISPLAY:-:0}" WINEDEBUG=-all \
-    wine ./nco-td.exe -CHEAT "$@" || {
+  if [ "${PROFILE:-false}" == "true" ]; then
+    if [ -z "$(command perf)" ]; then
+      error_and_exit "perf command is required to run this script"
+    fi
+
+    prefix_command="perf record"
+  fi
+
+  # Invoke the exe directly: binfmt_misc (DOSWin) routes it to Wine.
+  NCO_LOG_LEVEL="debug" ${prefix_command} ./nco-td.exe -CHEAT "$@" || {
     exit_code="$?"
     log_error "Game finished with non-zero exit code: ${exit_code}"
   }

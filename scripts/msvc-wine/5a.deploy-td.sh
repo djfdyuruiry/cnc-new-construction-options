@@ -15,12 +15,10 @@ function main() {
   assert_variable_exists "TD_DATA_PATH" \
     "Set the env var TD_DATA_PATH to a directory that contains Tiberian Dawn game data and try again"
 
-  "${script_path}/4a.build-td.sh"
-
   local source_dir="${build_path}/msvc-wine-td/RelWithDebInfo/td"
 
   if [ ! -f "${source_dir}/nco-td.exe" ]; then
-    error_and_exit "MSVC build did not produce ${source_dir}/nco-td.exe"
+    error_and_exit "Build output not found: ${source_dir}/nco-td.exe (run 4a.build-td.sh first)"
   fi
 
   log_info "Deploying MSVC Game Binary and DLLs to ${TD_DATA_PATH}"

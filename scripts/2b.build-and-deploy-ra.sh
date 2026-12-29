@@ -1,0 +1,46 @@
+#! /usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+set -eEuo pipefail
+
+script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+. "${script_path}/lib/vars.sh"
+. "${script_path}/lib/functions.sh"
+
+function main() {
+  local preset="${1:-}"
+  local build_type="${2:-}"
+
+  if [ -z "${RA_DATA_PATH:-}" ]; then
+    load_env_file_if_present
+  fi
+
+  assert_variable_exists "RA_DATA_PATH" \
+    "Set the env var RA_DATA_PATH to a directory that contains Tiberian Dawn game data and try again"
+
+  if [[ "${preset}" =~ ^nco.* ]]; then
+    # custom cmake preset passed, remove it before forwarding args to game
+    shift
+  fi
+
+  if [ -z "${preset}" ]; then
+    preset="nco-red-alert-debug"
+  fi
+
+  if [[ "${build_type}" =~ ^(Debug|RelWithDebInfo)$ ]]; then
+    # custom build preset passed, remove it before forwarding args to game
+    shift
+  elif [[ "${preset}" =~ ^nco.* ]]; then
+    build_type="RelWithDebInfo"
+  else
+    # not a build type, don't pass to the build script
+    build_type=""
+  fi
+
+  "${script_path}/1.build.sh" "${preset}" "${build_type}" "$@"
+  "${script_path}/2.deploy.sh" "${preset}" "ra" "nco-ra" "${RA_DATA_PATH}/nco-ra-dev"
+
+  log_info "Deployed to ${RA_DATA_PATH}/nco-ra-dev"
+}
+
+main "$@"

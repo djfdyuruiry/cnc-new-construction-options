@@ -15,12 +15,10 @@ function main() {
   assert_variable_exists "RA_DATA_PATH" \
     "Set the env var RA_DATA_PATH to a directory that contains Red Alert game data and try again"
 
-  "${script_path}/4b.build-ra.sh"
-
   local source_dir="${build_path}/msvc-wine-ra/RelWithDebInfo/ra"
 
   if [ ! -f "${source_dir}/nco-ra.exe" ]; then
-    error_and_exit "MSVC build did not produce ${source_dir}/nco-ra.exe"
+    error_and_exit "Build output not found: ${source_dir}/nco-ra.exe (run 4b.build-ra.sh first)"
   fi
 
   log_info "Deploying MSVC Game Binary and DLLs to ${RA_DATA_PATH}"

@@ -1,19 +1,19 @@
 ##
-# MSVC toolchain image: MSVC + Windows SDK unpacked under Wine, via
-# https://github.com/mstorsjo/msvc-wine . Local-only image: MSVC is not
-# redistributable, do not publish it.
+# MSVC toolchain + NCO build image, via https://github.com/mstorsjo/msvc-wine
+# (real MSVC through Wine). Local-only image: MSVC is not redistributable.
 #
-# Layer order is deliberate: the large download (vsdownload.py) is its
-# own layer, before install.sh and before any NCO build-image layers,
-# so tweaking the build image / entrypoint never re-downloads MSVC.
-# The download itself is cached with a BuildKit cache mount, so even a
-# re-run of this layer reuses previously fetched payloads.
+# Multi-stage: the toolchain stage downloads and unpacks MSVC + Windows
+# SDK; the build stage layers the NCO build deps and entrypoint on top
+# of it. Layer order is deliberate: the large vsdownload.py download is
+# its own layer (with a BuildKit cache mount), before install.sh and
+# before any build-stage layers, so tweaking the entrypoint never
+# re-downloads MSVC. Docker layer caching handles rebuilds — there are
+# no SKIP_* flags.
 #
-# Pinned to VS 2022 / MSVC 17.14 / SDK 10.0.26100 to match the win10 VM
-# (see wine-msvc-plan.md). Do not bump MSVC_VERSION without recording
-# the version difference as a known confound.
+# Pinned to VS 2022 / MSVC 17.14 / SDK 10.0.26100. Do not bump
+# MSVC_VERSION without recording the version difference as a confound.
 ##
-FROM ubuntu:26.04
+FROM ubuntu:26.04 AS toolchain
 
 ARG MSVC_WINE_REF=38ecd7f1e1d8a0d247e68e1c35499ae089b4fe02
 ARG MSVC_VERSION=17.14
@@ -73,3 +73,42 @@ RUN printf '#include <stdio.h>\nint main(void){printf("msvc-wine smoke OK\\n");r
     $(command -v wine64 || command -v wine || false) /tmp/hello-x64.exe && \
     "${WINESERVER}" -k && \
     rm -f /tmp/hello.c /tmp/hello-x64.exe /tmp/hello-x64.obj
+
+##
+# NCO build image on top of the toolchain stage. Mirrors
+# scripts/docker/ubuntu.Dockerfile, but the toolchain is MSVC through
+# Wine instead of clang. The repo itself is bind-mounted at /build by
+# scripts/docker/msvc-wine/build.sh (not copied), so local uncommitted
+# changes are built.
+##
+FROM toolchain AS build
+
+# winbind is deliberately not installed: the entrypoint configures with
+# -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded, so no mspdbsrv.exe
+# (separate-PDB) is needed. Add it back only if Debug testing shows
+# Embedded is insufficient.
+RUN apt-get update && \
+    apt-get install -y git build-essential cmake ninja-build pkg-config python3 unzip zip imagemagick ca-certificates && \
+    apt-get clean -y && \
+    rm -rf /var/lib/apt/lists/*
+
+ARG UID=1000
+ARG GID=1000
+
+RUN usermod -u ${UID} ubuntu \
+  && groupmod -g ${GID} ubuntu \
+  && mkdir /build \
+  && chown ubuntu:ubuntu /build
+
+WORKDIR /build
+USER ubuntu
+
+ENV WINEDEBUG="-all"
+
+# Last layer: the in-container build script. Editing the configure
+# invocation only invalidates this COPY, not the apt layer above.
+# No chmod layer: the host file is +x and COPY preserves that.
+COPY --chown=ubuntu:ubuntu scripts/docker/msvc-wine/entrypoint.sh /usr/local/bin/msvc-entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/msvc-entrypoint.sh"]
+CMD ["build"]
