@@ -47,13 +47,13 @@ jobs:
       preset: ${{ steps.set_preset.outputs.preset }}
       remaster_preset: ${{ steps.set_preset.outputs.remaster_preset }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
         ref: "${{ github.event.pull_request.head.sha || github.sha }}"
 
     - name: Scan for Preset Files in Changes
-      uses: dorny/paths-filter@v3
+      uses: dorny/paths-filter@v4
       id: changes
       with:
         filters: |
@@ -125,7 +125,7 @@ jobs:
             cmd: x64
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: 'true'
           fetch-depth: 0
@@ -203,14 +203,14 @@ jobs:
           7z a artifact/nco-${{ needs.resolve_win_cmake_preset.outputs.preset }}-win-msvc-${{ matrix.arch.lin }}-${{ steps.gitinfo.outputs.sha_short }}-debug.zip ./build/${{ needs.resolve_win_cmake_preset.outputs.preset }}/RelWithDebInfo/nco-mix.pdb
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nco-${{ needs.resolve_win_cmake_preset.outputs.preset }}-win-msvc-${{ matrix.arch.lin }}
           path: artifact
 
       - name: Upload development release
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: Development Build
           tag_name: "latest"
@@ -220,7 +220,7 @@ jobs:
 
       - name: Upload tagged release
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             artifact/*
@@ -231,7 +231,7 @@ jobs:
       - resolve_win_cmake_preset
     runs-on: windows-2025
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: 'true'
         fetch-depth: 0
@@ -289,14 +289,14 @@ jobs:
         fi
 
     - name: Upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
        name: nco-remaster-msvc
        path: artifact
 
     - name: Upload development release
       if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
        name: Development Build
        tag_name: "latest"
@@ -306,7 +306,7 @@ jobs:
 
     - name: Upload tagged release
       if: ${{ startsWith(github.ref, 'refs/tags/') }}
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
        files: |
          artifact/*

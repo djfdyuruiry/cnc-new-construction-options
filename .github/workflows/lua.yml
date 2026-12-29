@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         ref: "${{ github.event.pull_request.head.sha || github.sha }}"
 
     - name: Init Lua
-      uses: leafo/gh-actions-lua@v12
+      uses: leafo/gh-actions-lua@v13
       with:
         luaVersion: "5.5.0"
 
@@ -79,14 +79,14 @@ jobs:
         lua tests/lua/scripts/test-game-script.lua resources/test/td/lua/scg01ea.lua
 
     - name: Upload artifact
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: cnc-nco-luarock
         path: ${{ steps.rock.outputs.rock_file }}
 
     - name: Upload development release
       if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         name: Development Build
         tag_name: "latest"
