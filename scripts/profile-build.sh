@@ -30,12 +30,15 @@ function elapsed_s() {
 # Run a phase, timing it into phase timings; propagate failure.
 function run_timed() {
   local label="${1}"; shift
-  local start_ms end_ms
+  local start_ms end_ms status=0
   log_info "Phase: %s -- %s" "${label}" "$*"
   start_ms="$(now_ms)"
-  "$@"
+  # Capture the command's status explicitly: returning the status of the
+  # PHASE_TIMINGS append below would mask a failed phase.
+  "$@" || status=$?
   end_ms="$(now_ms)"
   PHASE_TIMINGS+=("${label}=$(elapsed_s "${start_ms}" "${end_ms}")s")
+  return "${status}"
 }
 
 function main() {

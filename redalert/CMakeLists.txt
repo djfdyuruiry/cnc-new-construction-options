@@ -263,6 +263,11 @@ if(BUILD_NCO_RA)
     target_include_directories(NCO-RA PUBLIC ${CMAKE_SOURCE_DIR} .)
     # function.h is included by almost every TU. Precompile it.
     target_precompile_headers(NCO-RA PRIVATE "function.h")
+    # ccptr.cpp defines CCPtr<T>::Heap for every explicitly instantiated
+    # class. With a PCH, clang records the *Type-class instantiations as
+    # already instantiated and suppresses those Heap definitions, leaving
+    # undefined references at link time. Compile it without the PCH.
+    set_source_files_properties(ccptr.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     target_link_libraries(NCO-RA commonv ${NCO_LIBS} ${STATIC_LIBS})
     set_target_properties(NCO-RA PROPERTIES OUTPUT_NAME nco-ra)
     if(MAP_EDITOR_RA)
