@@ -21,6 +21,7 @@
                 "OPENAL": "ON",
                 "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/.vcpkg/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_OVERLAY_PORTS": "${sourceDir}/cmake/vcpkg/overlays",
+                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/vcpkg/triplets",
                 "MAP_EDITOR_TD": "ON",
                 "MAP_EDITOR_RA": "ON",
                 "BUILD_TOOLS": "ON",
@@ -127,6 +128,74 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             }
+        },
+        {
+            "name": "msvc-wine-release",
+            "displayName": "NCO MSVC-Wine build (release)",
+            "inherits": "release",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "/opt/msvc/bin/x64/cl",
+                "CMAKE_CXX_COMPILER": "/opt/msvc/bin/x64/cl",
+                "CMAKE_RC_COMPILER": "/opt/msvc/bin/x64/rc",
+                "CMAKE_SYSTEM_NAME": "Windows",
+                "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT": "Embedded",
+                "CMAKE_CROSSCOMPILING_EMULATOR": "/usr/lib/wine/wine64",
+                "VCPKG_APPLOCAL_DEPS": "OFF",
+                "VCPKG_TARGET_TRIPLET": "msvc-wine-x64-windows"
+            }
+        },
+        {
+            "name": "msvc-wine-remaster",
+            "displayName": "NCO MSVC-Wine remaster build",
+            "inherits": "msvc-wine-release",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "/opt/msvc/bin/x86/cl",
+                "CMAKE_CXX_COMPILER": "/opt/msvc/bin/x86/cl",
+                "CMAKE_RC_COMPILER": "/opt/msvc/bin/x86/rc",
+                "SDL2": "OFF",
+                "BUILD_REMASTER_TD": "ON",
+                "BUILD_REMASTER_RA": "ON",
+                "BUILD_NCO_TD": "OFF",
+                "BUILD_NCO_RA": "OFF",
+                "MAP_EDITOR_TD": "OFF",
+                "MAP_EDITOR_RA": "OFF",
+                "BUILD_TOOLS": "OFF",
+                "VCPKG_TARGET_TRIPLET": "msvc-wine-x86-windows-static-md"
+            }
+        },
+        {
+            "name": "msvc-wine-td",
+            "displayName": "NCO MSVC-Wine build (TD)",
+            "inherits": "msvc-wine-release",
+            "cacheVariables": {
+                "BUILD_NCO_RA": "OFF",
+                "MAP_EDITOR_RA": "OFF"
+            }
+        },
+        {
+            "name": "msvc-wine-ra",
+            "displayName": "NCO MSVC-Wine build (RA)",
+            "inherits": "msvc-wine-release",
+            "cacheVariables": {
+                "BUILD_NCO_TD": "OFF",
+                "MAP_EDITOR_TD": "OFF"
+            }
+        },
+        {
+            "name": "msvc-wine-td-remaster",
+            "displayName": "NCO MSVC-Wine remaster build (TD)",
+            "inherits": "msvc-wine-remaster",
+            "cacheVariables": {
+                "BUILD_REMASTER_RA": "OFF"
+            }
+        },
+        {
+            "name": "msvc-wine-ra-remaster",
+            "displayName": "NCO MSVC-Wine remaster build (RA)",
+            "inherits": "msvc-wine-remaster",
+            "cacheVariables": {
+                "BUILD_REMASTER_TD": "OFF"
+            }
         }
     ],
     "buildPresets": [
@@ -213,6 +282,48 @@
             "displayName": "NCO Tiberian Dawn Debug Build (remaster)",
             "description": "NCO Tiberian Dawn Debug Build (remaster)",
             "configuration": "Debug"
+        },
+        {
+            "name": "msvc-wine-release",
+            "configurePreset": "msvc-wine-release",
+            "displayName": "NCO Game Build (msvc-wine)",
+            "description": "NCO Game Build (msvc-wine)",
+            "configuration": "RelWithDebInfo"
+        },
+        {
+            "name": "msvc-wine-remaster",
+            "configurePreset": "msvc-wine-remaster",
+            "displayName": "NCO Remaster Build (msvc-wine)",
+            "description": "NCO Remaster Build (msvc-wine)",
+            "configuration": "RelWithDebInfo"
+        },
+        {
+            "name": "msvc-wine-td",
+            "configurePreset": "msvc-wine-td",
+            "displayName": "NCO Tiberian Dawn Build (msvc-wine)",
+            "description": "NCO Tiberian Dawn Build (msvc-wine)",
+            "configuration": "RelWithDebInfo"
+        },
+        {
+            "name": "msvc-wine-ra",
+            "configurePreset": "msvc-wine-ra",
+            "displayName": "NCO Red Alert Build (msvc-wine)",
+            "description": "NCO Red Alert Build (msvc-wine)",
+            "configuration": "RelWithDebInfo"
+        },
+        {
+            "name": "msvc-wine-td-remaster",
+            "configurePreset": "msvc-wine-td-remaster",
+            "displayName": "NCO Tiberian Dawn Build (msvc-wine remaster)",
+            "description": "NCO Tiberian Dawn Build (msvc-wine remaster)",
+            "configuration": "RelWithDebInfo"
+        },
+        {
+            "name": "msvc-wine-ra-remaster",
+            "configurePreset": "msvc-wine-ra-remaster",
+            "displayName": "NCO Red Alert Build (msvc-wine remaster)",
+            "description": "NCO Red Alert Build (msvc-wine remaster)",
+            "configuration": "RelWithDebInfo"
         }
     ],
     "testPresets": [
@@ -387,6 +498,84 @@
                 {
                     "type": "build",
                     "name": "tiberian-dawn-remaster-debug"
+                }
+            ]
+        },
+        {
+            "name": "msvc-wine-release",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "msvc-wine-release"
+                },
+                {
+                    "type": "build",
+                    "name": "msvc-wine-release"
+                }
+            ]
+        },
+        {
+            "name": "msvc-wine-remaster",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "msvc-wine-remaster"
+                },
+                {
+                    "type": "build",
+                    "name": "msvc-wine-remaster"
+                }
+            ]
+        },
+        {
+            "name": "msvc-wine-td",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "msvc-wine-td"
+                },
+                {
+                    "type": "build",
+                    "name": "msvc-wine-td"
+                }
+            ]
+        },
+        {
+            "name": "msvc-wine-ra",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "msvc-wine-ra"
+                },
+                {
+                    "type": "build",
+                    "name": "msvc-wine-ra"
+                }
+            ]
+        },
+        {
+            "name": "msvc-wine-td-remaster",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "msvc-wine-td-remaster"
+                },
+                {
+                    "type": "build",
+                    "name": "msvc-wine-td-remaster"
+                }
+            ]
+        },
+        {
+            "name": "msvc-wine-ra-remaster",
+            "steps": [
+                {
+                    "type": "configure",
+                    "name": "msvc-wine-ra-remaster"
+                },
+                {
+                    "type": "build",
+                    "name": "msvc-wine-ra-remaster"
                 }
             ]
         }

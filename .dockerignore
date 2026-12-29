@@ -1,0 +1,10 @@
+# Build contexts for scripts/docker/*.Dockerfile: only scripts/docker/
+# entrypoint scripts are COPYed, everything else is bind-mounted at
+# runtime. Keep multi-GB / generated trees out of the context.
+.git
+build
+.vcpkg
+launcher
+scripts/docker/src
+scripts/docker/bin
+*.log
