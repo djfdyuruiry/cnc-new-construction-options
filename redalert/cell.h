@@ -36,7 +36,7 @@
 #define CELL_H
 
 #include "unit.h"
-#include "endianness.h"
+#include "common/endianness.h"
 
 class AnimClass;
 class BuildingClass;

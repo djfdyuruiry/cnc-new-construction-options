@@ -35,7 +35,7 @@
 #ifndef CHECKBOX_H
 #define CHECKBOX_H
 
-#include "toggle.h"
+#include "common/toggle.h"
 
 class CheckBoxClass : public ToggleClass
 {

@@ -194,11 +194,17 @@ list(APPEND TIBDAWN_SRC
     legacy-save-parser/legacy_schema.cpp
     legacy-save-parser/legacy_type_converter.cpp
 )
-# The game build links the TdTypeConverter-backed enum hook; standalone
-# decoder tests compile legacy_schema.cpp without this definition and
-# get the nullopt stub instead.
-set_source_files_properties(legacy-save-parser/legacy_schema.cpp
-    PROPERTIES COMPILE_DEFINITIONS LEGACY_SAVE_PARSER_HAS_TYPE_CONVERTER)
+# legacy_schema.cpp only defines the nullopt stub for
+# Resolve_Enum_Via_Type_Converter when LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER
+# is set (tests, see tests/CMakeLists.txt); game builds link the real
+# implementation from legacy_type_converter.cpp. No per-file define is
+# needed here, so legacy_schema.cpp uses the PCH like every other TU.
+# These sources carry per-file compile flags, so keep them out of the
+# function.h precompiled header (see target_precompile_headers below).
+set_source_files_properties(
+    legacy-save-parser/legacy_converter.cpp
+    legacy-save-parser/legacy_header.cpp
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 if(MSVC)
     # The generated schema headers contain multi-thousand-line static
@@ -258,6 +264,8 @@ if(BUILD_REMASTER_TD)
     # BUG: Enabling MEGAMAPS via define will break remaster UI by inserting blank cells in placement outline when placing structure
     target_compile_definitions(TiberianDawn PUBLIC $<$<CONFIG:Debug>:_DEBUG> ${REMASTER_DEFS})
     target_include_directories(TiberianDawn PUBLIC ${CMAKE_SOURCE_DIR} .)
+    # function.h is included by almost every TU. Precompile it.
+    target_precompile_headers(TiberianDawn PRIVATE "function.h")
     target_link_libraries(TiberianDawn commonr ${REMASTER_LIBS} ${STATIC_LIBS})
     set_target_properties(TiberianDawn PROPERTIES PREFIX "")
 
@@ -320,6 +328,8 @@ if(BUILD_NCO_TD)
 
     target_compile_definitions(NCO-TD PUBLIC $<$<CONFIG:Debug>:_DEBUG> ${NCO_DEFS} MEGAMAPS)
     target_include_directories(NCO-TD PUBLIC ${CMAKE_SOURCE_DIR} .)
+    # function.h is included by almost every TU. Precompile it.
+    target_precompile_headers(NCO-TD PRIVATE "function.h")
     target_link_libraries(NCO-TD commonv ${NCO_LIBS} ${STATIC_LIBS})
     set_target_properties(NCO-TD PROPERTIES OUTPUT_NAME nco-td)
     if(MAP_EDITOR_TD)

@@ -62,7 +62,7 @@
 #include "common/winstub.h"
 #include "bench.h"
 #include "compat.h"
-#include "fixed.h"
+#include "common/fixed.h"
 
 // Should be part of WWLIB.H. This is used in JSHELL.CPP.
 typedef struct
@@ -92,7 +92,7 @@ extern int LParam;
 
 #include <assert.h>
 #include "heap.h"
-#include "ccfile.h"
+#include "common/ccfile.h"
 #include "monoc.h"
 #include "conquer.h"
 #include "debug.h"
@@ -104,7 +104,7 @@ extern int LParam;
 extern int Frame;
 CELL Coord_Cell(COORDINATE coord);
 
-#include "palettec.h" //ST 5/13/2019
+#include "common/palettec.h" //ST 5/13/2019
 #include "dialog.h"
 #include "house.h"
 #include "sidebar.h"
@@ -128,7 +128,7 @@ CELL Coord_Cell(COORDINATE coord);
 #include "factory.h"  // Production manager class.
 
 #include "externs.h"
-#include "keyframe.h"
+#include "common/keyframe.h"
 
 extern int Get_CD_Drive(void);
 extern void Fatal(char const* message, ...);

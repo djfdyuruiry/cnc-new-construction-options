@@ -38,7 +38,7 @@
 #include "common/bitfields.h"
 #include "common/endianness.h"
 #include "msglist.h"
-#include "connect.h"
+#include "common/connect.h"
 #include "version.h"
 #include "event.h"
 #include <stdint.h>

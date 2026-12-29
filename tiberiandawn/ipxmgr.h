@@ -118,8 +118,8 @@
 */
 #include "ipxconn.h"
 #include "ipxgconn.h"
-#include "ipxaddr.h"
-#include "connmgr.h"
+#include "common/ipxaddr.h"
+#include "common/connmgr.h"
 
 /*
 ********************************** Defines **********************************

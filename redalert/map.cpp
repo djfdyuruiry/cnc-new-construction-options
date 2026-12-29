@@ -60,8 +60,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "lcwpipe.h"
-#include "lcwstraw.h"
+#include "common/lcwpipe.h"
+#include "common/lcwstraw.h"
 #include "common/endianness.h"
 
 #define MCW MAP_CELL_W

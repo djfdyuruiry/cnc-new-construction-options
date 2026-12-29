@@ -36,8 +36,8 @@
 #define HOUSE_H
 
 #include "type.h"
-#include "region.h"
-#include "vector.h"
+#include "common/region.h"
+#include "common/vector.h"
 #include "credits.h"
 #include "common/miscasm.h"
 #include "common/fixed.h"

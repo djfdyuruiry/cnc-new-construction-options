@@ -40,8 +40,8 @@
 #include "cargo.h"
 #include "flasher.h"
 #include "door.h"
-#include "crew.h"
-#include "ftimer.h"
+#include "common/crew.h"
+#include "common/ftimer.h"
 #include "facing.h"
 
 class BuildingClass;

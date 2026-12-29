@@ -36,7 +36,7 @@
 #define HOUSE_H
 
 #include "type.h"
-#include "region.h"
+#include "common/region.h"
 #include "credits.h"
 #include "super.h"
 

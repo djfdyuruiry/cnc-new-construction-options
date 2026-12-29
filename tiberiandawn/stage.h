@@ -37,7 +37,7 @@
 
 #include "common/json.h"
 
-#include "noinit.h"
+#include "common/noinit.h"
 
 class StageClass
 {

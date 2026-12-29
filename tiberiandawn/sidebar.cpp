@@ -75,7 +75,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "settings.h"
+#include "common/settings.h"
 #include "typeconverter.h"
 
 /*

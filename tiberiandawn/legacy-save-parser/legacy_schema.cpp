@@ -22,7 +22,7 @@ const ClassLayout* LegacySchema::Find_Class(const std::string& name) const
     return nullptr;
 }
 
-#ifndef LEGACY_SAVE_PARSER_HAS_TYPE_CONVERTER
+#ifdef LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER
 // Standalone decoder builds (tests) have no game headers to cast through;
 // Resolve_Enum_Name falls back to the schema's ByOrdinal tables instead.
 std::optional<std::string> Resolve_Enum_Via_Type_Converter(std::string_view, int64_t)

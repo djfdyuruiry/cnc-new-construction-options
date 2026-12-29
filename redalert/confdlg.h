@@ -34,7 +34,7 @@
 #ifndef CONFDLG_H
 #define CONFDLG_H
 
-#include "gadget.h"
+#include "common/gadget.h"
 
 class ConfirmationClass
 {

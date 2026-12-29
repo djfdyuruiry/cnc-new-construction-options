@@ -78,8 +78,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "shapipe.h"
-#include "xpipe.h"
+#include "common/shapipe.h"
+#include "common/xpipe.h"
 
 /***********************************************************************************************
  * CCINIClass::Load -- Load the INI database from the file specified.                          *

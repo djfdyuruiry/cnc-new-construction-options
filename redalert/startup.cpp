@@ -36,7 +36,7 @@
 
 #include "function.h"
 #include "language.h"
-#include "settings.h"
+#include "common/settings.h"
 #include "common/paths.h"
 #include "common/utfargs.h"
 

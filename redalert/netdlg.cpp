@@ -132,12 +132,12 @@ void Net_Reconnect_Dialog(int reconn, int fresh, int oldest_index, unsigned int 
 
 #ifdef NETWORK
 #ifdef WINSOCK_IPX
-#include "wsproto.h"
+#include "common/wsproto.h"
 #else // WINSOCK_IPX
 #include "common/tcpip.h"
 #endif // WINSOCK_IPX
 #else  // _WIN32
-#include "fakesock.h"
+#include "common/fakesock.h"
 #endif // _WIN32
 
 #include <time.h>

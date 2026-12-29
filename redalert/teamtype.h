@@ -35,7 +35,7 @@
 #ifndef TEAMTYPE_H
 #define TEAMTYPE_H
 
-#include "endianness.h"
+#include "common/endianness.h"
 
 /*
 **	TeamMissionType: the various missions that a team can have.

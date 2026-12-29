@@ -37,7 +37,7 @@
 
 #include "common/json.h"
 
-#include "vector.h"
+#include "common/vector.h"
 
 class ObjectClass;
 

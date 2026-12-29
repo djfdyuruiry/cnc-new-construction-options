@@ -33,7 +33,7 @@
 #ifndef DEFINES_H
 #define DEFINES_H
 
-#include "endianness.h"
+#include "common/endianness.h"
 
 /**********************************************************************
 **	Language control: define the desired language for this build.

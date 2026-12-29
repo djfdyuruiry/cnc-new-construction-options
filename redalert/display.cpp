@@ -87,7 +87,7 @@
 
 #include "function.h"
 #include "vortex.h"
-#include "xpipe.h"
+#include "common/xpipe.h"
 #include "common/fading.h"
 
 /*

@@ -62,14 +62,14 @@
 #include "loaddlg.h"
 
 #ifdef NETWORKING
-#include "wsproto.h"
-#include "wspudp.h"
-#include "internet.h"
+#include "common/wsproto.h"
+#include "common/wspudp.h"
+#include "common/internet.h"
 #endif
 
 #include <time.h>
 
-#include "ramfile.h"
+#include "common/ramfile.h"
 #include "common/vqaconfig.h"
 #include "common/winasm.h"
 #include "intro.h"
@@ -159,7 +159,7 @@ static void Load_Prolog_Page(void)
  * HISTORY:                                                                                    *
  *   10/07/1992 JLB : Created.                                                                 *
  *=============================================================================================*/
-#include "sha.h"
+#include "common/sha.h"
 //#include    <locale.h>
 bool Init_Game(int, char*[])
 {

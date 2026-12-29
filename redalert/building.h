@@ -36,7 +36,7 @@
 #define BUILDING_H
 
 #include "techno.h"
-#include "ftimer.h"
+#include "common/ftimer.h"
 
 class FrameTimerClass;
 class HouseClass;

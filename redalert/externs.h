@@ -49,7 +49,7 @@
 #include "base.h"
 #include "scenario.h"
 #include "theme.h"
-#include "queue.h"
+#include "common/queue.h"
 #include "event.h"
 #include "rules.h"
 #include "ipxmgr.h"

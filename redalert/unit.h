@@ -36,7 +36,7 @@
 #define UNIT_H
 
 #include "drive.h"
-#include "ftimer.h"
+#include "common/ftimer.h"
 
 class BuildingClass;
 class BulletClass;

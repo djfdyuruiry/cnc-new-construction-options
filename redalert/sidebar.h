@@ -39,9 +39,9 @@
 
 #include "power.h"
 #include "defines.h"
-#include "gadget.h"
-#include "control.h"
-#include "shapebtn.h"
+#include "common/gadget.h"
+#include "common/control.h"
+#include "common/shapebtn.h"
 #include "stage.h"
 
 class Pipe;

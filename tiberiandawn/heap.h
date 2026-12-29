@@ -36,7 +36,7 @@
 #define HEAP_H
 
 #include "common/json.h"
-#include "vector.h"
+#include "common/vector.h"
 
 /**************************************************************************
 **	This is a block memory managment handler. It is used when memory is to

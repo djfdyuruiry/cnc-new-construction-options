@@ -40,7 +40,7 @@
 
 #include "function.h"
 #include "bar.h"
-#include "fixed.h"
+#include "common/fixed.h"
 
 /***********************************************************************************************
  * ProgressBarClass::ProgressBarClass -- Constructor for the bargraph object.                  *

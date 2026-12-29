@@ -35,7 +35,7 @@
 #ifndef TEXTBTN_H
 #define TEXTBTN_H
 
-#include "toggle.h"
+#include "common/toggle.h"
 
 class TextButtonClass : public ToggleClass
 {

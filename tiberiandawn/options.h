@@ -34,7 +34,7 @@
 
 #ifndef OPTIONS_H
 #define OPTIONS_H
-#include "settings.h"
+#include "common/settings.h"
 
 /**
  * Handles game options for Tiberian Dawn. Requires a singleton instance of SettingsClass to be passed to ::One_Time

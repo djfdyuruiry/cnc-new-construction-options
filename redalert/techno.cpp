@@ -131,7 +131,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "utracker.h"
+#include "common/utracker.h"
 
 /***************************************************************************
 **	Cloaking control values.

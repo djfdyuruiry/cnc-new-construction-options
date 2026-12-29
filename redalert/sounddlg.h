@@ -35,7 +35,7 @@
 #ifndef SOUNDDLG_H
 #define SOUNDDLG_H
 
-#include "gadget.h"
+#include "common/gadget.h"
 
 class SoundControlsClass
 {

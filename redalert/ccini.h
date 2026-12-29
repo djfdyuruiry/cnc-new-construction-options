@@ -35,8 +35,8 @@
 #ifndef CCINI_H
 #define CCINI_H
 
-#include "ini.h"
-#include "fixed.h"
+#include "common/ini.h"
+#include "common/fixed.h"
 
 class TriggerTypeClass;
 

@@ -52,7 +52,7 @@ typedef int bool;
 #endif
 #endif
 
-#include "fixed.h"
+#include "common/fixed.h"
 
 /*
 **	This is a manager for a progress (or other) bargraph. Such a graph consists of a fill

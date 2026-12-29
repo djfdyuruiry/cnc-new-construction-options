@@ -36,7 +36,7 @@
 
 #include "function.h"
 #include "msgbox.h"
-#include "gadget.h"
+#include "common/gadget.h"
 #include "common/framelimit.h"
 
 #ifdef JAPANESE

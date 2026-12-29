@@ -40,7 +40,7 @@
 #include "target.h"
 #include "type.h"
 #include "techno.h"
-#include "ftimer.h"
+#include "common/ftimer.h"
 
 class UnitClass;
 class BuildingClass;

@@ -49,7 +49,7 @@
 #include "common/irandom.h"
 #include "common/framelimit.h"
 #include "common/settings.h"
-#include "endianness.h"
+#include "common/endianness.h"
 
 #define SCORETEXT_X 184
 #define SCORETEXT_Y 8

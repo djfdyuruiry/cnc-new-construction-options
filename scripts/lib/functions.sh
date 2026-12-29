@@ -57,7 +57,7 @@ function _log_with_color() {
 
   local formatted_message
   # shellcheck disable=SC2059
-  formatted_message="$(printf "${message}" "$@")"
+  formatted_message="$(printf -- "${message}" "$@")"
 
   printf "\e[${color}m[%s] %s | %s\e[0m\n" \
     "${level}" \

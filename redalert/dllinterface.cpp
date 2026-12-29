@@ -29,12 +29,12 @@
 #include <set>
 
 #include "function.h"
-#include "keyframe.h"
-#include "utracker.h"
+#include "common/keyframe.h"
+#include "common/utracker.h"
 #include "carry.h"
 #include "externs.h"
 #include "dllinterface.h"
-#include "gadget.h"
+#include "common/gadget.h"
 #include "defines.h" // VOC_COUNT, VOX_COUNT
 #include "sidebarglyphx.h"
 #include "common/irandom.h"

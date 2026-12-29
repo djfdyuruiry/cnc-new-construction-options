@@ -63,7 +63,7 @@
 #include "checkbox.h"
 #include "drop.h"
 #include "textbtn.h"
-#include "framelimit.h"
+#include "common/framelimit.h"
 #endif
 
 TeamMissionClass TeamMissions[TMISSION_COUNT] = {

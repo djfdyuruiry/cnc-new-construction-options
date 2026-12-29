@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "logger.h"
+#include "../logger.h"
 
 #include "luaengine.h"
 

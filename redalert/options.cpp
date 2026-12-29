@@ -59,7 +59,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "hsv.h"
+#include "common/hsv.h"
 #include "options.h"
 
 #ifdef SDL_BUILD

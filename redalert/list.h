@@ -35,8 +35,8 @@
 #ifndef LIST_H
 #define LIST_H
 
-#include "control.h"
-#include "shapebtn.h"
+#include "common/control.h"
+#include "common/shapebtn.h"
 #include "slider.h"
 
 extern GraphicViewPortClass SeenBuff;
