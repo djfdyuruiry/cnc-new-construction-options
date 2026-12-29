@@ -194,16 +194,14 @@ list(APPEND TIBDAWN_SRC
     legacy-save-parser/legacy_schema.cpp
     legacy-save-parser/legacy_type_converter.cpp
 )
-# The game build links the TdTypeConverter-backed enum hook; standalone
-# decoder tests compile legacy_schema.cpp without this definition and
-# get the nullopt stub instead.
-set_source_files_properties(legacy-save-parser/legacy_schema.cpp
-    PROPERTIES COMPILE_DEFINITIONS LEGACY_SAVE_PARSER_HAS_TYPE_CONVERTER)
-
+# legacy_schema.cpp only defines the nullopt stub for
+# Resolve_Enum_Via_Type_Converter when LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER
+# is set (tests, see tests/CMakeLists.txt); game builds link the real
+# implementation from legacy_type_converter.cpp. No per-file define is
+# needed here, so legacy_schema.cpp uses the PCH like every other TU.
 # These sources carry per-file compile flags, so keep them out of the
 # function.h precompiled header (see target_precompile_headers below).
 set_source_files_properties(
-    legacy-save-parser/legacy_schema.cpp
     legacy-save-parser/legacy_converter.cpp
     legacy-save-parser/legacy_header.cpp
     PROPERTIES SKIP_PRECOMPILE_HEADERS ON)

@@ -8,6 +8,7 @@ add_executable(test_legacy_heap legacy_heap_test.cpp
     ../tiberiandawn/legacy-save-parser/legacy_cursor.cpp
     ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp)
 target_include_directories(test_legacy_heap PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_heap PRIVATE LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER)
 target_link_libraries(test_legacy_heap PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_heap COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_heap>)
 
@@ -18,6 +19,7 @@ add_executable(test_legacy_converter legacy_converter_test.cpp
     ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
     ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
 target_include_directories(test_legacy_converter PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_converter PRIVATE LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER)
 # The standalone TD build defines MEGAMAPS (128-wide grid); the converter
 # remaps legacy 64-wide cell numbers under it.
 target_compile_definitions(test_legacy_converter PRIVATE MEGAMAPS)
@@ -32,6 +34,7 @@ add_executable(test_legacy_converter_retail legacy_converter_retail_test.cpp
     ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
     ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
 target_include_directories(test_legacy_converter_retail PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_converter_retail PRIVATE LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER)
 target_compile_definitions(test_legacy_converter_retail PRIVATE MEGAMAPS)
 target_link_libraries(test_legacy_converter_retail PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_converter_retail COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter_retail> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.000)
@@ -45,6 +48,7 @@ add_executable(test_legacy_converter_remaster legacy_converter_remaster_test.cpp
     ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
     ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
 target_include_directories(test_legacy_converter_remaster PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_converter_remaster PRIVATE LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER)
 target_compile_definitions(test_legacy_converter_remaster PRIVATE REMASTER_BUILD)
 target_link_libraries(test_legacy_converter_remaster PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_converter_remaster COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_converter_remaster> ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/remaster_savegame_nod13c.sav)
@@ -58,6 +62,7 @@ add_executable(test_legacy_header legacy_header_test.cpp
     ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
     ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
 target_include_directories(test_legacy_header PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_header PRIVATE LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER)
 target_link_libraries(test_legacy_header PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_header COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_header>
     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/savegame.823
@@ -70,6 +75,7 @@ add_executable(test_legacy_header_remaster legacy_header_test.cpp
     ../tiberiandawn/legacy-save-parser/legacy_heap_reader.cpp
     ../tiberiandawn/legacy-save-parser/legacy_converter.cpp)
 target_include_directories(test_legacy_header_remaster PRIVATE .. ../tiberiandawn)
+target_compile_definitions(test_legacy_header_remaster PRIVATE LEGACY_SAVE_PARSER_NO_TYPE_CONVERTER)
 target_compile_definitions(test_legacy_header_remaster PRIVATE REMASTER_BUILD)
 target_link_libraries(test_legacy_header_remaster PRIVATE nlohmann_json::nlohmann_json)
 add_test(NAME legacy_header_remaster COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_legacy_header_remaster>
