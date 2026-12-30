@@ -1,5 +1,5 @@
 add_custom_target(tests)
-add_dependencies(tests test_miscasm test_face test_rect test_fading test_lcw test_xordelta test_irandom test_fatpixel test_tobuff test_drawline test_putpixel test_drawbuff test_legacy_heap)
+add_dependencies(tests test_miscasm test_face test_rect test_fading test_lcw test_xordelta test_irandom test_fatpixel test_tobuff test_drawline test_putpixel test_drawbuff test_legacy_heap test_serialport)
 
 # Legacy binary save decoder: self-contained (stdlib + nlohmann/json only),
 # no game/common linkage so it can run on any host.
@@ -136,6 +136,12 @@ target_include_directories(test_irandom PUBLIC .. ../common)
 target_compile_definitions(test_irandom PUBLIC TRUE_FALSE_DEFINED ENGLISH $<$<CONFIG:Debug>:_DEBUG> _WINDOWS _CRT_SECURE_NO_DEPRECATE _CRT_NONSTDC_NO_DEPRECATE WINSOCK_IPX)
 target_link_libraries(test_irandom PUBLIC common ${STATIC_LIBS})
 add_test(NAME irandom COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_irandom>)
+
+add_executable(test_serialport serialport.cpp)
+target_include_directories(test_serialport PUBLIC .. ../common)
+target_compile_definitions(test_serialport PUBLIC TRUE_FALSE_DEFINED ENGLISH $<$<CONFIG:Debug>:_DEBUG> _WINDOWS _CRT_SECURE_NO_DEPRECATE _CRT_NONSTDC_NO_DEPRECATE WINSOCK_IPX)
+target_link_libraries(test_serialport PUBLIC common ${STATIC_LIBS})
+add_test(NAME serialport COMMAND ${TARGET_SYSTEM_EMULATOR} $<TARGET_FILE:test_serialport>)
 
 add_executable(test_fatpixel fatpixel.cpp)
 target_include_directories(test_fatpixel PUBLIC .. ../common)
