@@ -211,21 +211,11 @@ NullModemClass::~NullModemClass ()
  * HISTORY:                                                                *
  *   12/20/1994 BR : Created.                                              *
  *=========================================================================*/
-//int NullModemClass::Init (int port, int irq, int baud, char parity, int wordlen, int stopbits)
-#pragma off (unreferenced)
-int NullModemClass::Init (int port, int ,char *dev_name, int baud, char parity, int wordlen, int stopbits, int flowcontrol)
+int NullModemClass::Init (const char *device, int baud, char parity, int wordlen, int stopbits, int flowcontrol)
 {
-	int com;
-	//int irqnum;
-	//int address;
-	//int status;
-
-
-    // TODO: Fix
-    // if (PortHandle) {
-	// 	CloseHandle(PortHandle);
-	// 	PortHandle = NULL;
-	// }
+	if (!device || !*device) {
+		return(false);
+	}
 
 	if (!Connection){
 		/*------------------------------------------------------------------------
@@ -256,111 +246,17 @@ int NullModemClass::Init (int port, int ,char *dev_name, int baud, char parity, 
 	EchoCount = 0;
 
 
-	/*------------------------------------------------------------------------
-	This call allocates all necessary queue buffers
-	------------------------------------------------------------------------*/
-	switch (port) {
-		case 0x3f8:
-			com = COM1;
-			break;
-
-		case 0x2f8:
-			com = COM2;
-			break;
-
-		case 0x3e8:
-			com = COM3;
-			break;
-
-		case 0x2e8:
-			com = COM4;
-			break;
-
-		default:
-			com = COM5;
-			break;
-	}
-
-	int	i;
-
 	/*
-	** Create a new serial port for our com port
+	** Create a new serial port (closing any previous one first)
 	*/
 	if (!SerialPort) {
 		SerialPort = new SerialPortClass;
+	} else {
+		SerialPort->Close();
 	}
 
 	/*
-	** Shift up the baud rate to sensible values
-	*/
-//	if (baud == 14400) baud = 19200;
-//	if (baud == 28800) baud = 38400;
-
-	static char com_ids[9][5]={
-		"COM1",
-		"COM2",
-		"COM3",
-		"COM4",
-		"COM5",
-		"COM6",
-		"COM7",
-		"COM8",
-		"COM9"
-	};
-
-	char *device;
-
-	switch ( port ) {
-
-		case 0x3f8:
-			device = com_ids[0];
-			break;
-
-		case 0x2f8:
-			device = com_ids[1];
-			break;
-
-		case 0x3e8:
-			device = com_ids[2];
-			break;
-
-		case 0x2e8:
-			device = com_ids[3];
-			break;
-
-		case 1:
-			/*
-			** 1 is a special value. It means use the device name not the port address.
-			*/
-			device = dev_name;
-
-			/*
-			** If we can match a registry entry with the device name then use that, otherwise use
-			** the device name directly to open the port with.
-			*/
-			if (ModemRegistry){
-				delete ModemRegistry;
-				ModemRegistry = NULL;
-			}
-			for ( i=0 ; i<10 ; i++ ){
-				ModemRegistry = new ModemRegistryEntryClass (i);
-				if (ModemRegistry->Get_Modem_Name()){
-					if (!strcmp (dev_name, ModemRegistry->Get_Modem_Name() )){
-						device = ModemRegistry->Get_Modem_Device_Name();
-						break;
-					}
-				}
-				delete ModemRegistry;
-				ModemRegistry = NULL;
-			}
-			break;
-
-		default:
-			device = NULL;
-	}
-
-	/*
-	** Open the com port
+	** Open the serial port
 	*/
 	SerialParity sp_parity;
 	switch (parity) {
@@ -515,19 +411,13 @@ int NullModemClass::Init_Send_Queue( void )
 	DetectPortType NullModemClass::Detect_Port( SerialSettingsType *settings)
 {
 
-	static char com_ids[9][5]={
-		"COM1",
-		"COM2",
-		"COM3",
-		"COM4",
-		"COM5",
-		"COM6",
-		"COM7",
-		"COM8",
-		"COM9"
-	};
-
-	int	i;
+	/*
+	** The device name is stored directly in the settings.
+	*/
+	const char *device = settings->ModemName;
+	if (!device || !*device || settings->Baud == -1) {
+		return (PORT_INVALID);
+	}
 
 	SerialParity sp_parity = SerialParity::None;
 	SerialFlowControl sp_flow;
@@ -537,70 +427,7 @@ int NullModemClass::Init_Send_Queue( void )
 		sp_flow = SerialFlowControl::None;
 	}
 
-	/*
-	** Shift up the baud rate to sensible values
-	*/
 	int baud = settings->Baud;
-//	if (baud == 14400) baud = 19200;
-//	if (baud == 28800) baud = 38400;
-
-
-	/*
-	** Translate the port address into a usable device name
-	*/
-	char *device;
-
-	switch ( settings->Port ) {
-
-		case 0x3f8:
-			device = com_ids[0];
-			break;
-
-		case 0x2f8:
-			device = com_ids[1];
-			break;
-
-		case 0x3e8:
-			device = com_ids[2];
-			break;
-
-		case 0x2e8:
-			device = com_ids[3];
-			break;
-
-		case 1:
-			/*
-			** 1 is a special value. It means use the device name not the port address.
-			*/
-			device = settings->ModemName;
-
-			/*
-			** If we can match a registry entry with the device name then use that, otherwise use
-			** the device name directly to open the port with.
-			*/
-			if (ModemRegistry){
-				delete ModemRegistry;
-				ModemRegistry = NULL;
-			}
-			for ( i=0 ; i<10 ; i++){
-				ModemRegistry = new ModemRegistryEntryClass (i);
-				if (ModemRegistry->Get_Modem_Name()){
-					if (!strcmp (device, ModemRegistry->Get_Modem_Name() )){
-						/*
-						** Got a match. Break out leaving the registry info intact.
-						*/
-						device = ModemRegistry->Get_Modem_Device_Name();
-						break;
-					}
-				}
-				delete ModemRegistry;
-				ModemRegistry = NULL;
-			}
-			break;
-
-		default:
-			return (PORT_INVALID);
-	}
 
 	/*
 	** Open the com port to test if it exists
@@ -792,7 +619,10 @@ int NullModemClass::Service (void)
 	own buffer.
 	------------------------------------------------------------------------*/
 	if (SerialPort) {
-		RXCount += SerialPort->Read((unsigned char*)(RXBuf + RXCount), int(RXSize - RXCount));
+		int read_count = SerialPort->Read((unsigned char*)(RXBuf + RXCount), int(RXSize - RXCount));
+		if (read_count > 0) {
+			RXCount += read_count;
+		}
 	}
 
 //	if (RXCount){

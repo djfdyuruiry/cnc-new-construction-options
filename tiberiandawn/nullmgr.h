@@ -94,9 +94,10 @@ class NullModemClass : public ConnManClass
 		virtual ~NullModemClass ();
 
 		/*
-		**	This is the main initialization routine.
+		**	This is the main initialization routine. Device is a serial
+		**	device name (e.g. "COM3" or "/dev/ttyUSB0"), not an I/O address.
 		*/
-		int Init( int port, int irq, char *dev_name, int baud, char parity, int wordlength, int stopbits, int flowcontrol );
+		int Init( const char *device, int baud, char parity, int wordlength, int stopbits, int flowcontrol );
 		int Delete_Connection( void );
 		virtual int Num_Connections(void);
 		virtual int Connection_ID(int ) {return (0);}

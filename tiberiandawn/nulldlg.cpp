@@ -123,8 +123,7 @@ static int Scenario;
 int Init_Null_Modem( SerialSettingsType *settings )
 {
 
-	if ( NullModem.Init( settings->Port, settings->IRQ,
-								settings->ModemName,
+	if ( NullModem.Init( settings->ModemName,
 								settings->Baud, 0,  8, 1,
 								settings->HardwareFlowControl ) ) {
 
@@ -1017,8 +1016,7 @@ GameType Select_Serial_Dialog( void )
     while (Get_Mouse_State() > 0)
         Show_Mouse();
 
-	if (SerialDefaults.Port == 0 ||
-		SerialDefaults.IRQ == -1 ||
+	if (SerialDefaults.ModemName[0] == '\0' ||
 		SerialDefaults.Baud == -1) {
 		selectsettings = true;
 	} else {
@@ -1346,8 +1344,7 @@ GameType Select_Serial_Dialog( void )
 
 						selectsettings = true;
 
-						if (SerialDefaults.Port != 0 &&
-							SerialDefaults.IRQ != -1 &&
+						if (SerialDefaults.ModemName[0] != '\0' &&
 							SerialDefaults.Baud != -1) {
 							if ( NullModem.Detect_Port( &SerialDefaults ) == PORT_VALID) {
 								selectsettings = false;
