@@ -2,12 +2,14 @@
 #pragma once
 
 #include <cstdint>
-#include <vector>
+#include <memory>
 #include <string>
+#include <vector>
 
-#if !defined(_WIN32)
-#include <libserialport.h>
-#endif
+namespace itas109
+{
+class CSerialPort;
+}
 
 enum class SerialParity : uint8_t { None = 0, Even, Odd, Mark, Space };
 enum class SerialFlowControl : uint8_t { None = 0, Hardware, Software };
@@ -20,6 +22,10 @@ struct SerialPortInfo
     std::string display_name;
 };
 
+// Cross-platform serial port wrapper over CSerialPort (itas109).
+// Reads are non-blocking: the underlying port runs in asynchronous mode
+// and Read() drains its internal buffer, which suits the game's
+// Service() polling loop.
 class SerialPortClass
 {
 public:
@@ -46,7 +52,8 @@ public:
     bool RI() const;
     bool CD() const;
 
-    // Diagnostics
+    // Diagnostics. CSerialPort does not expose framing/parity error
+    // counters, so these remain zero for now.
     int FramingErrors = 0;
     int IOErrors = 0;
     int BufferOverruns = 0;
@@ -59,9 +66,5 @@ public:
     bool IsOpen() const;
 
 private:
-#if defined(_WIN32)
-    void* m_handle;
-#else
-    struct sp_port* m_port;
-#endif
+    std::unique_ptr<itas109::CSerialPort> Port;
 };
