@@ -3,14 +3,14 @@
 Dev-only tooling that generates the checked-in legacy binary save schema
 headers used by `tiberiandawn/legacy-save-parser/`:
 
-- `tiberiandawn/legacy-save-parser/legacy_schema_td95.h` — Tiberian Dawn
+- `tiberiandawn/legacy-save-parser/legacy_schema_td95.h` - Tiberian Dawn
   (Win95, Watcom 10.6) layouts
-- `tiberiandawn/legacy-save-parser/legacy_schema_remaster.h` — C&C
+- `tiberiandawn/legacy-save-parser/legacy_schema_remaster.h` - C&C
   Remastered Collection DLL layouts
 
 The parser decodes legacy saves by raw memory layout, so the schema must
 describe the *source* engine's ABI exactly (flattened, base-class-first
-field offsets, sizes, and kinds) — never host `sizeof`/`offsetof`. These
+field offsets, sizes, and kinds) - never host `sizeof`/`offsetof`. These
 files are generated, not hand-written: do not edit them by hand.
 
 ## Quick start
@@ -41,7 +41,7 @@ ctest --test-dir build/tiberian-dawn-debug -C Debug -R legacy
 
 ## How it works
 
-`gen_schema.py` is pure text parsing — it runs on any host. It parses
+`gen_schema.py` is pure text parsing - it runs on any host. It parses
 upstream `*.H` headers, models the target 32-bit ABI, and emits a
 `LegacySchema` initialiser. Shared base-class field runs are emitted
 once as `*_FIELDS` blocks and spliced into derived classes via
@@ -75,10 +75,10 @@ Clones are shallow-fetched by commit into
 `${LEGACY_SCHEMA_CACHE_DIR:-${TMPDIR:-/tmp}/nco-legacy-schema-sources}`
 and reused across runs. Overrides:
 
-- `LEGACY_SCHEMA_TD95_COMMIT` / `LEGACY_SCHEMA_REMASTER_COMMIT` — pin a
+- `LEGACY_SCHEMA_TD95_COMMIT` / `LEGACY_SCHEMA_REMASTER_COMMIT` - pin a
   different commit.
-- `LEGACY_SCHEMA_CACHE_DIR` — change the cache location.
-- `TD95_SOURCE_DIR` / `REMASTER_SOURCE_DIR` — skip fetching entirely and
+- `LEGACY_SCHEMA_CACHE_DIR` - change the cache location.
+- `TD95_SOURCE_DIR` / `REMASTER_SOURCE_DIR` - skip fetching entirely and
   use an existing local checkout (header directory for TD95, the
   `TIBERIANDAWN` subdir for Remaster).
 
@@ -88,7 +88,7 @@ Regeneration is only trustworthy after validation:
 
 - `--validate-version` recomputes `SAVEGAME_VERSION` from the generated
   class sizes. Remaster must match `0x1002F8C` exactly. TD95 sums to
-  `0x100189C` against the retail fixture's `0x10001897` — a known +5
+  `0x100189C` against the retail fixture's `0x10001897` - a known +5
   (MouseClass +1, BulletClass +4, both source-only fields the shipped
   binary never had); the wrapper reports this as a warning, not a
   failure, and still writes the header.

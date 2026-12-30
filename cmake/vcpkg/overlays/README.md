@@ -6,5 +6,5 @@
 
 ## Overlays
 
-* `pipewire` — GitLab regenerates the 1.6.12 archive as gzip or bzip2 (same tree, two SHA-512s); the overlay accepts either hash. Remove once upstream does.
-* `fmt` — patches `std.h` to skip the `cxxabi.h` branch for MSVC: under Wine, `cl`'s `__has_include(<cxxabi.h>)` reports true while `#include` fails. Only needed for the `msvc-wine-x64-windows` triplet.
+* `pipewire` - GitLab regenerates the 1.6.12 archive as gzip or bzip2 (same tree, two SHA-512s); the overlay accepts either hash. Remove once upstream does.
+* `fmt` - patches `std.h` to skip the `cxxabi.h` branch for MSVC: under Wine, `cl`'s `__has_include(<cxxabi.h>)` reports true while `#include` fails. Only needed for the `msvc-wine-x64-windows` triplet.
