@@ -122,14 +122,17 @@ static int Scenario;
  *=========================================================================*/
 int Init_Null_Modem( SerialSettingsType *settings )
 {
+	CNC_LOG_INFO("Init_Null_Modem: device='{}' baud={} flow={}", settings->ModemName, settings->Baud, settings->HardwareFlowControl);
 
 	if ( NullModem.Init( settings->ModemName,
 								settings->Baud, 0,  8, 1,
 								settings->HardwareFlowControl ) ) {
 
 
+		CNC_LOG_INFO("Init_Null_Modem: open OK");
 		return(true);
 	} else {
+		CNC_LOG_ERROR("Init_Null_Modem: open FAILED");
 		return(false);
 	}
 }
@@ -292,7 +295,9 @@ int Test_Null_Modem( void )
 		TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
 	commands->Draw_All();
+	CNC_LOG_INFO("Test_Null_Modem: dialog drawn, mouse state={}", Get_Mouse_State());
 	while (Get_Mouse_State() > 0) Show_Mouse();
+	CNC_LOG_INFO("Test_Null_Modem: initial packet check");
 
 	/*------------------------------------------------------------------------
 	Check for a packet.  If we detect one, the other system has already been
@@ -315,6 +320,8 @@ int Test_Null_Modem( void )
 			}
 		}
 	}
+
+	CNC_LOG_INFO("Test_Null_Modem: initial check done, process={}", process ? 1 : 0);
 
 	/*------------------------------------------------------------------------
 	Send a packet across.  As long as Num_Send() is non-zero, the other system
@@ -369,6 +376,8 @@ int Test_Null_Modem( void )
 		}
 	}
 	}
+
+	CNC_LOG_INFO("Test_Null_Modem: send wait done, process={} num_send={}", process ? 1 : 0, NullModem.Num_Send());
 
 	starttime = WinTickCount.Time();
 
@@ -459,11 +468,13 @@ int Test_Null_Modem( void )
 		}
 
 		if (WinTickCount.Time() - starttime > 3600) {		// only wait 1 minute
+			CNC_LOG_INFO("Test_Null_Modem: timeout");
 			retval = 0;
 			process = false;
 		}
 	}	/* end of while */
 
+	CNC_LOG_INFO("Test_Null_Modem: exit retval={}", retval);
 	return( retval );
 
 }
