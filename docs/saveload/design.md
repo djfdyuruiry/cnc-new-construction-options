@@ -196,7 +196,7 @@ This approach provides:
 ## Legacy Save Parser
 
 Legacy TD95 and Remaster (DLL) binary saves are converted to `SaveGame_v1`
-in-process when loaded — there is no separate conversion tool. The parser
+in-process when loaded - there is no separate conversion tool. The parser
 lives in `tiberiandawn/legacy-save-parser/` (`LegacySaveParser` namespace)
 and is driven by `SaveGame_v1::Load_From_Legacy_File` via
 `SaveGameResolver::Load`.
@@ -215,7 +215,7 @@ and is driven by `SaveGame_v1::Load_From_Legacy_File` via
 - `Try_Read_Legacy_Header` skips the Remaster `DLLSave` prologue
   (`Legacy_Header_Offset`; `CNC_DLL_API_VERSION` `0x102` is checked in
   `Convert_To_Json`). A save whose header is unreadable, or whose
-  `SAVEGAME_VERSION` does not match the selected schema, is refused — this
+  `SAVEGAME_VERSION` does not match the selected schema, is refused - this
   cleanly rejects e.g. DOS-era saves, which share the header shape but have
   different class sizes.
 - Conversion is read-only: the original binary file is never written.
@@ -238,7 +238,7 @@ Overlays, Smudges, Templates, Terrains, Units, Factories) → Logic +
 - **Framing differs from NCO's `heap.h`:** legacy heaps write `count`, then
   per object `idx` + an `int32` size prefix + raw bytes including the vtable
   (NCO writes no size prefix). The file's size prefix is ground truth for the
-  block span — `Read_Framed_Object`/`Decode_Raw_Block` trust it and only use
+  block span - `Read_Framed_Object`/`Decode_Raw_Block` trust it and only use
   the schema `total_size` as a cross-check warning, so a known 1-byte
   `MouseClass` schema drift does not abort decoding.
 - **`LegacyCursor` is the only byte reader:** little-endian and
@@ -307,7 +307,7 @@ sequenceDiagram
                 Converter->>Cursor: Read_Unsigned_32 == schema.dll_api_version
             end
             Converter->>Converter: re-check header + SAVEGAME_VERSION
-            Note over Converter,HeapReader: map, then heaps, then layers,<br/>score, base, misc — all decoded onto the template
+            Note over Converter,HeapReader: map, then heaps, then layers,<br/>score, base, misc - all decoded onto the template
             Converter->>Cursor: Read_Unsigned_8 Theater
             Converter->>HeapReader: Read_Framed_Object(MouseClass)<br/>size-prefixed raw block
             HeapReader->>HeapReader: Decode_Raw_Block(layout, block)
@@ -339,7 +339,7 @@ sequenceDiagram
             Converter->>Converter: Read_Score (fixed 11 x int32)<br/>Read_Base (nodes, StructType/HousesType enums)
             Converter->>Converter: read misc values, default NCO-only<br/>fields (Difficulty, CDifficulty, and others)
             Converter-->>Resolver: ConvertedDocument (doc, header, theater)
-            Note over Resolver: completion pass — the template has empty<br/>heaps, so decoded objects are completed from defaults
+            Note over Resolver: completion pass - the template has empty<br/>heaps, so decoded objects are completed from defaults
             loop each heap
                 Resolver->>Globals: Heap_Slot_Default_Object for T (heap, zero)
                 Globals-->>Resolver: default-constructed object JSON

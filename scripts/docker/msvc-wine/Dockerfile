@@ -7,7 +7,7 @@
 # of it. Layer order is deliberate: the large vsdownload.py download is
 # its own layer (with a BuildKit cache mount), before install.sh and
 # before any build-stage layers, so tweaking the entrypoint never
-# re-downloads MSVC. Docker layer caching handles rebuilds — there are
+# re-downloads MSVC. Docker layer caching handles rebuilds - there are
 # no SKIP_* flags.
 #
 # Pinned to VS 2022 / MSVC 17.14 / SDK 10.0.26100. Do not bump
