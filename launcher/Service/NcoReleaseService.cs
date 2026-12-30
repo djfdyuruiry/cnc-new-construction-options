@@ -351,6 +351,14 @@ public class NcoReleaseService(LauncherConfigService configService, IRestClient 
 
     var osAssetPrefix = assetPrefix.Replace("${OS}", osName);
 
+    if (assetPrefix.Contains("launcher", StringComparison.InvariantCultureIgnoreCase)
+        && !assetPrefix.Contains("${OS}"))
+    {
+      // LauncherAssetPrefix has no ${OS} placeholder, so qualify it here;
+      // otherwise the first launcher asset (any OS) is selected.
+      osAssetPrefix = $"{assetPrefix}{osName}-";
+    }
+
     return ncoRelease.Data.Assets?.Where(a =>
         (a.Name?.StartsWith(osAssetPrefix) ?? false) && !a.Name.Contains("-debug")
       )
