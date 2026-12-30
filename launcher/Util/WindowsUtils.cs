@@ -25,18 +25,20 @@ public class WindowsUtils(PathsConfig paths)
     {
       var shortcutPath = Path.Join(StartMenuPath, shortcutName);
 
+      // Each flag/value must be a separate argument: BuildStartInfo quotes
+      // each entry as a single token, so combined entries are unparsable.
       var startInfo = ProcessUtils.BuildStartInfo(
         "powershell",
-        @"-ExecutionPolicy Bypass",
-        @"-File create-or-update-shortcut.ps1",
-        $"-ShortcutPath '{shortcutPath}'",
-        $"-TargetPath '{targetPath}'",
-        $"-ShortcutIconPath '{iconPath}'"
+        "-ExecutionPolicy", "Bypass",
+        "-File", "create-or-update-shortcut.ps1",
+        "-ShortcutPath", shortcutPath,
+        "-TargetPath", targetPath,
+        "-ShortcutIconPath", iconPath
       );
       startInfo.WorkingDirectory = paths.ToolsPath;
 
       (await ProcessUtils.Exec(startInfo))
-        .AssertExitCode($"PowerShell script 'create-or-update-shortcut.ps1' failed", 2);
+        .AssertExitCode($"PowerShell script 'create-or-update-shortcut.ps1' failed");
     }
     catch (Exception ex)
     {
@@ -71,12 +73,16 @@ public class WindowsUtils(PathsConfig paths)
       startInfo.CreateNoWindow = false;
       startInfo.UseShellExecute = true;
       startInfo.Verb = "runas";
+      // UseShellExecute (required for "runas") forbids IO redirection.
+      startInfo.RedirectStandardOutput = false;
+      startInfo.RedirectStandardError = false;
 
       var execResult = await ProcessUtils.Exec(startInfo);
 
       File.Delete(tempFile);
 
-      execResult.AssertExitCode("MSVC redistributable exec failed");
+      // 1638 = ERROR_INSTALL_ALREADY_EXISTS: redistributable already installed.
+      execResult.AssertExitCode("MSVC redistributable exec failed", 0, 1638);
     }
     catch (Exception e)
     {
