@@ -45,8 +45,8 @@
 ********************************* Includes **********************************
 */
 #include "nullconn.h"
-#include "connmgr.h"
-#include "serialport.h"
+#include "common/connmgr.h"
+#include "common/serialport.h"
 //#include "commlib.h"
 
 /*
@@ -171,7 +171,7 @@ class NullModemClass : public ConnManClass
 
 		int Change_IRQ_Priority(int irq);
 		int Get_Modem_Status(void);
-		int Send_Modem_Command( char *command, char terminator, char *buffer, int buflen, int delay, int retries );
+		int Send_Modem_Command( const char *command, char terminator, char *buffer, int buflen, int delay, int retries );
 		int Verify_And_Convert_To_Int( char *buffer );
 
 	/*

@@ -256,7 +256,7 @@ extern int CurPhoneIdx;
 extern DynamicVectorClass<char*> InitStrings;
 extern SerialSettingsType SerialDefaults;
 extern ModemGameType ModemGameToPlay;
-extern char* DialMethodCheck[DIAL_METHODS];
+extern const char* DialMethodCheck[DIAL_METHODS];
 extern char CallWaitStrings[CALL_WAIT_STRINGS_NUM][26];
 
 /*

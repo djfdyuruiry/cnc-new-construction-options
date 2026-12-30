@@ -51,9 +51,9 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "wincomm.h"
-#include "modemreg.h"
-#include "serialport.h"
+#include "common/wincomm.h"
+#include "common/modemreg.h"
+#include "common/serialport.h"
 //#include "i86.h"
 //#include "tcpip.h"
 
@@ -2408,7 +2408,7 @@ int NullModemClass::Get_Modem_Status( void )
  * HISTORY:                                                                                    *
  *    8/2/96 3:09PM ST : Documented / Win32 support added                                      *
  *=============================================================================================*/
-int NullModemClass::Send_Modem_Command( char *command, char terminator, char *buffer, int buflen, int delay, int retries )
+int NullModemClass::Send_Modem_Command( const char *command, char terminator, char *buffer, int buflen, int delay, int retries )
 {
 	if (!SerialPort || !buffer) {
 		return MODEM_CMD_TIMEOUT;

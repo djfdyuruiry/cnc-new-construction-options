@@ -439,7 +439,7 @@ SerialSettingsType SerialDefaults; // serial port default settings
 
 // ModemGameType ModemGameToPlay;			// type of modem play Dialer, answerer, null
 
-char* DialMethodCheck[DIAL_METHODS] = {"T", "P"};
+const char* DialMethodCheck[DIAL_METHODS] = {"T", "P"};
 
 char CallWaitStrings[CALL_WAIT_STRINGS_NUM][26] = {"*70,", "70#,", "1170,", "CUSTOM -                "};
 

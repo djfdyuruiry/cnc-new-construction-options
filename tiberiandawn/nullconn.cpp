@@ -42,8 +42,8 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include "function.h"
-#include "wincomm.h"
-#include "serialport.h"
+#include "common/wincomm.h"
+#include "common/serialport.h"
 //#include "tcpip.h"
 
 /***************************************************************************

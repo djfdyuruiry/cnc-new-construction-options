@@ -52,8 +52,8 @@
 /*
 ********************************* Includes **********************************
 */
-#include "connect.h"
-#include "combuf.h"
+#include "common/connect.h"
+#include "common/combuf.h"
 
 
 /*
