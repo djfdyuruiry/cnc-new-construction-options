@@ -10,13 +10,13 @@
 # re-downloads MSVC. Docker layer caching handles rebuilds — there are
 # no SKIP_* flags.
 #
-# Pinned to VS 2022 / MSVC 17.14 / SDK 10.0.26100. Do not bump
-# MSVC_VERSION without recording the version difference as a confound.
+# Aligned with the github CI windows-2025 runner (VS 2026 / MSVC 14.52 / SDK
+# 10.0.26100): MSVC_VERSION=latest tracks the runner's default toolset.
 ##
 FROM ubuntu:26.04 AS toolchain
 
 ARG MSVC_WINE_REF=38ecd7f1e1d8a0d247e68e1c35499ae089b4fe02
-ARG MSVC_VERSION=17.14
+ARG MSVC_VERSION=latest
 ARG SDK_VERSION=10.0.26100
 
 RUN apt-get update && \
