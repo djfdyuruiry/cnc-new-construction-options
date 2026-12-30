@@ -353,10 +353,11 @@ int NonSequencedConnClass::Receive_Packet (void * buf, int buflen)
 			If we can't queue the packet, return; don't send an ACK.
 			------------------------------------------------------------------*/
 			if (!Queue->Queue_Receive (buf, buflen)) {
-// Smart_Printf( "unable to queue packet\n" );
+				CNC_LOG_INFO("Receive_Packet: Queue_Receive failed for DATA_ACK id={}", packet->PacketID);
 				return(0);
 			}
 
+			CNC_LOG_INFO("Receive_Packet: queued DATA_ACK id={} LastSeqID={}", packet->PacketID, LastSeqID);
 			NumRecAck++;
 
 			/*------------------------------------------------------------------

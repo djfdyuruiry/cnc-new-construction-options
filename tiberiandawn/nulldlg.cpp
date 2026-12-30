@@ -342,7 +342,11 @@ int Test_Null_Modem( void )
 		starttime = WinTickCount.Time();
 		while (WinTickCount.Time() - starttime < 80) {
 			NullModem.Service();
-			if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
+			int got = NullModem.Get_Message (&ReceivePacket, &packetlen);
+			if (got > 0) {
+				CNC_LOG_INFO("Test_Null_Modem: send-wait got packetlen={} cmd={} seed={} id={}", packetlen, (unsigned short)ReceivePacket.Command, ReceivePacket.Seed, (unsigned int)ReceivePacket.ID);
+			}
+			if (got > 0) {
 				if (ReceivePacket.Command == SERIAL_CONNECT) {
  // //Smart_Printf( "Received2 SERIAL_CONNECT %d, ID %d \n", ReceivePacket.Seed, ReceivePacket.ID );
 				starttime = WinTickCount.Time();
@@ -377,7 +381,7 @@ int Test_Null_Modem( void )
 	}
 	}
 
-	CNC_LOG_INFO("Test_Null_Modem: send wait done, process={} num_send={}", process ? 1 : 0, NullModem.Num_Send());
+	CNC_LOG_INFO("Test_Null_Modem: send wait done, process={} num_send={} num_receive={}", process ? 1 : 0, NullModem.Num_Send(), NullModem.Num_Receive());
 
 	starttime = WinTickCount.Time();
 
@@ -425,7 +429,11 @@ int Test_Null_Modem( void )
 		NullModem.Service();
 		if (NullModem.Num_Send() == 0) {
  //Smart_Printf( "No more messages to send.\n" );
-			if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
+			int got = NullModem.Get_Message (&ReceivePacket, &packetlen);
+			if (got > 0) {
+				CNC_LOG_INFO("Test_Null_Modem: main loop got packetlen={} cmd={} seed={} id={}", packetlen, (unsigned short)ReceivePacket.Command, ReceivePacket.Seed, (unsigned int)ReceivePacket.ID);
+			}
+			if (got > 0) {
 				if (ReceivePacket.Command == SERIAL_CONNECT) {
  //Smart_Printf( "Received3 SERIAL_CONNECT %d, ID %d \n", ReceivePacket.Seed, ReceivePacket.ID );
 					starttime = WinTickCount.Time();
