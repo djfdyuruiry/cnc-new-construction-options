@@ -296,7 +296,7 @@ int Test_Null_Modem( void )
 
 	commands->Draw_All();
 	CNC_LOG_INFO("Test_Null_Modem: dialog drawn, mouse state={}", Get_Mouse_State());
-	while (Get_Mouse_State() > 0) Show_Mouse();
+	Show_Mouse();
 	CNC_LOG_INFO("Test_Null_Modem: initial packet check");
 
 	/*------------------------------------------------------------------------
@@ -3473,9 +3473,9 @@ int Com_Scenario_Dialog(void)
 	*/
 	NullModem.Reset_Response_Time();		// clear response time
 	theirresponsetime = 10000;				// initialize to an invalid value
-    // TODO: Fix
-    // timingtime = lastmsgtime = lastredrawtime = TickCount.Time();
-	while (Get_Mouse_State() > 0) Show_Mouse();
+	timingtime = lastmsgtime = lastredrawtime = WinTickCount.Time();
+	Show_Mouse();
+	CNC_LOG_INFO("Com_Scenario_Dialog: entered");
 
 
 	while (process) {
@@ -4084,9 +4084,7 @@ int Com_Scenario_Dialog(void)
 		should be set, so we send out our default options; we'll then send
 		any changes we make to the defaults.
 		---------------------------------------------------------------------*/
-		if (transmit) {
-		    // TODO: Fix
-		    // (TickCount.Time() - transmittime) > PACKET_RETRANS_TIME) {
+		if (transmit && (WinTickCount.Time() - transmittime) > PACKET_RETRANS_TIME) {
 			SendPacket.Command = SERIAL_GAME_OPTIONS;
 			strcpy (SendPacket.Name, MPlayerName);
 #ifdef PATCH
@@ -4117,15 +4115,11 @@ int Com_Scenario_Dialog(void)
 
 			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 1);
 
-		    // TODO: Fix
-		    // transmittime = TickCount.Time();
+			transmittime = WinTickCount.Time();
 			transmit = 0;
 
-		    // TODO: Fix
-		    // starttime = TickCount.Time();
-			while (NullModem.Num_Send()) {
-				// TODO: Fix
-		        // && ((TickCount.Time() - starttime) < PACKET_SENDING_TIMEOUT) )){
+			starttime = WinTickCount.Time();
+			while (NullModem.Num_Send() && ((WinTickCount.Time() - starttime) < PACKET_SENDING_TIMEOUT)) {
 				#if(SHOW_MONO)
 				NullModem.Mono_Debug_Print(0);
 				#endif
@@ -4138,15 +4132,14 @@ int Com_Scenario_Dialog(void)
 		//
 		// send a timing packet if enough time has gone by.
 		//
-	    // TODO: Fix
-	    // if ( (TickCount.Time() - timingtime) > PACKET_TIMING_TIMEOUT) {
-		// 	SendPacket.Command = SERIAL_TIMING;
-		// 	SendPacket.ResponseTime = NullModem.Response_Time();
-		// 	SendPacket.ID = ModemGameToPlay;
-		//
-		// 	NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 0);
-		// 	timingtime = TickCount.Time();
-		// }
+		if ( (WinTickCount.Time() - timingtime) > PACKET_TIMING_TIMEOUT) {
+			SendPacket.Command = SERIAL_TIMING;
+			SendPacket.ResponseTime = NullModem.Response_Time();
+			SendPacket.ID = ModemGameToPlay;
+
+			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 0);
+			timingtime = WinTickCount.Time();
+		}
 
 		/*---------------------------------------------------------------------
 		Check for an incoming message
@@ -4761,9 +4754,9 @@ int Com_Show_Scenario_Dialog(void)
 	---------------------------- Processing loop -----------------------------
 	*/
 	NullModem.Reset_Response_Time();		// clear response time
-	// TODO: Fix
-	// timingtime = lastmsgtime = lastredrawtime = TickCount.Time();
-	while (Get_Mouse_State() > 0) Show_Mouse();
+	timingtime = lastmsgtime = lastredrawtime = WinTickCount.Time();
+	Show_Mouse();
+	CNC_LOG_INFO("Com_Show_Scenario_Dialog: entered");
 
 	while (process) {
 
