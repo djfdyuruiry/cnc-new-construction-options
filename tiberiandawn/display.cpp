@@ -1603,7 +1603,9 @@ void DisplayClass::Read_INI(CCINIClass& ini)
     MapBinaryVersion = Bound(MapBinaryVersion, 0, 1); // Little hack to stop arbitrary values.
 
     // validate megamap flag - if declared as normal but bounds exceed original, force mega
-    if (MapBinaryVersion == MAP_VERSION_NORMAL && Map.Is_Mega_Size()) {
+    // Is_Mega_Size() is MapEditClass only; use the raw INI bounds read above instead.
+    if (MapBinaryVersion == MAP_VERSION_NORMAL
+        && (x + w > ORIGINAL_MAP_CELL_W || y + h > ORIGINAL_MAP_CELL_H)) {
         MapBinaryVersion = MAP_VERSION_MEGA;
     }
 #endif

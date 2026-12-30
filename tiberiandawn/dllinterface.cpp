@@ -444,6 +444,21 @@ unsigned char DLLExportClass::SpecialKeyFlags[MAX_PLAYERS] = {0U};
 DynamicVectorClass<char*> DLLExportClass::ModSearchPaths;
 bool DLLExportClass::GameOver = false;
 
+// The remaster host decodes exported occupy offsets at the original 64-cell
+// stride, regardless of CNCTDSupportMegamaps. Under MEGAMAPS internal lists
+// use MAP_CELL_W (128), so re-encode offsets for the host here, at the ABI
+// boundary only. Identity when MAP_CELL_W is 64.
+static short Export_Occupy_Offset(short offset)
+{
+    int y = offset / MAP_CELL_W;
+    int x = offset - y * MAP_CELL_W;
+    if (x < 0) { // floor division for negative (bib) offsets
+        x += MAP_CELL_W;
+        y--;
+    }
+    return static_cast<short>(y * 64 + x);
+}
+
 /*
 ** Global variables
 **
@@ -3082,7 +3097,7 @@ void DLLExportClass::DLL_Draw_Intercept(int shape_number,
             short const* occupy_list = building_type->Occupy_List();
             if (occupy_list) {
                 while (*occupy_list != REFRESH_EOL && new_object.OccupyListLength < MAX_OCCUPY_CELLS) {
-                    new_object.OccupyList[new_object.OccupyListLength] = *occupy_list;
+                    new_object.OccupyList[new_object.OccupyListLength] = Export_Occupy_Offset(*occupy_list);
                     new_object.OccupyListLength++;
                     occupy_list++;
                 }
@@ -4232,7 +4247,7 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                                         while (*occupy_list != REFRESH_EOL
                                                && sidebar_entry.PlacementListLength < MAX_OCCUPY_CELLS) {
                                             sidebar_entry.PlacementList[sidebar_entry.PlacementListLength] =
-                                                *occupy_list;
+                                                Export_Occupy_Offset(*occupy_list);
                                             sidebar_entry.PlacementListLength++;
                                             occupy_list++;
                                         }
@@ -4409,7 +4424,7 @@ bool DLLExportClass::Get_Sidebar_State(uint64 player_id, unsigned char* buffer_i
                                             while (*occupy_list != REFRESH_EOL
                                                    && sidebar_entry.PlacementListLength < MAX_OCCUPY_CELLS) {
                                                 sidebar_entry.PlacementList[sidebar_entry.PlacementListLength] =
-                                                    *occupy_list;
+                                                    Export_Occupy_Offset(*occupy_list);
                                                 sidebar_entry.PlacementListLength++;
                                                 occupy_list++;
                                             }
