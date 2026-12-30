@@ -8,12 +8,7 @@ script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${script_path}/../lib/functions.sh"
 
 function main() {
-  if [ -z "${RA_DATA_PATH:-}" ]; then
-    load_env_file_if_present
-  fi
-
-  assert_variable_exists "RA_DATA_PATH" \
-    "Set the env var RA_DATA_PATH to a directory that contains Red Alert game data and try again"
+  resolve_data_path "RA_DATA_PATH" "${default_ra_data_path}"
 
   "${script_path}/6b.build-and-deploy-ra.sh"
 

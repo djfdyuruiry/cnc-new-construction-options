@@ -6,14 +6,16 @@ lib_scripts_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 . "${lib_scripts_path}/vars.sh"
 
-function assert_variable_exists() {
+function resolve_data_path() {
   local variable="${1}"
-  local message="${2}"
-
-  shift 2
+  local default_value="${2}"
 
   if [ -z "${!variable:-}" ]; then
-    error_and_exit "Environment variable missing or empty: ${variable} - ${message}" "$@"
+    load_env_file_if_present
+  fi
+
+  if [ -z "${!variable:-}" ]; then
+    export "${variable}=${default_value}"
   fi
 }
 
@@ -92,6 +94,14 @@ function load_env_file_if_present() {
     return
   fi
 
-  # shellcheck disable=SC2046
-  export $(grep -v '^#' "${env_file_path}" | xargs)
+  local key value
+  while IFS='=' read -r key value || [ -n "${key}" ]; do
+    case "${key}" in
+      ''|'#'*) continue ;;
+    esac
+    # Do not override variables already set in the environment.
+    if [ -z "${!key:-}" ]; then
+      export "${key}=${value}"
+    fi
+  done < "${env_file_path}"
 }

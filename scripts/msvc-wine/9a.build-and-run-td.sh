@@ -8,12 +8,7 @@ script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${script_path}/../lib/functions.sh"
 
 function main() {
-  if [ -z "${TD_DATA_PATH:-}" ]; then
-    load_env_file_if_present
-  fi
-
-  assert_variable_exists "TD_DATA_PATH" \
-    "Set the env var TD_DATA_PATH to a directory that contains Tiberian Dawn game data and try again"
+  resolve_data_path "TD_DATA_PATH" "${default_td_data_path}"
 
   "${script_path}/6a.build-and-deploy-td.sh"
 
