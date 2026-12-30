@@ -23,4 +23,7 @@ td_test_resources_path="${repo_path}/resources/test/td"
 nco_user_path=~/.config/nco
 td_user_path="${nco_user_path}/tiberian-dawn"
 
+default_td_data_path=~/.local/share/nco/tiberian-dawn
+default_ra_data_path=~/.local/share/nco/red-alert
+
 remaster_steam_id="1213210"
