@@ -2,6 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "dependencies": [
     {
+      "name": "cserialport",
+      "version>=": "4.3.3#0"
+    },
+    {
       "name": "lua",
       "version>=": "5.5.0#1",
       "features": [
@@ -62,6 +66,10 @@
     }
   ],
   "overrides": [
+    {
+      "name": "cserialport",
+      "version": "4.3.3#0"
+    },
     {
       "name": "lua",
       "version": "5.5.0#1"
