@@ -13,9 +13,13 @@ using namespace LegacySaveParser;
 
 int main(int argc, char* argv[])
 {
-    assert(argc > 2);
-    const char* good_fixture = argv[1];
-    const char* wrong_flavour_fixture = argv[2];
+#ifdef REMASTER_BUILD
+    const char* good_fixture = argc > 1 ? argv[1] : "tests/fixtures/remaster_savegame_nod13c.sav";
+    const char* wrong_flavour_fixture = argc > 2 ? argv[2] : "tests/fixtures/savegame.823";
+#else
+    const char* good_fixture = argc > 1 ? argv[1] : "tests/fixtures/savegame.823";
+    const char* wrong_flavour_fixture = argc > 2 ? argv[2] : "tests/fixtures/remaster_savegame_nod13c.sav";
+#endif
 
     // Build_Header directly: ordinal mapping with -1 (header-only) ordinals.
     const auto built = Build_Header(LegacyHeaderInfo{.Description = "x", .Scenario = 1, .HouseOrdinal = 0}, -1, -1);
