@@ -294,60 +294,27 @@ int Test_Null_Modem( void )
 	commands->Draw_All();
 	while (Get_Mouse_State() > 0) Show_Mouse();
 
-	/*
-	** This is supposed to be a direct connection so hang up any modem on this port
-	** just to annoy British Telecom
-	*/
-	/*
-	** Go into break mode
-	*/
-	// TODO: Fix
-	// SetCommBreak(SerialPort->Get_Port_Handle());
-
-	/*
-	** Send hangup command
-	*/
-    // TODO: Fix
-    // SerialPort->Write_To_Serial_Port ((unsigned char*)"ATH\r", strlen("ATH\r"));
-	CountDownTimerClass time;
-	time.Set(2*60);
-	while (time.Time()){}
-
-	/*
-	** Back out of break mode
-	*/
-    // TODO: Fix
-    // ClearCommBreak(SerialPort->Get_Port_Handle());
-
-	/*
-	** Drop DTR as well - just in case the modem still hasnt got the message
-	*/
-    // TODO: Fix
-    // EscapeCommFunction(SerialPort->Get_Port_Handle(), CLRDTR);
-
-
 	/*------------------------------------------------------------------------
 	Check for a packet.  If we detect one, the other system has already been
 	started.  Wait 1/2 sec for him to receive my ACK, then exit with success.
 	Note: The initial time must be a little longer than the resend delay.
 		Just in case we just missed the packet.
 	------------------------------------------------------------------------*/
-    // TODO: Fix
-    // starttime = TickCount.Time();
-	// while ( TickCount.Time() - starttime < 80) {
-	// 	NullModem.Service();
-	// 	if ( NullModem.Get_Message( &ReceivePacket, &packetlen ) > 0) {
-	// 		if (ReceivePacket.Command == SERIAL_CONNECT) {
+	starttime = WinTickCount.Time();
+	while ( WinTickCount.Time() - starttime < 80) {
+		NullModem.Service();
+		if ( NullModem.Get_Message( &ReceivePacket, &packetlen ) > 0) {
+			if (ReceivePacket.Command == SERIAL_CONNECT) {
  // //Smart_Printf( "Received SERIAL_CONNECT %d, ID %d \n", ReceivePacket.Seed, ReceivePacket.ID );
-	// 			starttime = TickCount.Time();
-	// 			while (TickCount.Time() - starttime < 30)
-	// 				NullModem.Service();
-	// 			process = false;
-	// 			retval = 2;
-	// 			break;
-	// 		}
-	// 	}
-	// }
+				starttime = WinTickCount.Time();
+				while (WinTickCount.Time() - starttime < 30)
+					NullModem.Service();
+				process = false;
+				retval = 2;
+				break;
+			}
+		}
+	}
 
 	/*------------------------------------------------------------------------
 	Send a packet across.  As long as Num_Send() is non-zero, the other system
@@ -359,54 +326,51 @@ int Test_Null_Modem( void )
 		//
 		// put time from start of game for determining the host in case of tie.
 		//
-	    // TODO: Fix
-	    // SendPacket.Seed = TickCount.Time();
-		// SendPacket.ID = (int) buffer;		// address of buffer for more uniqueness.
+		SendPacket.Seed = WinTickCount.Time();
+		SendPacket.ID = (int)(intptr_t) buffer;		// address of buffer for more uniqueness.
 
  //Smart_Printf( "Sending SERIAL_CONNECT %d, ID %d \n", SendPacket.Seed, SendPacket.ID );
 		NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 1);
 
-	    // TODO: Fix
-	    // starttime = TickCount.Time();
-	// 	while (TickCount.Time() - starttime < 80) {
-	// 		NullModem.Service();
-	// 		if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
-	// 			if (ReceivePacket.Command == SERIAL_CONNECT) {
+		starttime = WinTickCount.Time();
+		while (WinTickCount.Time() - starttime < 80) {
+			NullModem.Service();
+			if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
+				if (ReceivePacket.Command == SERIAL_CONNECT) {
  // //Smart_Printf( "Received2 SERIAL_CONNECT %d, ID %d \n", ReceivePacket.Seed, ReceivePacket.ID );
-	// 				starttime = TickCount.Time();
-	// 				while (TickCount.Time() - starttime < 30)
-	// 					NullModem.Service();
- //
-	// 				//
-	// 				// whoever has the highest time is the host
-	// 				//
-	// 				if (ReceivePacket.Seed > SendPacket.Seed) {
-	// 					process = false;
-	// 					retval = 2;
-	// 				} else {
-	// 					if (ReceivePacket.Seed == SendPacket.Seed) {
-	// 						if (ReceivePacket.ID > SendPacket.ID) {
-	// 							process = false;
-	// 							retval = 2;
-	// 						} else
-	// 						//
-	// 						// if they are equal then it's a loopback cable or a modem
-	// 						//
-	// 						if (ReceivePacket.ID == SendPacket.ID) {
-	// 							process = false;
-	// 							retval = 3;
-	// 						}
-	// 					}
-	// 				}
- //
-	// 				break;
-	// 			}
-	// 		}
-	// 	}
+				starttime = WinTickCount.Time();
+				while (WinTickCount.Time() - starttime < 30)
+					NullModem.Service();
+
+				//
+				// whoever has the highest time is the host
+				//
+				if (ReceivePacket.Seed > SendPacket.Seed) {
+					process = false;
+					retval = 2;
+				} else {
+					if (ReceivePacket.Seed == SendPacket.Seed) {
+						if (ReceivePacket.ID > SendPacket.ID) {
+							process = false;
+							retval = 2;
+						} else
+						//
+						// if they are equal then it's a loopback cable or a modem
+						//
+						if (ReceivePacket.ID == SendPacket.ID) {
+							process = false;
+							retval = 3;
+						}
+					}
+				}
+
+				break;
+			}
+		}
+	}
 	}
 
-    // TODO: Fix
-    // starttime = TickCount.Time();
+	starttime = WinTickCount.Time();
 
 	/*
 	-------------------------- Main Processing Loop --------------------------
@@ -455,10 +419,9 @@ int Test_Null_Modem( void )
 			if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
 				if (ReceivePacket.Command == SERIAL_CONNECT) {
  //Smart_Printf( "Received3 SERIAL_CONNECT %d, ID %d \n", ReceivePacket.Seed, ReceivePacket.ID );
-				    // TODO: Fix
-				    // starttime = TickCount.Time();
-					// while (TickCount.Time() - starttime < 30)
-					// 	NullModem.Service();
+					starttime = WinTickCount.Time();
+					while (WinTickCount.Time() - starttime < 30)
+						NullModem.Service();
 
 					//
 					// whoever has the highest time is the host
@@ -495,11 +458,10 @@ int Test_Null_Modem( void )
 			}
 		}
 
-	    // TODO: Fix
-	    // if (TickCount.Time() - starttime > 3600) {		// only wait 1 minute
-		// 	retval = 0;
-		// 	process = false;
-		// }
+		if (WinTickCount.Time() - starttime > 3600) {		// only wait 1 minute
+			retval = 0;
+			process = false;
+		}
 	}	/* end of while */
 
 	return( retval );
