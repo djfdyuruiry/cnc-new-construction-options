@@ -9,7 +9,7 @@
 ---
 
 ### [> Building](5.Building)
-### [> OS Support](10.OS-Support)
+### [> OS Support](5a.OS-Support)
 ### [> Contributing](6.Contributing)
 ### [> Conventional Commits](7.Conventional-Commits)
 
