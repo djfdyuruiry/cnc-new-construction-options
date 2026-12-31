@@ -480,6 +480,8 @@ int Test_Null_Modem( void )
 			retval = 0;
 			process = false;
 		}
+
+		Frame_Limiter();
 	}	/* end of while */
 
 	CNC_LOG_INFO("Test_Null_Modem: exit retval={}", retval);
@@ -4347,6 +4349,8 @@ if (display != REDRAW_ALL) {
 			process = false;
 		}
 
+		Frame_Limiter();
+
 	}	/* end of while */
 
 	/*------------------------------------------------------------------------
@@ -5571,6 +5575,8 @@ CCDebugString (flip);
 		---------------------------------------------------------------------*/
 		NullModem.Service();
 
+
+		Frame_Limiter();
 	}	/* end of while */
 
 	/*------------------------------------------------------------------------
