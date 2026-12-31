@@ -81,6 +81,18 @@ new destination types for them, backwards compatibly:
    the slope table uses `AltLand`, all other cells use `Land`, mapped to
    the destination's control-colour indices.
 
+### Terrain types: same pattern
+
+Terrain-only source shapes (trees, rocks) follow the same rules, with two
+differences: terrain art is a keyframe SHP, not an icon set, so it goes
+through the decode/remap/re-encode path; and the destination's
+`TerrainTypeClass` constructor takes an occupy/overlap `_List` pair, so copy
+those lists verbatim from the source type rather than re-deriving them.
+Append `TERRAIN_*` values before `TERRAIN_COUNT` and allocate them in
+`Init_Heap` in exact enum order. A terrain type that is not flagged for the
+new theatre simply never gets loaded, which is why the editor shows only
+the flagged types (e.g. one tree) until the rest are added.
+
 Existing destination types that simply have no source counterpart stay
 unflagged and never load in the new theatre. Shapes gated by a bool rather
 than a mask (overlays, smudges, animations, buildings) need a file for
@@ -119,6 +131,13 @@ actual shapes for the theatre and re-express them in the destination game.
      replace only the pixel region; for new types, synthesise the header
      and `ColorMap` from the source template's dimensions, land and slope
      data.
+   - In a synthesized header, the first two fields are the pixel size of
+     one unique image and are always 24, 24; the map dimensions belong in
+     the separate `MapWidth`/`MapHeight` pair. Writing the map dimensions
+     into the pixel-size fields does not crash: the renderer then draws
+     each image at the wrong stride and the art looks like random fragments.
+     Verify the header fields of generated files against a known-good
+     destination file before packing.
    - Keyframe SHPs are LCW-compressed, with delta frames referencing
      keyframes. Decode every frame to raw pixels, remap, and re-encode
      (all-keyframe output is valid and simplest).
@@ -128,6 +147,23 @@ actual shapes for the theatre and re-express them in the destination game.
    destination's suffix for every shape. If the destination caches the
    theatre mix through a fixed-size buffer, either size the buffer above the
    mix's data size or fall back to a self-allocating cache on failure.
+
+## Scenario editor entry
+
+The editor is not entered through a scenario, so its entry path needs
+checking separately from normal game starts:
+
+- `Debug_Map` is tested once before the main-menu loop. If a menu entry
+  sets it, the default-scenario selection must be made again after the
+  loop exits, or the scenario load runs with an empty scenario name.
+- The placeable-object list is built from types that currently have image
+  data (`Prep_For_Add` skips types whose `ImageData` is NULL), rebuilt on
+  scenario load and when the placement dialog opens. Changing theatre in
+  the scenario dialog re-initialises the type classes but does not rebuild
+  the list, so previews can lag one theatre behind until the dialog is
+  reopened.
+- Editor previews use the same stamp renderer as the map, so a malformed
+  icon-set header shows up there first, as garbage art rather than a crash.
 
 ## Verification
 

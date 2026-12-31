@@ -52,14 +52,16 @@ HEADER_SIZE = 14  # KeyFrameHeaderType
 ICON_PIXEL_SIZE = 24 * 24
 
 # Keyframe shapes from TD desert that Red Alert actually references:
-# smudges (cr/sc/bib), the T08 terrain tree, and V20-V37 civilian houses.
-# Other TD keyframe shapes (rocks, tiberium, extra trees, blossom) have no
-# Red Alert counterpart and are skipped.
+# smudges (cr/sc/bib), terrain (T08 plus the desert-only trees and rocks,
+# which have appended TERRAIN_DESERT_* types), and V20-V37 civilian houses.
+# Other TD keyframe shapes (tiberium, blossom) have no Red Alert
+# counterpart and are skipped.
 KEYFRAME_NAMES = {
     "bib1", "bib2", "bib3",
     "cr1", "cr2", "cr3", "cr4", "cr5", "cr6",
     "sc1", "sc2", "sc3", "sc4", "sc5", "sc6",
-    "t08",
+    "t04", "t08", "t09", "t18",
+    "rock1", "rock2", "rock3", "rock4", "rock5", "rock6", "rock7",
     "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27",
     "v28", "v29", "v30", "v31", "v32", "v33", "v34", "v35", "v36", "v37",
 }
@@ -350,8 +352,10 @@ def convert_desert_only_template(td_data, td_info, ra_palette, table):
         for c in range(count)
     )
     size = 40 + len(pixels) + count + unique + len(color_map)
+    # First pair is the pixel dimensions of one unique image (always 24x24);
+    # the third pair is the MapWidth x MapHeight in cells.
     header = struct.pack(
-        "<HHHHHH7i", width, height, count, 0, width, height, size, 40, 0, 0,
+        "<HHHHHH7i", 24, 24, count, 0, width, height, size, 40, 0, 0,
         40 + len(pixels) + count, 40 + len(pixels) + count + unique, 40 + len(pixels))
     return header + pixels + map_bytes + trans + color_map
 
@@ -425,7 +429,18 @@ def main():
     # 1b. Desert-only TD templates: no RA template exists for these, so the
     # generator emits RA icon sets under new IniNames ("D" + TD name) and the
     # destination code gains matching TEMPLATE_DESERT_* types.
-    for ini, info in parse_td_desert_templates(args.td_cdata).items():
+    # parse_td_desert_templates only matches templates flagged THEATERF_DESERT
+    # alone; these three are flagged for several theatres but their RA
+    # counterparts differ structurally (SH17, SH18) or in unique count (P07),
+    # so they still need new types. Values are from TD's cdata.cpp.
+    extra_templates = {
+        "SH17": (2, 2, "LAND_WATER", "LAND_WATER", set()),
+        "SH18": (2, 2, "LAND_WATER", "LAND_WATER", set()),
+        "P07": (4, 2, "LAND_CLEAR", "LAND_CLEAR", set()),
+    }
+    desert_templates = parse_td_desert_templates(args.td_cdata)
+    desert_templates.update(extra_templates)
+    for ini, info in desert_templates.items():
         target = out_dir / f"{_desert_ini_name(ini)}.des"
         source = Path(args.td_dir) / f"{ini.lower()}.des"
         if not source.exists():

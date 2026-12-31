@@ -572,6 +572,9 @@ static TemplateTypeClass const DesertBridge3(TEMPLATE_DESERT_BRIDGE3, THEATERF_D
 static TemplateTypeClass const DesertBridge3d(TEMPLATE_DESERT_BRIDGE3D, THEATERF_DESERT, "DBDG3D", TXT_RIVER);
 static TemplateTypeClass const DesertBridge4(TEMPLATE_DESERT_BRIDGE4, THEATERF_DESERT, "DBDG4", TXT_RIVER);
 static TemplateTypeClass const DesertBridge4d(TEMPLATE_DESERT_BRIDGE4D, THEATERF_DESERT, "DBDG4D", TXT_RIVER);
+static TemplateTypeClass const DesertShore17(TEMPLATE_DESERT_SHORE17, THEATERF_DESERT, "DSH17", TXT_SHORE);
+static TemplateTypeClass const DesertShore18(TEMPLATE_DESERT_SHORE18, THEATERF_DESERT, "DSH18", TXT_SHORE);
+static TemplateTypeClass const DesertPatch7(TEMPLATE_DESERT_PATCH7, THEATERF_DESERT, "DP07", TXT_PATCH);
 
 /***********************************************************************************************
  * TemplateTypeClass::TemplateTypeClass -- Constructor for template type objects.              *
@@ -907,6 +910,9 @@ static void _Watcom_Ugh_Hack(void)
     (void)new TemplateTypeClass(DesertBridge3d); //	TEMPLATE_DESERT_BRIDGE3D
     (void)new TemplateTypeClass(DesertBridge4); //	TEMPLATE_DESERT_BRIDGE4
     (void)new TemplateTypeClass(DesertBridge4d); //	TEMPLATE_DESERT_BRIDGE4D
+    (void)new TemplateTypeClass(DesertShore17); //	TEMPLATE_DESERT_SHORE17
+    (void)new TemplateTypeClass(DesertShore18); //	TEMPLATE_DESERT_SHORE18
+    (void)new TemplateTypeClass(DesertPatch7); //	TEMPLATE_DESERT_PATCH7
 }
 
 void TemplateTypeClass::Init_Heap(void)

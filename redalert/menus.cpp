@@ -463,6 +463,9 @@ int Main_Menu(unsigned int)
     **	Dialog & button dimensions
     */
     int d_dialog_w = 152 * RESFACTOR;
+#ifdef SCENARIO_EDITOR
+    int d_dialog_h = 114 * RESFACTOR;
+#else
 #ifdef FIXIT_VERSION_3
     int d_dialog_h = 100 * RESFACTOR;
 #else
@@ -472,6 +475,7 @@ int Main_Menu(unsigned int)
     int d_dialog_h = 80 * RESFACTOR;
 #endif // INTERNET_OFF
 #endif // FIXIT_VERSION_3
+#endif // SCENARIO_EDITOR
     int d_dialog_x = 85 * RESFACTOR;
     int d_dialog_y = 75 * RESFACTOR;
     int d_dialog_cx = d_dialog_x + (d_dialog_w / 2);
@@ -505,7 +509,11 @@ int Main_Menu(unsigned int)
 
     int starty = d_dialog_y + (12 * RESFACTOR);
 
+#ifdef SCENARIO_EDITOR
+    static int max_buttons = 8;
+#else
     static int max_buttons = 7;
+#endif
     /*
     **	Button enumerations:
     */
@@ -518,6 +526,9 @@ int Main_Menu(unsigned int)
         BUTTON_START,
         BUTTON_LOAD,
         BUTTON_MULTI,
+#ifdef SCENARIO_EDITOR
+        BUTTON_MAPEDITOR,
+#endif
         BUTTON_INTRO,
         BUTTON_EXIT,
     };
@@ -531,6 +542,9 @@ int Main_Menu(unsigned int)
 #endif
         BUTTON_LOAD,
         BUTTON_MULTI,
+#ifdef SCENARIO_EDITOR
+        BUTTON_MAPEDITOR,
+#endif
         BUTTON_INTRO,
         BUTTON_EXIT,
     };
@@ -552,7 +566,11 @@ int Main_Menu(unsigned int)
     KeyNumType input; // input from user
     int retval;       // return value
     int curbutton;
+#ifdef SCENARIO_EDITOR
+    TextButtonClass* buttons[8];
+#else
     TextButtonClass* buttons[7];
+#endif
     unsigned int starttime;
 
     /*
@@ -604,6 +622,17 @@ int Main_Menu(unsigned int)
     TextButtonClass multibtn(BUTTON_MULTI, TXT_MULTIPLAYER_GAME, TPF_BUTTON, d_multi_x, starty, d_multi_w, d_multi_h);
     starty += ystep;
 
+#ifdef SCENARIO_EDITOR
+    TextButtonClass mapeditorbtn(BUTTON_MAPEDITOR,
+                                 "Scenario Editor", // TODO: Add mechanism for extending existing locale strings
+                                 TPF_BUTTON,
+                                 d_start_x,
+                                 starty,
+                                 d_start_w,
+                                 d_start_h);
+    starty += ystep;
+#endif
+
     TextButtonClass introbtn(BUTTON_INTRO, TXT_INTRO, TPF_BUTTON, d_intro_x, starty, d_intro_w, d_intro_h);
     if (!Is_Demo()) {
         starty += ystep;
@@ -642,6 +671,9 @@ int Main_Menu(unsigned int)
 #endif               // FIXIT_VERSION_3
     loadbtn.Add_Tail(*commands);
     multibtn.Add_Tail(*commands);
+#ifdef SCENARIO_EDITOR
+    mapeditorbtn.Add_Tail(*commands);
+#endif
     if (!Is_Demo()) {
         introbtn.Add_Tail(*commands);
     }
@@ -658,8 +690,14 @@ int Main_Menu(unsigned int)
     buttons[2] = &startbtn;
     buttons[3] = &loadbtn;
     buttons[4] = &multibtn;
+#ifdef SCENARIO_EDITOR
+    buttons[5] = &mapeditorbtn;
+    buttons[6] = Is_Demo() ? nullptr : &introbtn;
+    buttons[7] = &exitbtn;
+#else
     buttons[5] = Is_Demo() ? nullptr : &introbtn;
     buttons[6] = &exitbtn;
+#endif
 #else
     if (expansions) {
         curbutton = 0;
@@ -672,8 +710,14 @@ int Main_Menu(unsigned int)
     buttons[2] = &internetbutton;
     buttons[3] = &loadbtn;
     buttons[4] = &multibtn;
+#ifdef SCENARIO_EDITOR
+    buttons[5] = &mapeditorbtn;
+    buttons[6] = &introbtn;
+    buttons[7] = &exitbtn;
+#else
     buttons[5] = &introbtn;
     buttons[6] = &exitbtn;
+#endif
 #endif
 
     buttons[curbutton]->Turn_On();
@@ -835,6 +879,13 @@ int Main_Menu(unsigned int)
             retval = (input & 0x7FFF) - BUTTON_EXPAND;
             process = false;
             break;
+
+#ifdef SCENARIO_EDITOR
+        case (BUTTON_MAPEDITOR | KN_BUTTON):
+            retval = (input & 0x7FFF) - BUTTON_EXPAND;
+            process = false;
+            break;
+#endif
 
         case (BUTTON_INTRO | KN_BUTTON):
             retval = (input & 0x7FFF) - BUTTON_EXPAND;

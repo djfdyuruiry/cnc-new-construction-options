@@ -71,6 +71,14 @@ static short const _List110110[] = {0, 1, MAP_CELL_W, MAP_CELL_W + 1, REFRESH_EO
 static short const _List1101[] = {0, 1, MAP_CELL_W + 1, REFRESH_EOL};
 static short const _List1111[] = {0, 1, MAP_CELL_W, MAP_CELL_W + 1, REFRESH_EOL};
 static short const _List111000010110[] = {0, 1, 2, MAP_CELL_W + 3, MAP_CELL_W * 2 + 1, MAP_CELL_W * 2 + 2, REFRESH_EOL};
+static short const _List1[] = {0, REFRESH_EOL};
+static short const _List00001[] = {4, REFRESH_EOL};
+static short const _List110000[] = {0, 1, REFRESH_EOL};
+static short const _List000010[] = {MAP_CELL_W + 1, REFRESH_EOL};
+static short const _List000111[] = {MAP_CELL_W, MAP_CELL_W + 1, MAP_CELL_W + 2, REFRESH_EOL};
+static short const _List111001[] = {0, 1, 2, MAP_CELL_W + 2, REFRESH_EOL};
+static short const _List111101[] = {0, 1, 2, MAP_CELL_W, MAP_CELL_W + 2, REFRESH_EOL};
+static short const _List11110[] = {0, 1, 2, 3, REFRESH_EOL};
 
 static TerrainTypeClass const Mine(TERRAIN_MINE,
                                    THEATERF_TEMPERATE | THEATERF_SNOW | THEATERF_DESERT,
@@ -81,6 +89,98 @@ static TerrainTypeClass const Mine(TERRAIN_MINE,
                                    TXT_ORE_MINE,
                                    (short const*)_List10,
                                    NULL);
+
+// Desert-only terrain ported from Tiberian Dawn (appended types).
+static TerrainTypeClass const DesertTree4(TERRAIN_DESERT_TREE4,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(8, 9), // Center base coordinate offset.
+                                          false,           // Is it immune to normal combat damage?
+                                          false,           // Is based on the water?
+                                          "T04",
+                                          TXT_TREE,
+                                          (short const*)_List1,
+                                          NULL);
+static TerrainTypeClass const DesertTree9(TERRAIN_DESERT_TREE9,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(11, 22), // Center base coordinate offset.
+                                          false,             // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "T09",
+                                          TXT_TREE,
+                                          (short const*)_List10,
+                                          (short const*)_List01);
+static TerrainTypeClass const DesertTree18(TERRAIN_DESERT_TREE18,
+                                           THEATERF_DESERT,
+                                           XYP_COORD(33, 40), // Center base coordinate offset.
+                                           false,             // Is it immune to normal combat damage?
+                                           false,             // Is based on the water?
+                                           "T18",
+                                           TXT_TREE,
+                                           (short const*)_List000010,
+                                           (short const*)_List111101);
+static TerrainTypeClass const DesertRock1(TERRAIN_DESERT_ROCK1,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(33, 41), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK1",
+                                          TXT_ROCK,
+                                          (short const*)_List0011,
+                                          (short const*)_List111001);
+static TerrainTypeClass const DesertRock2(TERRAIN_DESERT_ROCK2,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(24, 23), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK2",
+                                          TXT_ROCK,
+                                          (short const*)_List1100,
+                                          (short const*)_List001);
+static TerrainTypeClass const DesertRock3(TERRAIN_DESERT_ROCK3,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(20, 39), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK3",
+                                          TXT_ROCK,
+                                          (short const*)_List000110,
+                                          (short const*)_List110001);
+static TerrainTypeClass const DesertRock4(TERRAIN_DESERT_ROCK4,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(12, 20), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK4",
+                                          TXT_ROCK,
+                                          (short const*)_List10,
+                                          (short const*)_List01);
+static TerrainTypeClass const DesertRock5(TERRAIN_DESERT_ROCK5,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(17, 19), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK5",
+                                          TXT_ROCK,
+                                          (short const*)_List10,
+                                          (short const*)_List01);
+static TerrainTypeClass const DesertRock6(TERRAIN_DESERT_ROCK6,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(28, 40), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK6",
+                                          TXT_ROCK,
+                                          (short const*)_List000111,
+                                          (short const*)_List110000);
+static TerrainTypeClass const DesertRock7(TERRAIN_DESERT_ROCK7,
+                                          THEATERF_DESERT,
+                                          XYP_COORD(57, 22), // Center base coordinate offset.
+                                          true,              // Is it immune to normal combat damage?
+                                          false,             // Is based on the water?
+                                          "ROCK7",
+                                          TXT_ROCK,
+                                          (short const*)_List11110,
+                                          (short const*)_List00001);
 static TerrainTypeClass const Boxes01(TERRAIN_BOXES01,
                                       THEATERF_INTERIOR,
                                       XYP_COORD(12, 24), // Center base coordinate offset.
@@ -553,6 +653,16 @@ void TerrainTypeClass::Init_Heap(void)
     new TerrainTypeClass(Boxes08);     //	TERRAIN_BOXES08
     new TerrainTypeClass(Boxes09);     //	TERRAIN_BOXES09
     new TerrainTypeClass(Mine);        // TERRAIN_MINE
+    new TerrainTypeClass(DesertTree4); // TERRAIN_DESERT_TREE4
+    new TerrainTypeClass(DesertTree9); // TERRAIN_DESERT_TREE9
+    new TerrainTypeClass(DesertTree18); // TERRAIN_DESERT_TREE18
+    new TerrainTypeClass(DesertRock1); // TERRAIN_DESERT_ROCK1
+    new TerrainTypeClass(DesertRock2); // TERRAIN_DESERT_ROCK2
+    new TerrainTypeClass(DesertRock3); // TERRAIN_DESERT_ROCK3
+    new TerrainTypeClass(DesertRock4); // TERRAIN_DESERT_ROCK4
+    new TerrainTypeClass(DesertRock5); // TERRAIN_DESERT_ROCK5
+    new TerrainTypeClass(DesertRock6); // TERRAIN_DESERT_ROCK6
+    new TerrainTypeClass(DesertRock7); // TERRAIN_DESERT_ROCK7
 }
 
 /***********************************************************************************************
