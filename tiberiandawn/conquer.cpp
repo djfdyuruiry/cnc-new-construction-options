@@ -358,8 +358,11 @@ void Main_Game(int argc, char* argv[])
             switch (GameToPlay) {
             case GAME_NULL_MODEM:
             case GAME_MODEM:
-                // ST - 1/2/2019 4:04PM
-                // Modem_Signoff();
+#ifndef REMASTER_BUILD
+                // Close the serial port; Select_Game re-enters via
+                // Select_Serial_Dialog, which re-initializes it.
+                Shutdown_Modem();
+#endif
                 break;
 
             case GAME_IPX:
@@ -925,15 +928,12 @@ static void Message_Input(KeyNumType& input)
     int rc;
     char txt[MAX_MESSAGE_LENGTH + 12];
     int id;
-// PG_TO_FIX
-#if (0)
     SerialPacketType* serial_packet;
     int i;
     int message_length;
     int sent_so_far;
     unsigned short magic_number;
     unsigned short crc;
-#endif
     int factor = (SeenBuff.Get_Width() == 320) ? 1 : 2;
 
     /*
@@ -1066,9 +1066,6 @@ static void Message_Input(KeyNumType& input)
     **	Send a message
     */
     if (rc == 3 && GameToPlay != GAME_NORMAL && GameToPlay != GAME_SKIRMISH) {
-//
-// PG_TO_FIX
-#if (0)
         /*.....................................................................
         Store this message in our LastMessage buffer; the computer may send
         us a version of it later.
@@ -1087,8 +1084,8 @@ static void Message_Input(KeyNumType& input)
         **	(Note: The size of the SerialPacketType.Command must be the same as
         **	the EventClass.Type!)
         */
+#ifndef REMASTER_BUILD
         if (GameToPlay == GAME_NULL_MODEM || GameToPlay == GAME_MODEM) {
-            //|| GameToPlay==GAME_INTERNET) {
 
             sent_so_far = 0;
             magic_number = MESSAGE_HEAD_MAGIC_NUMBER;
@@ -1137,12 +1134,13 @@ static void Message_Input(KeyNumType& input)
                 sent_so_far += actual_message_size; // COMPAT_MESSAGE_LENGTH-5;
             }
 
-        } else {
-
-            /*
-            **	Network game: fill in a GlobalPacketType & send it.
-            */
-            if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
+        }
+#endif
+#ifdef NETWORKING
+#ifndef REMASTER_BUILD
+        else
+#endif
+        if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
 
                 sent_so_far = 0;
                 magic_number = MESSAGE_HEAD_MAGIC_NUMBER;
@@ -1209,13 +1207,12 @@ static void Message_Input(KeyNumType& input)
                     sent_so_far += actual_message_size; // COMPAT_MESSAGE_LENGTH-5;
                 }
             }
-        }
+#endif
 
         /*
         **	Tell the map to completely update itself, since a message is now missing.
         */
         Map.Flag_To_Redraw(true);
-#endif
     }
 }
 #endif
@@ -1715,7 +1712,10 @@ bool Main_Loop()
     **	If there is no theme playing, but it looks like one is required, then start one
     **	playing. This is usually the symptom of there being no transition score.
     */
-    if (SampleType && Theme.What_Is_Playing() == THEME_NONE) {
+    // What_Is_Playing() returns the last requested theme, which stays set
+    // after the menu theme fades out for skirmish (Play_Movie early-returns
+    // for non-GAME_NORMAL), so check actual playback state instead.
+    if (SampleType && !Theme.Still_Playing()) {
         Theme.Queue_Song(THEME_PICK_ANOTHER);
     }
 

@@ -120,6 +120,9 @@ if(BUILD_NCO_TD OR BUILD_NCO_RA OR BUILD_TESTS)
     else()
         list(APPEND COMMON_SRC file_posix.cpp paths_posix.cpp)
     endif()
+    # Serial port support (CSerialPort) is standalone-only; the remaster
+    # DLL does not use it.
+    list(APPEND COMMON_SRC serialport.cpp)
 endif()
 
 # ensure any source files that require remaster defs are included here (headers are handled automatically)
@@ -187,6 +190,12 @@ endif()
 file(GLOB_RECURSE COMMON_HEADERS "*.h")
 
 add_library(common STATIC ${COMMON_SRC} ${COMMON_HEADERS})
+
+if(BUILD_NCO_TD OR BUILD_NCO_RA OR BUILD_TESTS)
+    find_package(cserialport REQUIRED)
+    target_include_directories(common PUBLIC ${CSerialPort_INCLUDE_DIR})
+    target_link_libraries(common PUBLIC ${CSerialPort_LIBRARY})
+endif()
 
 target_link_libraries(common PUBLIC ${COMMON_LIBS})
 

@@ -1200,36 +1200,20 @@ bool Select_Game(bool fade)
                     break;
                 case GAME_NULL_MODEM:
                 case GAME_MODEM:
-#if (0)
-                    if (NullModem.Num_Connections()) {
-                        NullModem.Init_Send_Queue();
-
-                        if ((GameToPlay == GAME_NULL_MODEM && ModemGameToPlay == MODEM_NULL_HOST)
-                            || (GameToPlay == GAME_MODEM && ModemGameToPlay == MODEM_DIALER)) {
-
-                            if (!Com_Scenario_Dialog()) {
-                                GameToPlay = Select_Serial_Dialog();
-                                if (GameToPlay == GAME_NORMAL) { // user hit Cancel
-                                    display = true;
-                                    selection = SEL_NONE;
-                                }
-                            }
-                        } else {
-                            if (!Com_Show_Scenario_Dialog()) {
-                                GameToPlay = Select_Serial_Dialog();
-                                if (GameToPlay == GAME_NORMAL) { // user hit Cancel
-                                    display = true;
-                                    selection = SEL_NONE;
-                                }
-                            }
-                        }
-                    } else {
-                        GameToPlay = Select_MPlayer_Game();
-                        if (GameToPlay == GAME_NORMAL) { // 'Cancel'
-                            display = true;
-                            selection = SEL_NONE;
-                        }
+                    // Re-enter the serial dialog (Null Modem / Settings /
+                    // Cancel), like skirmish re-enters its setup dialog.
+                    // The port was closed in Main_Game's cleanup, so
+                    // Select_Serial_Dialog re-initializes it on connect.
+#ifndef REMASTER_BUILD
+                    GameToPlay = Select_Serial_Dialog();
+                    if (GameToPlay == GAME_NORMAL) { // user hit Cancel
+                        display = true;
+                        selection = SEL_NONE;
                     }
+#else
+                    GameToPlay = GAME_NORMAL;
+                    display = true;
+                    selection = SEL_NONE;
 #endif
                     break;
 
@@ -2378,7 +2362,9 @@ void Init_CDROM_Access(void)
 void Save_Recording_Values(void)
 {
     RecordFile.Write(&GameToPlay, sizeof(GameToPlay));
+#ifndef REMASTER_BUILD
     RecordFile.Write(&ModemGameToPlay, sizeof(ModemGameToPlay));
+#endif
     RecordFile.Write(&BuildLevel, sizeof(BuildLevel));
     RecordFile.Write(MPlayerName, sizeof(MPlayerName));
     RecordFile.Write(&MPlayerPrefColor, sizeof(MPlayerPrefColor));
@@ -2429,7 +2415,9 @@ void Load_Recording_Values(void)
     Read_MultiPlayer_Settings();
 
     RecordFile.Read(&GameToPlay, sizeof(GameToPlay));
+#ifndef REMASTER_BUILD
     RecordFile.Read(&ModemGameToPlay, sizeof(ModemGameToPlay));
+#endif
     RecordFile.Read(&BuildLevel, sizeof(BuildLevel));
     RecordFile.Read(MPlayerName, sizeof(MPlayerName));
     RecordFile.Read(&MPlayerPrefColor, sizeof(MPlayerPrefColor));

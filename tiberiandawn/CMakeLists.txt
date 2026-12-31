@@ -164,6 +164,17 @@ set(TIBDAWN_SRC
     typeconverter.cpp
 )
 
+# Serial (null-modem) sources are standalone-only; the remaster DLL does
+# not build them.
+if(BUILD_NCO_TD)
+    list(APPEND TIBDAWN_SRC
+        noseqcon.cpp
+        nullconn.cpp
+        nulldlg.cpp
+        nullmgr.cpp
+    )
+endif()
+
 # Generated code - see: ../cmake/NcoRules.cmake and ./rules
 list(APPEND TIBDAWN_SRC
     rules-nco.cpp # RulesClass

@@ -242,6 +242,9 @@ inline CELL Coord_YCell(COORDINATE coord)
 #include "common/connect.h"
 #include "common/connmgr.h"
 #include "msglist.h"
+#include "nullconn.h"
+#include "nullmgr.h"
+#include "phone.h"
 #include "loaddlg.h"
 #include "common/ipxaddr.h"
 #include "common/miscasm.h"
@@ -588,6 +591,7 @@ int Skirmish_Scenario_Dialog(void);
 /*
 ** NULLDLG.CPP
 */
+#ifndef REMASTER_BUILD
 int Init_Null_Modem(SerialSettingsType* settings);
 void Shutdown_Modem(void);
 void Modem_Signoff(void);
@@ -595,6 +599,7 @@ int Test_Null_Modem(void);
 int Reconnect_Modem(void);
 void Destroy_Null_Connection(int id, int error);
 GameType Select_Serial_Dialog(void);
+#endif // !REMASTER_BUILD
 int Com_Scenario_Dialog(void);
 int Com_Show_Scenario_Dialog(void);
 

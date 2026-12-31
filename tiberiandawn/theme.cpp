@@ -224,7 +224,11 @@ ThemeType ThemeClass::Next_Song(ThemeType theme)
     if (theme == THEME_NONE) {
         theme = Next_Song(THEME_PICK_ANOTHER);
     } else {
-        if (theme == THEME_PICK_ANOTHER || (!_themes[theme].Repeat && !Options.IsScoreRepeat)) {
+        // Out-of-range themes (e.g. MAP1/WIN1, left over in Score after
+        // Fade_Out) must not be replayed via their Repeat flag; pick a
+        // fresh in-game theme instead.
+        if (theme == THEME_PICK_ANOTHER || theme < THEME_FIRST || theme > THEME_LAST
+            || (!_themes[theme].Repeat && !Options.IsScoreRepeat)) {
             if (Options.IsScoreShuffle) {
 
                 /*
