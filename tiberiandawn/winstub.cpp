@@ -38,6 +38,7 @@
 
 #include "function.h"
 #include "externs.h"
+#include "common/video.h"
 #include "common/wsproto.h"
 #include "common/vqaaudio.h"
 
@@ -91,6 +92,8 @@ void Focus_Restore(void)
 #ifdef SDL_BUILD
     GameInFocus = true;
     VQA_ResumeAudio();
+    // Flag menus/dialogs for a full redraw; nothing else calls this on SDL.
+    AllSurfaces.Restore_Surfaces();
 #endif
     Map.Flag_To_Redraw(true);
     Start_Primary_Sound_Buffer(true);

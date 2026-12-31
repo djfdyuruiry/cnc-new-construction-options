@@ -78,6 +78,9 @@ public:
 
     virtual void Restore_Surfaces()
     {
+        // SDL surfaces are CPU memory and are not lost, but menus and
+        // dialogs only do a full redraw when this flag is set.
+        SurfacesRestored = true;
     }
 
     virtual void Set_Surface_Focus(bool in_focus)
