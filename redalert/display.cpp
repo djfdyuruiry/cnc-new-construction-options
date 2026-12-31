@@ -378,6 +378,14 @@ void DisplayClass::Init_Theater(TheaterType theater)
         assert(TheaterData != NULL);
 
         bool theaterload = TheaterData->Cache(TheaterBuffer);
+        if (!theaterload) {
+            /*
+            ** TheaterBuffer is fixed size (THEATER_BUFFER_SIZE); a larger
+            ** theatre mix (e.g. DESERT.MIX) leaves Data unallocated.
+            ** Fall back to a self-allocating cache.
+            */
+            theaterload = TheaterData->Cache();
+        }
         assert(theaterload);
         //		LastTheater = Scen.Theater;
     }
@@ -388,8 +396,11 @@ void DisplayClass::Init_Theater(TheaterType theater)
     */
     sprintf(fullname, "%s.PAL", Theaters[theater].Root);
     PaletteClass const* ptr = (PaletteClass*)MFCD::Retrieve(fullname);
-
-    GamePalette = *ptr;
+    if (ptr == NULL) {
+        CNC_LOG_ERROR("Failed to load theater palette: {}", fullname);
+    } else {
+        GamePalette = *ptr;
+    }
 
     OriginalPalette = GamePalette;
 

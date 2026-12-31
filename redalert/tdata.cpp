@@ -73,7 +73,7 @@ static short const _List1111[] = {0, 1, MAP_CELL_W, MAP_CELL_W + 1, REFRESH_EOL}
 static short const _List111000010110[] = {0, 1, 2, MAP_CELL_W + 3, MAP_CELL_W * 2 + 1, MAP_CELL_W * 2 + 2, REFRESH_EOL};
 
 static TerrainTypeClass const Mine(TERRAIN_MINE,
-                                   THEATERF_TEMPERATE | THEATERF_SNOW,
+                                   THEATERF_TEMPERATE | THEATERF_SNOW | THEATERF_DESERT,
                                    XYP_COORD(12, 12), // Center base coordinate offset.
                                    true,              // Is it immune to normal combat damage?
                                    false,             // Is based on the water?
@@ -270,7 +270,7 @@ static TerrainTypeClass const Tree7Class(TERRAIN_TREE7,
                                          (short const*)_List1001);
 
 static TerrainTypeClass const Tree8Class(TERRAIN_TREE8,
-                                         THEATERF_TEMPERATE | THEATERF_SNOW,
+                                         THEATERF_TEMPERATE | THEATERF_SNOW | THEATERF_DESERT,
                                          XYP_COORD(14, 22), // Center base coordinate offset.
                                          false,             // Is it immune to normal combat damage?
                                          false,             // Is based on the water?
