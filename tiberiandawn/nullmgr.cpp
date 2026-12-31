@@ -790,7 +790,7 @@ Debug_Smart_Print = false;
 	/*------------------------------------------------------------------------
 	Give the new packet to the Connection to process.
 	------------------------------------------------------------------------*/
-	CNC_LOG_DEBUG("Service: parsed packet length={} at pos={}", length, pos);
+	CNC_LOG_DEBUG("parsed packet length={} at pos={}", length, pos);
 	if (!Connection->Receive_Packet(RXBuf + pos + sizeof( SerialHeaderType ), length)) {
 		ReceiveOverflows++;
 // Smart_Printf( "Received overflows %d \n", ReceiveOverflows );
