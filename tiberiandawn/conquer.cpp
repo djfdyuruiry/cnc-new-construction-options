@@ -358,8 +358,11 @@ void Main_Game(int argc, char* argv[])
             switch (GameToPlay) {
             case GAME_NULL_MODEM:
             case GAME_MODEM:
-                // ST - 1/2/2019 4:04PM
-                // Modem_Signoff();
+#ifndef REMASTER_BUILD
+                // Close the serial port; Select_Game re-enters via
+                // Select_Serial_Dialog, which re-initializes it.
+                Shutdown_Modem();
+#endif
                 break;
 
             case GAME_IPX:
