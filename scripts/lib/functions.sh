@@ -24,6 +24,64 @@ function error_and_exit() {
   exit 1
 }
 
+# Check for a core dump from the most recent run of the given binary, when
+# the process exited with a non-zero code. If one was captured by
+# systemd-coredump, print a backtrace for it (via coredumpctl gdb) and save
+# the output next to the binary. Never changes the caller's exit code.
+function check_for_core_dump() {
+  local binary_name="${1}"
+  local exit_code="${2:-0}"
+  local since_epoch="${3:-0}"
+
+  if [ "${exit_code}" -eq 0 ]; then
+    return 0
+  fi
+
+  if ! command -v coredumpctl > /dev/null; then
+    log_warning "Process exited with code ${exit_code} but coredumpctl is not available; skipping core dump check"
+    return 0
+  fi
+
+  local listing
+  listing="$(coredumpctl list --no-pager --reverse -n 20 --since "@$((since_epoch - 1))" 2> /dev/null || true)"
+
+  local core_id
+  core_id="$(printf '%s\n' "${listing}" | grep -F "/${binary_name}" | grep -F " present " | head -n 1 | awk '{print $1}')" || true
+
+  if [ -z "${core_id}" ]; then
+    log_warning "Process exited with code ${exit_code}; no core dump found for ${binary_name}"
+    return 0
+  fi
+
+  local backtrace_file="coredump-${binary_name}-${core_id}.txt"
+  log_error "Core dump detected for ${binary_name} (id: ${core_id}); dumping backtrace to ${backtrace_file}"
+
+  if ! command -v gdb > /dev/null; then
+    log_warning "gdb is not available; cannot dump backtrace for core dump ${core_id}"
+    return 0
+  fi
+
+  # coredumpctl prints its own (mangled) stack trace; run it through c++filt
+  # so symbol names are demangled even when the binary has been rebuilt
+  # since the dump (gdb then refuses to load symbols on build-id mismatch).
+  if command -v c++filt > /dev/null; then
+    coredumpctl gdb "${core_id}" --no-pager <<'EOF' 2>&1 | c++filt > "${backtrace_file}" || true
+bt 30
+quit
+EOF
+  else
+    coredumpctl gdb "${core_id}" --no-pager <<'EOF' > "${backtrace_file}" 2>&1 || true
+bt 30
+quit
+EOF
+  fi
+
+  log_error "Backtrace:"
+  sed -n '/Stack trace of thread/,/^$/p' "${backtrace_file}" | head -n 40 || true
+  log_error "Full backtrace saved to: $(pwd)/${backtrace_file}"
+  return 0
+}
+
 function pushd_silent() {
   pushd "$@" &> /dev/null
 }

@@ -47,11 +47,16 @@ function main() {
     prefix_command="perf record"
   fi
 
+  local run_start_epoch
+  run_start_epoch="$(date +%s)"
+
   # run with debug logging and capture profiling info
   NCO_LOG_LEVEL="debug" ${prefix_command} ./nco-td-dev -CHEAT "$@" || {
     exit_code="$?"
     log_error "Game finished with non-zero exit code: ${exit_code}"
   }
+
+  check_for_core_dump "nco-td-dev" "${exit_code}" "${run_start_epoch}"
 
   log_warning "View full game log: $(pwd)/nco.log"
 
