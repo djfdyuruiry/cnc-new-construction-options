@@ -3475,7 +3475,7 @@ int Com_Scenario_Dialog(void)
 	theirresponsetime = 10000;				// initialize to an invalid value
 	timingtime = lastmsgtime = lastredrawtime = WinTickCount.Time();
 	Show_Mouse();
-	CNC_LOG_INFO("Com_Scenario_Dialog: entered");
+	CNC_LOG_INFO("Com_Scenario_Dialog: entered, transmit={}", transmit ? 1 : 0);
 
 
 	while (process) {
@@ -4113,6 +4113,7 @@ int Com_Scenario_Dialog(void)
 			SendPacket.GameSpeed = Options.GameSpeed;
 			SendPacket.ID = ModemGameToPlay;
 
+			CNC_LOG_INFO("Com_Scenario_Dialog: sending SERIAL_GAME_OPTIONS");
 			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 1);
 
 			transmittime = WinTickCount.Time();
@@ -4127,6 +4128,7 @@ int Com_Scenario_Dialog(void)
 				NullModem.Service();
 				Keyboard->Check();		//Make sure the message loop gets called
 			}
+			CNC_LOG_INFO("Com_Scenario_Dialog: send wait done, num_send={}", NullModem.Num_Send());
 		}
 
 		//
@@ -4145,7 +4147,7 @@ int Com_Scenario_Dialog(void)
 		Check for an incoming message
 		---------------------------------------------------------------------*/
 		while (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
-// Smart_Printf( "received packet of length %d\n", packetlen );
+			CNC_LOG_INFO("Com_Scenario_Dialog: received cmd={} id={}", (unsigned short)ReceivePacket.Command, (unsigned int)ReceivePacket.ID);
 
 		    // TODO: Fix
 		    // lastmsgtime = TickCount.Time();
@@ -5308,6 +5310,7 @@ int Com_Show_Scenario_Dialog(void)
 		Check for an incoming message
 		---------------------------------------------------------------------*/
 		if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
+			CNC_LOG_INFO("Com_Show_Scenario_Dialog: received cmd={} id={}", (unsigned short)ReceivePacket.Command, (unsigned int)ReceivePacket.ID);
 // Smart_Printf( "received packet of length %d\n", packetlen );
 
 			// TODO: Fix
