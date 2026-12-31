@@ -357,7 +357,7 @@ int NonSequencedConnClass::Receive_Packet (void * buf, int buflen)
 				return(0);
 			}
 
-			CNC_LOG_INFO("Receive_Packet: queued DATA_ACK id={} LastSeqID={}", packet->PacketID, LastSeqID);
+			CNC_LOG_DEBUG("Receive_Packet: queued DATA_ACK id={} LastSeqID={}", packet->PacketID, LastSeqID);
 			NumRecAck++;
 
 			/*------------------------------------------------------------------

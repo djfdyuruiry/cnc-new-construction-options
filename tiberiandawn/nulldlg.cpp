@@ -122,7 +122,7 @@ static int Scenario;
  *=========================================================================*/
 int Init_Null_Modem( SerialSettingsType *settings )
 {
-	CNC_LOG_INFO("Init_Null_Modem: device='{}' baud={} flow={}", settings->ModemName, settings->Baud, settings->HardwareFlowControl);
+	CNC_LOG_DEBUG("Init_Null_Modem: device='{}' baud={} flow={}", settings->ModemName, settings->Baud, settings->HardwareFlowControl);
 
 	if ( NullModem.Init( settings->ModemName,
 								settings->Baud, 0,  8, 1,
@@ -295,9 +295,9 @@ int Test_Null_Modem( void )
 		TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW);
 
 	commands->Draw_All();
-	CNC_LOG_INFO("Test_Null_Modem: dialog drawn, mouse state={}", Get_Mouse_State());
+	CNC_LOG_DEBUG("Test_Null_Modem: dialog drawn, mouse state={}", Get_Mouse_State());
 	Show_Mouse();
-	CNC_LOG_INFO("Test_Null_Modem: initial packet check");
+	CNC_LOG_DEBUG("Test_Null_Modem: initial packet check");
 
 	/*------------------------------------------------------------------------
 	Check for a packet.  If we detect one, the other system has already been
@@ -321,7 +321,7 @@ int Test_Null_Modem( void )
 		}
 	}
 
-	CNC_LOG_INFO("Test_Null_Modem: initial check done, process={}", process ? 1 : 0);
+	CNC_LOG_DEBUG("Test_Null_Modem: initial check done, process={}", process ? 1 : 0);
 
 	/*------------------------------------------------------------------------
 	Send a packet across.  As long as Num_Send() is non-zero, the other system
@@ -344,7 +344,7 @@ int Test_Null_Modem( void )
 			NullModem.Service();
 			int got = NullModem.Get_Message (&ReceivePacket, &packetlen);
 			if (got > 0) {
-				CNC_LOG_INFO("Test_Null_Modem: send-wait got packetlen={} cmd={} seed={} id={}", packetlen, (unsigned short)ReceivePacket.Command, ReceivePacket.Seed, (unsigned int)ReceivePacket.ID);
+				CNC_LOG_DEBUG("Test_Null_Modem: send-wait got packetlen={} cmd={} seed={} id={}", packetlen, (unsigned short)ReceivePacket.Command, ReceivePacket.Seed, (unsigned int)ReceivePacket.ID);
 			}
 			if (got > 0) {
 				if (ReceivePacket.Command == SERIAL_CONNECT) {
@@ -381,7 +381,7 @@ int Test_Null_Modem( void )
 	}
 	}
 
-	CNC_LOG_INFO("Test_Null_Modem: send wait done, process={} num_send={} num_receive={}", process ? 1 : 0, NullModem.Num_Send(), NullModem.Num_Receive());
+	CNC_LOG_DEBUG("Test_Null_Modem: send wait done, process={} num_send={} num_receive={}", process ? 1 : 0, NullModem.Num_Send(), NullModem.Num_Receive());
 
 	starttime = WinTickCount.Time();
 
@@ -431,7 +431,7 @@ int Test_Null_Modem( void )
  //Smart_Printf( "No more messages to send.\n" );
 			int got = NullModem.Get_Message (&ReceivePacket, &packetlen);
 			if (got > 0) {
-				CNC_LOG_INFO("Test_Null_Modem: main loop got packetlen={} cmd={} seed={} id={}", packetlen, (unsigned short)ReceivePacket.Command, ReceivePacket.Seed, (unsigned int)ReceivePacket.ID);
+				CNC_LOG_DEBUG("Test_Null_Modem: main loop got packetlen={} cmd={} seed={} id={}", packetlen, (unsigned short)ReceivePacket.Command, ReceivePacket.Seed, (unsigned int)ReceivePacket.ID);
 			}
 			if (got > 0) {
 				if (ReceivePacket.Command == SERIAL_CONNECT) {
@@ -4115,7 +4115,7 @@ int Com_Scenario_Dialog(void)
 			SendPacket.GameSpeed = Options.GameSpeed;
 			SendPacket.ID = ModemGameToPlay;
 
-			CNC_LOG_INFO("Com_Scenario_Dialog: sending SERIAL_GAME_OPTIONS");
+			CNC_LOG_DEBUG("Com_Scenario_Dialog: sending SERIAL_GAME_OPTIONS");
 			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 1);
 
 			transmittime = WinTickCount.Time();
@@ -4130,7 +4130,7 @@ int Com_Scenario_Dialog(void)
 				NullModem.Service();
 				Keyboard->Check();		//Make sure the message loop gets called
 			}
-			CNC_LOG_INFO("Com_Scenario_Dialog: send wait done, num_send={}", NullModem.Num_Send());
+			CNC_LOG_DEBUG("Com_Scenario_Dialog: send wait done, num_send={}", NullModem.Num_Send());
 		}
 
 		//
@@ -4149,7 +4149,7 @@ int Com_Scenario_Dialog(void)
 		Check for an incoming message
 		---------------------------------------------------------------------*/
 		while (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
-			CNC_LOG_INFO("Com_Scenario_Dialog: received cmd={} id={}", (unsigned short)ReceivePacket.Command, (unsigned int)ReceivePacket.ID);
+			CNC_LOG_DEBUG("Com_Scenario_Dialog: received cmd={} id={}", (unsigned short)ReceivePacket.Command, (unsigned int)ReceivePacket.ID);
 
 		    // TODO: Fix
 		    // lastmsgtime = TickCount.Time();
@@ -5312,7 +5312,7 @@ int Com_Show_Scenario_Dialog(void)
 		Check for an incoming message
 		---------------------------------------------------------------------*/
 		if (NullModem.Get_Message (&ReceivePacket, &packetlen) > 0) {
-			CNC_LOG_INFO("Com_Show_Scenario_Dialog: received cmd={} id={}", (unsigned short)ReceivePacket.Command, (unsigned int)ReceivePacket.ID);
+			CNC_LOG_DEBUG("Com_Show_Scenario_Dialog: received cmd={} id={}", (unsigned short)ReceivePacket.Command, (unsigned int)ReceivePacket.ID);
 // Smart_Printf( "received packet of length %d\n", packetlen );
 
 			// TODO: Fix
