@@ -54,41 +54,41 @@ int main()
         }
     }
 
-    int master_fd = posix_openpt(O_RDWR | O_NOCTTY);
-    if (master_fd < 0) {
+    int host_fd = posix_openpt(O_RDWR | O_NOCTTY);
+    if (host_fd < 0) {
         fprintf(stderr, "posix_openpt() failed\n");
         return 1;
     }
-    if (grantpt(master_fd) != 0 || unlockpt(master_fd) != 0) {
+    if (grantpt(host_fd) != 0 || unlockpt(host_fd) != 0) {
         fprintf(stderr, "grantpt()/unlockpt() failed\n");
         return 1;
     }
-    char* slave_name_c = ptsname(master_fd);
-    if (slave_name_c == nullptr) {
+    char* client_name_c = ptsname(host_fd);
+    if (client_name_c == nullptr) {
         fprintf(stderr, "ptsname() failed\n");
         return 1;
     }
-    std::string slave_name = slave_name_c;
+    std::string client_name = client_name_c;
 
-    SerialPortClass port;
-    if (!port.Open(slave_name.c_str(), 19200, SerialParity::None, 8, 1, SerialFlowControl::None)) {
-        fprintf(stderr, "Open(%s) failed\n", slave_name.c_str());
+    SerialPortClass client;
+    if (!client.Open(client_name.c_str(), 19200, SerialParity::None, 8, 1, SerialFlowControl::None)) {
+        fprintf(stderr, "Open(%s) failed\n", client_name.c_str());
         ret = 1;
-    } else if (!port.IsOpen()) {
+    } else if (!client.IsOpen()) {
         fprintf(stderr, "IsOpen() false after successful Open()\n");
         ret = 1;
     }
 
-    // Master -> slave through SerialPortClass::Read().
+    // Host -> client through SerialPortClass::Read().
     {
         const char* message = "hello-serial";
-        if (write(master_fd, message, strlen(message)) != (ssize_t)strlen(message)) {
-            fprintf(stderr, "write() to PTY master failed\n");
+        if (write(host_fd, message, strlen(message)) != (ssize_t)strlen(message)) {
+            fprintf(stderr, "write() to PTY host failed\n");
             ret = 1;
         }
         char buffer[64] = {0};
-        if (!wait_for_read(port, reinterpret_cast<unsigned char*>(buffer), sizeof(buffer), 2000)) {
-            fprintf(stderr, "timed out waiting for data from PTY master\n");
+        if (!wait_for_read(client, reinterpret_cast<unsigned char*>(buffer), sizeof(buffer), 2000)) {
+            fprintf(stderr, "timed out waiting for data from PTY host\n");
             ret = 1;
         } else if (strncmp(buffer, message, strlen(message)) != 0) {
             fprintf(stderr, "Read() returned '%s', expected '%s'\n", buffer, message);
@@ -96,51 +96,51 @@ int main()
         }
     }
 
-    // SerialPortClass::Write() -> master.
+    // SerialPortClass::Write() -> host.
     {
         const char* message = "reply-serial";
-        if (port.Write(reinterpret_cast<const unsigned char*>(message), strlen(message)) <= 0) {
+        if (client.Write(reinterpret_cast<const unsigned char*>(message), strlen(message)) <= 0) {
             fprintf(stderr, "Write() failed\n");
             ret = 1;
         }
         fd_set readfds;
         FD_ZERO(&readfds);
-        FD_SET(master_fd, &readfds);
+        FD_SET(host_fd, &readfds);
         timeval timeout{2, 0};
-        if (select(master_fd + 1, &readfds, nullptr, nullptr, &timeout) <= 0) {
-            fprintf(stderr, "timed out waiting for data on PTY master\n");
+        if (select(host_fd + 1, &readfds, nullptr, nullptr, &timeout) <= 0) {
+            fprintf(stderr, "timed out waiting for data on PTY host\n");
             ret = 1;
         } else {
             char buffer[64] = {0};
-            int got = read(master_fd, buffer, sizeof(buffer) - 1);
+            int got = read(host_fd, buffer, sizeof(buffer) - 1);
             if (got <= 0 || strncmp(buffer, message, strlen(message)) != 0) {
-                fprintf(stderr, "master read '%.*s', expected '%s'\n", got, buffer, message);
+                fprintf(stderr, "host read '%.*s', expected '%s'\n", got, buffer, message);
                 ret = 1;
             }
         }
     }
 
-    // Enumeration should list the PTY slave.
+    // Enumeration should list the PTY client.
     {
         bool found = false;
         for (const auto& info : SerialPortClass::Enumerate()) {
-            if (info.name == slave_name) {
+            if (info.name == client_name) {
                 found = true;
                 break;
             }
         }
         if (!found) {
-            fprintf(stderr, "Enumerate() did not list %s\n", slave_name.c_str());
+            fprintf(stderr, "Enumerate() did not list %s\n", client_name.c_str());
             ret = 1;
         }
     }
 
-    port.Close();
-    if (port.IsOpen()) {
+    client.Close();
+    if (client.IsOpen()) {
         fprintf(stderr, "IsOpen() true after Close()\n");
         ret = 1;
     }
-    close(master_fd);
+    close(host_fd);
 
     return ret;
 }
