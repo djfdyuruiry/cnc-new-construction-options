@@ -411,6 +411,7 @@ GameType Select_MPlayer_Game(void)
 
                 break;
 
+#ifndef REMASTER_BUILD
             case (BUTTON_MODEM_SERIAL):
                 retval = Select_Serial_Dialog();
 
@@ -421,6 +422,7 @@ GameType Select_MPlayer_Game(void)
                     display = REDRAW_ALL;
                 }
                 break;
+#endif
 
 #if (0)
             case (BUTTON_INTERNET):
@@ -500,9 +502,11 @@ GameType Select_MPlayer_Game(void)
                         return (GAME_NORMAL);
                     }
 
+#ifndef REMASTER_BUILD
                     SerialSettingsType* settings;
                     settings = &SerialDefaults;
                     Init_Null_Modem(settings);
+#endif
                     if (Server) {
                         if (Com_Scenario_Dialog()) {
                             return (GAME_INTERNET);

@@ -561,11 +561,14 @@ static void Queue_AI_Multiplayer(void)
     //------------------------------------------------------------------------
     //	Initialize the packet buffer pointer & its max size
     //------------------------------------------------------------------------
+#ifndef REMASTER_BUILD
     if (GameToPlay == GAME_MODEM || GameToPlay == GAME_NULL_MODEM) {
         multi_packet_buf = NullModem.BuildBuf;
         multi_packet_max = NullModem.MaxLen - sizeof(CommHeaderType);
         net = &NullModem;
-    } else if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
+    } else
+#endif
+    if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
         multi_packet_buf = MetaPacket;
         multi_packet_max = MetaSize;
         net = &Ipx;

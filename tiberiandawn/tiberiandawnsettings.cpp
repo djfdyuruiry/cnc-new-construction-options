@@ -40,11 +40,15 @@ void TiberianDawnSettings::Load_MultiPlayer(INIClass& ini)
                     MPlayerDescriptions.emplace_back(std::make_unique<char[]>(256));
                 }
             })
+#ifndef REMASTER_BUILD
         .Load("SerialDevice").With_Default("")
         .Load("SerialBaud").With_Default(-1).Then_Set(SerialDefaults.Baud)
         .Load("SerialHardwareFlowControl").With_Default(false).template Then_Set_With_Type<bool>(SerialDefaults.HardwareFlowControl);
+#endif
+        ;
     });
 
+#ifndef REMASTER_BUILD
     //	Get the last-used serial device name
     static constexpr auto max_device_length = std::size(SerialDefaults.ModemName);
 
@@ -56,6 +60,7 @@ void TiberianDawnSettings::Load_MultiPlayer(INIClass& ini)
             max_device_length
         );
     }
+#endif // !REMASTER_BUILD
 
     //	Get the player's last-used Handle
     static constexpr auto max_name_length = std::size(MPlayerName);
@@ -148,9 +153,12 @@ void TiberianDawnSettings::Update_MultiPlayer()
         .Set_With_Converter<PlayerColorType, TdTypeConverter>("Color", static_cast<PlayerColorType>(MPlayerPrefColor))
         .Set_With_Converter<HousesType, TdTypeConverter>("Side", MPlayerHouse)
         .Set("MaxScenarioNumber", static_cast<int>(MPlayerDescriptions.size()))
+#ifndef REMASTER_BUILD
         .Set("SerialDevice", SerialDefaults.ModemName)
         .Set("SerialBaud", SerialDefaults.Baud)
         .Set("SerialHardwareFlowControl", static_cast<bool>(SerialDefaults.HardwareFlowControl));
+#endif
+        ;
 }
 
 void TiberianDawnSettings::Update_Sections()

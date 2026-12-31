@@ -1081,8 +1081,8 @@ static void Message_Input(KeyNumType& input)
         **	(Note: The size of the SerialPacketType.Command must be the same as
         **	the EventClass.Type!)
         */
+#ifndef REMASTER_BUILD
         if (GameToPlay == GAME_NULL_MODEM || GameToPlay == GAME_MODEM) {
-            //|| GameToPlay==GAME_INTERNET) {
 
             sent_so_far = 0;
             magic_number = MESSAGE_HEAD_MAGIC_NUMBER;
@@ -1131,12 +1131,13 @@ static void Message_Input(KeyNumType& input)
                 sent_so_far += actual_message_size; // COMPAT_MESSAGE_LENGTH-5;
             }
 
-        } else {
-
-            /*
-            **	Network game: fill in a GlobalPacketType & send it.
-            */
-            if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
+        }
+#endif
+#ifdef NETWORKING
+#ifndef REMASTER_BUILD
+        else
+#endif
+        if (GameToPlay == GAME_IPX || GameToPlay == GAME_INTERNET) {
 
                 sent_so_far = 0;
                 magic_number = MESSAGE_HEAD_MAGIC_NUMBER;
@@ -1203,7 +1204,7 @@ static void Message_Input(KeyNumType& input)
                     sent_so_far += actual_message_size; // COMPAT_MESSAGE_LENGTH-5;
                 }
             }
-        }
+#endif
 
         /*
         **	Tell the map to completely update itself, since a message is now missing.

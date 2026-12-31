@@ -250,6 +250,7 @@ extern int AllowAttract;
 ** Modem globals
 */
 extern bool ModemService;
+#ifndef REMASTER_BUILD
 extern NullModemClass NullModem;
 extern DynamicVectorClass<PhoneEntryClass*>PhoneBook;
 extern int CurPhoneIdx;
@@ -258,6 +259,7 @@ extern SerialSettingsType SerialDefaults;
 extern ModemGameType ModemGameToPlay;
 extern const char* DialMethodCheck[DIAL_METHODS];
 extern char CallWaitStrings[CALL_WAIT_STRINGS_NUM][26];
+#endif // !REMASTER_BUILD
 
 /*
 ** Network/Modem globals

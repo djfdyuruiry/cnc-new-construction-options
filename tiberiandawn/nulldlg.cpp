@@ -140,7 +140,7 @@ int Init_Null_Modem( SerialSettingsType *settings )
 		CNC_LOG_INFO("open OK");
 		return(true);
 	} else {
-		CNC_LOG_ERROR("open FAILED");
+		CNC_LOG_ERROR("open FAILED device='{}' baud={}", settings->ModemName, settings->Baud);
 		return(false);
 	}
 }

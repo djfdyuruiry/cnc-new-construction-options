@@ -2378,7 +2378,9 @@ void Init_CDROM_Access(void)
 void Save_Recording_Values(void)
 {
     RecordFile.Write(&GameToPlay, sizeof(GameToPlay));
+#ifndef REMASTER_BUILD
     RecordFile.Write(&ModemGameToPlay, sizeof(ModemGameToPlay));
+#endif
     RecordFile.Write(&BuildLevel, sizeof(BuildLevel));
     RecordFile.Write(MPlayerName, sizeof(MPlayerName));
     RecordFile.Write(&MPlayerPrefColor, sizeof(MPlayerPrefColor));
@@ -2429,7 +2431,9 @@ void Load_Recording_Values(void)
     Read_MultiPlayer_Settings();
 
     RecordFile.Read(&GameToPlay, sizeof(GameToPlay));
+#ifndef REMASTER_BUILD
     RecordFile.Read(&ModemGameToPlay, sizeof(ModemGameToPlay));
+#endif
     RecordFile.Read(&BuildLevel, sizeof(BuildLevel));
     RecordFile.Read(MPlayerName, sizeof(MPlayerName));
     RecordFile.Read(&MPlayerPrefColor, sizeof(MPlayerPrefColor));

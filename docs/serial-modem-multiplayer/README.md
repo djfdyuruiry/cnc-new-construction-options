@@ -80,11 +80,17 @@ enumerated names such as `COM2` or `/dev/ttyUSB0`.
 Null-modem (direct cable/USB-serial) only. The AT-command modem paths
 (`Dial_Modem`, `Answer_Modem`, phonebook, init strings) are still present
 but unported and unsafe (e.g. `Phone_Dialog` segfaults on an empty
-phonebook). Phase 3 grey-outs the Dial/Answer buttons and modem-only
-settings controls behind a `SERIAL_MODEM_ENABLED` define (default off)
-and slims `SerialSettingsType` to device/baud/flow control.
+phonebook). They are greyed out behind a `SERIAL_MODEM_ENABLED` define
+(default off) in the Dial/Answer buttons and modem-only settings controls.
+`SerialSettingsType` still carries the modem-only fields until the modem
+code itself is deleted, at which point the struct can be slimmed to
+device/baud/flow control.
+
+Rules comparisons between clients has not been implemented, so desync is possible if two instances disagree. Future work to compare hashes and block if not equal OR to allow copying hosts rules to client OR have a checkbox so hosts can set 'Default Rules' and/or a rules editor dialog for the game. Requires transmission of rules and/or signals to get clients to load default rules on scenario start. **Similar issues currently exist for network play**
 
 ## Testing
+
+> A local virtual serial port can be opened on linux: `socat -d -d pty,raw,echo=0 pty,raw,echo=0` - read the output to see which PTY ports to use for the game test
 
 - Linux <-> Linux: two instances bridged by a `socat` PTY pair.
 - Windows <-> Linux: the Windows 10 test VM exposes a QEMU 16550 UART as

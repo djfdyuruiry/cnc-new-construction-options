@@ -213,7 +213,7 @@ NullModemClass::~NullModemClass ()
  *=========================================================================*/
 int NullModemClass::Init (const char *device, int baud, char parity, int wordlen, int stopbits, int flowcontrol)
 {
-	if (!device || !*device) {
+	if (!device || !*device || baud <= 0) {
 		return(false);
 	}
 

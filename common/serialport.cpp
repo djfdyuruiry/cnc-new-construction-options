@@ -28,6 +28,10 @@ std::vector<SerialPortInfo> SerialPortClass::Enumerate()
 bool SerialPortClass::Open(const char* device, int baud, SerialParity parity,
                            int wordlen, int stopbits, SerialFlowControl flowcontrol)
 {
+    if (!device || !*device || baud <= 0) {
+        return false;
+    }
+
     Close();
 
     itas109::Parity cs_parity = itas109::ParityNone;

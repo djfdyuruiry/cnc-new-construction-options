@@ -423,6 +423,8 @@ int AllowAttract = 0; // 1 = allow attract mode
 ** the class itself is ?? bytes.
 */
 bool ModemService = true;    // When false disable servicing modem.
+
+#ifndef REMASTER_BUILD
 NullModemClass NullModem(16, // number of send entries
                          64, // number of receive entries
                          //	sizeof (EventClass) * MAX_EVENTS,	// maxlen of entry buffer
@@ -444,6 +446,7 @@ const char* DialMethodCheck[DIAL_METHODS] = {"T", "P"};
 char CallWaitStrings[CALL_WAIT_STRINGS_NUM][26] = {"*70,", "70#,", "1170,", "CUSTOM -                "};
 
 ModemGameType ModemGameToPlay; // type of modem play Dialer, answerer, null
+#endif // !REMASTER_BUILD
 
 /***************************************************************************
 **	Index into scenario description list box
