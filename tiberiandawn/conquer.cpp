@@ -1712,7 +1712,10 @@ bool Main_Loop()
     **	If there is no theme playing, but it looks like one is required, then start one
     **	playing. This is usually the symptom of there being no transition score.
     */
-    if (SampleType && Theme.What_Is_Playing() == THEME_NONE) {
+    // What_Is_Playing() returns the last requested theme, which stays set
+    // after the menu theme fades out for skirmish (Play_Movie early-returns
+    // for non-GAME_NORMAL), so check actual playback state instead.
+    if (SampleType && !Theme.Still_Playing()) {
         Theme.Queue_Song(THEME_PICK_ANOTHER);
     }
 
