@@ -19,7 +19,7 @@
 /* $Header:   F:\projects\c&c\vcs\code\nullconn.h_v   1.12   16 Oct 1995 16:45:54   JOE_BOSTIC  $ */
 /***************************************************************************
  **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S        **
- ***************************************************************************
+****************************************************************************
  *                                                                         *
  *                 Project Name : Command & Conquer                        *
  *                                                                         *
@@ -29,17 +29,17 @@
  *                                                                         *
  *                   Start Date : December 19, 1994                        *
  *                                                                         *
- *                  Last Update : April 3, 1995   [BR]                 		*
+ *                  Last Update : April 3, 1995   [BR]                     *
  *                                                                         *
  *-------------------------------------------------------------------------*
  *                                                                         *
- * This is the Connection Class for a NULL-Modem connection.  It inherits	*
- * a Queue, PacketBuf, timeout variables from ConnectionClass.  It 			*
- * inherits its Send_/Receive_/Get_Packet functions, and the non-sequenced	*
- * ACK/Retry logic in Service_Send_Queue & Service_Recieve_Queue from		*
- * NonSequencedConnClass.																	*
+ * This is the Connection Class for a NULL-Modem connection.  It inherits  *
+ * a Queue, PacketBuf, timeout variables from ConnectionClass.  It         *
+ * inherits its Send_/Receive_/Get_Packet functions, and the non-sequenced *
+ * ACK/Retry logic in Service_Send_Queue & Service_Recieve_Queue from      *
+ * NonSequencedConnClass.                                                  *
  *                                                                         *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+ *-------------------------------------------------------------------------*/
 
 #ifndef NULLCONN_H
 #define NULLCONN_H

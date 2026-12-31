@@ -17,58 +17,58 @@
 */
 
 /* $Header:   F:\projects\c&c\vcs\code\noseqcon.cpv   1.9   16 Oct 1995 16:49:38   JOE_BOSTIC  $ */
-/***************************************************************************
- **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S        **
- ***************************************************************************
- *                                                                         *
- *                 Project Name : Command & Conquer                        *
- *                                                                         *
- *                    File Name : SEQCONN.CPP                              *
- *                                                                         *
- *                   Programmer : Bill Randolph                            *
- *                                                                         *
- *                   Start Date : December 20, 1994                        *
- *                                                                         *
- *                  Last Update : April 9, 1995 [BRR]								*
- *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:    			                                                   *
- *   NonSequencedConnClass::NonSequencedConnClass -- class constructor     *
- *   NonSequencedConnClass::~NonSequencedConnClass -- class destructor     *
- *   NonSequencedConnClass::Init -- Initializes connection queue to empty	*
- *   NonSequencedConnClass::Send_Packet -- adds a packet to the send queue	*
- *   NonSequencedConnClass::Receive_Packet -- adds packet to receive queue	*
- *   NonSequencedConnClass::Get_Packet -- gets a packet from receive queue	*
- *   NonSequencedConnClass::Service_Send_Queue -- services the send queue	*
- *   NonSequencedConnClass::Service_Receive_Queue -- services recieve queue*
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+/****************************************************************************
+ **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S         **
+*****************************************************************************
+ *                                                                          *
+ *                 Project Name : Command & Conquer                         *
+ *                                                                          *
+ *                    File Name : SEQCONN.CPP                               *
+ *                                                                          *
+ *                   Programmer : Bill Randolph                             *
+ *                                                                          *
+ *                   Start Date : December 20, 1994                         *
+ *                                                                          *
+ *                  Last Update : April 9, 1995 [BRR]                       *
+ *                                                                          *
+ *--------------------------------------------------------------------------*
+ * Functions:                                                               *
+ *   NonSequencedConnClass::NonSequencedConnClass -- class constructor      *
+ *   NonSequencedConnClass::~NonSequencedConnClass -- class destructor      *
+ *   NonSequencedConnClass::Init -- Initializes connection queue to empty   *
+ *   NonSequencedConnClass::Send_Packet -- adds a packet to the send queue  *
+ *   NonSequencedConnClass::Receive_Packet -- adds packet to receive queue  *
+ *   NonSequencedConnClass::Get_Packet -- gets a packet from receive queue  *
+ *   NonSequencedConnClass::Service_Send_Queue -- services the send queue   *
+ *   NonSequencedConnClass::Service_Receive_Queue -- services recieve queue *
+ *--------------------------------------------------------------------------*/
 
 #include "function.h"
 
 
-/***************************************************************************
- * NonSequencedConnClass::NonSequencedConnClass -- class constructor       *
- *                                                                         *
- * INPUT:                                                                  *
- *		numsend			desired # of entries for the send queue					*
- *		numreceive		desired # of entries for the recieve queue				*
- *		maxlen			max length of an application packet							*
- *		magicnum			the packet "magic number" for this connection			*
- *		retry_delta		the time to wait between sends								*
- *		max_retries		the max # of retries allowed for a packet					*
- *							(-1 means retry forever, based on this parameter)		*
- *		timeout			the max amount of time before we give up on a packet	*
- *							(-1 means retry forever, based on this parameter)		*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/**********************************************************************************************************
+ * NonSequencedConnClass::NonSequencedConnClass -- class constructor                                      *
+ *                                                                                                        *
+ * INPUT:                                                                                                 *
+ *              numsend                 desired # of entries for the send queue                           *
+ *              numreceive              desired # of entries for the recieve queue                        *
+ *              maxlen                  max length of an application packet                               *
+ *              magicnum                        the packet "magic number" for this connection             *
+ *              retry_delta             the time to wait between sends                                    *
+ *              max_retries             the max # of retries allowed for a packet                         *
+ *                                                      (-1 means retry forever, based on this parameter) *
+ *              timeout                 the max amount of time before we give up on a packet              *
+ *                                                      (-1 means retry forever, based on this parameter) *
+ *                                                                                                        *
+ * OUTPUT:                                                                                                *
+ *              none.                                                                                     *
+ *                                                                                                        *
+ * WARNINGS:                                                                                              *
+ *              none.                                                                                     *
+ *                                                                                                        *
+ * HISTORY:                                                                                               *
+ *   12/20/1994 BR : Created.                                                                             *
+ *========================================================================================================*/
 NonSequencedConnClass::NonSequencedConnClass (int numsend, int numreceive,
 	int maxlen, unsigned short magicnum, unsigned long retry_delta,
 	unsigned long max_retries, unsigned long timeout) :
@@ -83,42 +83,42 @@ NonSequencedConnClass::NonSequencedConnClass (int numsend, int numreceive,
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::~NonSequencedConnClass -- class destructor       *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/*********************************************************************
+ * NonSequencedConnClass::~NonSequencedConnClass -- class destructor *
+ *                                                                   *
+ * INPUT:                                                            *
+ *              none.                                                *
+ *                                                                   *
+ * OUTPUT:                                                           *
+ *              none.                                                *
+ *                                                                   *
+ * WARNINGS:                                                         *
+ *              none.                                                *
+ *                                                                   *
+ * HISTORY:                                                          *
+ *   12/20/1994 BR : Created.                                        *
+ *===================================================================*/
 NonSequencedConnClass::~NonSequencedConnClass ()
 {
 	delete Queue;
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::Init -- Initializes connection queue to empty		*
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/************************************************************************
+ * NonSequencedConnClass::Init -- Initializes connection queue to empty *
+ *                                                                      *
+ * INPUT:                                                               *
+ *              none.                                                   *
+ *                                                                      *
+ * OUTPUT:                                                              *
+ *              none.                                                   *
+ *                                                                      *
+ * WARNINGS:                                                            *
+ *              none.                                                   *
+ *                                                                      *
+ * HISTORY:                                                             *
+ *   12/20/1994 BR : Created.                                           *
+ *======================================================================*/
 void NonSequencedConnClass::Init (void)
 {
 	NumRecNoAck = 0;
@@ -133,28 +133,28 @@ void NonSequencedConnClass::Init (void)
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::Send_Packet -- adds a packet to the send queue	*
- *                                                                         *
- * This routine prefixes the given buffer with a CommHeaderType and			*
- * queues the resulting packet into the Send Queue.  (It's actually the		*
- * Service() routine that handles the hardware-dependent Send of the data).*
- * The packet's MagicNumber, Code, and PacketID are set here.					*
- *                                                                         *
- * INPUT:                                                                  *
- *		buf			buffer to send															*
- *		buflen		length of buffer														*
- *		ack_req		true = ACK is required for this packet; false = isn't		*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = packet was queue'd OK, 0 = wasn't											*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.						 																*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/**************************************************************************************
+ * NonSequencedConnClass::Send_Packet -- adds a packet to the send queue              *
+ *                                                                                    *
+ * This routine prefixes the given buffer with a CommHeaderType and                   *
+ * queues the resulting packet into the Send Queue.  (It's actually the               *
+ * Service() routine that handles the hardware-dependent Send of the data).           *
+ * The packet's MagicNumber, Code, and PacketID are set here.                         *
+ *                                                                                    *
+ * INPUT:                                                                             *
+ *              buf                     buffer to send                                *
+ *              buflen          length of buffer                                      *
+ *              ack_req         true = ACK is required for this packet; false = isn't *
+ *                                                                                    *
+ * OUTPUT:                                                                            *
+ *              1 = packet was queue'd OK, 0 = wasn't                                 *
+ *                                                                                    *
+ * WARNINGS:                                                                          *
+ *              none.                                                                 *
+ *                                                                                    *
+ * HISTORY:                                                                           *
+ *   12/20/1994 BR : Created.                                                         *
+ *====================================================================================*/
 int NonSequencedConnClass::Send_Packet (void * buf, int buflen, int ack_req)
 {
 	/*........................................................................
@@ -198,22 +198,22 @@ int NonSequencedConnClass::Send_Packet (void * buf, int buflen, int ack_req)
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::Receive_Packet -- adds packet to the receive queue	*
- *                                                                         *
- * INPUT:                                                                  *
- *		buf		buffer to process (already includes CommHeaderType)			*
- *		buflen	length of buffer to process											*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = packet was processed OK, 0 = error											*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/************************************************************************************
+ * NonSequencedConnClass::Receive_Packet -- adds packet to the receive queue        *
+ *                                                                                  *
+ * INPUT:                                                                           *
+ *              buf             buffer to process (already includes CommHeaderType) *
+ *              buflen  length of buffer to process                                 *
+ *                                                                                  *
+ * OUTPUT:                                                                          *
+ *              1 = packet was processed OK, 0 = error                              *
+ *                                                                                  *
+ * WARNINGS:                                                                        *
+ *              none.                                                               *
+ *                                                                                  *
+ * HISTORY:                                                                         *
+ *   12/20/1994 BR : Created.                                                       *
+ *==================================================================================*/
 int NonSequencedConnClass::Receive_Packet (void * buf, int buflen)
 {
 	CommHeaderType *packet;								// ptr to packet header
@@ -416,22 +416,22 @@ int NonSequencedConnClass::Receive_Packet (void * buf, int buflen)
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::Get_Packet -- gets a packet from receive queue	*
- *                                                                         *
- * INPUT:                                                                  *
- *		buf		location to store buffer												*
- *		buflen	filled in with length of 'buf'										*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = packet was read, 0 = wasn't													*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/*************************************************************************
+ * NonSequencedConnClass::Get_Packet -- gets a packet from receive queue *
+ *                                                                       *
+ * INPUT:                                                                *
+ *              buf             location to store buffer                 *
+ *              buflen  filled in with length of 'buf'                   *
+ *                                                                       *
+ * OUTPUT:                                                               *
+ *              1 = packet was read, 0 = wasn't                          *
+ *                                                                       *
+ * WARNINGS:                                                             *
+ *              none.                                                    *
+ *                                                                       *
+ * HISTORY:                                                              *
+ *   12/20/1994 BR : Created.                                            *
+ *=======================================================================*/
 int NonSequencedConnClass::Get_Packet (void * buf, int *buflen)
 {
 	ReceiveQueueType *rec_entry;					// ptr to receive entry header
@@ -492,21 +492,21 @@ int NonSequencedConnClass::Get_Packet (void * buf, int *buflen)
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::Service_Send_Queue -- services the send queue		*
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = OK, 0 = error																		*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/************************************************************************
+ * NonSequencedConnClass::Service_Send_Queue -- services the send queue *
+ *                                                                      *
+ * INPUT:                                                               *
+ *              none.                                                   *
+ *                                                                      *
+ * OUTPUT:                                                              *
+ *              1 = OK, 0 = error                                       *
+ *                                                                      *
+ * WARNINGS:                                                            *
+ *              none.                                                   *
+ *                                                                      *
+ * HISTORY:                                                             *
+ *   12/20/1994 BR : Created.                                           *
+ *======================================================================*/
 int NonSequencedConnClass::Service_Send_Queue (void)
 {
 	int i;
@@ -640,21 +640,21 @@ int NonSequencedConnClass::Service_Send_Queue (void)
 }
 
 
-/***************************************************************************
- * NonSequencedConnClass::Service_Receive_Queue -- services recieve queue	*
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = OK, 0 = error																		*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/**************************************************************************
+ * NonSequencedConnClass::Service_Receive_Queue -- services recieve queue *
+ *                                                                        *
+ * INPUT:                                                                 *
+ *              none.                                                     *
+ *                                                                        *
+ * OUTPUT:                                                                *
+ *              1 = OK, 0 = error                                         *
+ *                                                                        *
+ * WARNINGS:                                                              *
+ *              none.                                                     *
+ *                                                                        *
+ * HISTORY:                                                               *
+ *   12/20/1994 BR : Created.                                             *
+ *========================================================================*/
 int NonSequencedConnClass::Service_Receive_Queue (void)
 {
 	ReceiveQueueType *rec_entry;					// ptr to receive entry header

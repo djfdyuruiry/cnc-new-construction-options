@@ -17,37 +17,37 @@
 */
 
 /* $Header:   F:\projects\c&c\vcs\code\nulldlg.cpv   1.9   16 Oct 1995 16:52:12   JOE_BOSTIC  $ */
-/***************************************************************************
- **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S        **
- ***************************************************************************
- *                                                                         *
- *                 Project Name : Command & Conquer                        *
- *                                                                         *
- *                    File Name : NULLDLG.CPP                              *
- *                                                                         *
- *                   Programmer : Bill R. Randolph                         *
- *                                                                         *
- *                   Start Date : 04/29/95                                 *
- *                                                                         *
- *                  Last Update : April 29, 1995 [BRR]                     *
- *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:                                                              *
- *   Init_Null_Modem -- Initializes Null Modem communications              *
- *   Shutdown_Modem -- Shuts down modem/null-modem communications          *
- *   Test_Null_Modem -- Null-Modem test routine                            *
- *   Reconnect_Null_Modem -- allows user to reconnect								*
- *   Destroy_Null_Connection -- destroys the given connection					*
- *   Select_Serial_Dialog -- Serial Communications menu dialog             *
- *   Com_Settings_Dialog -- Lets user select serial port settings          *
- *   Com_Scenario_Dialog -- Serial game scenario selection dialog				*
- *   Phone_Dialog -- Lets user edit phone directory & dial                 *
- *   Build_InitString_Listbox -- [re]builds the initstring entry listbox   *
- *   Init_String_Compare -- for qsort													*
- *   Build_Phone_Listbox -- [re]builds the phone entry listbox             *
- *   Phone_Compare -- for qsort															*
- *   Edit_Phone_Dialog -- lets user edit a phone book entry                *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+/*************************************************************************
+ **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S      **
+**************************************************************************
+ *                                                                       *
+ *                 Project Name : Command & Conquer                      *
+ *                                                                       *
+ *                    File Name : NULLDLG.CPP                            *
+ *                                                                       *
+ *                   Programmer : Bill R. Randolph                       *
+ *                                                                       *
+ *                   Start Date : 04/29/95                               *
+ *                                                                       *
+ *                  Last Update : April 29, 1995 [BRR]                   *
+ *                                                                       *
+ *-----------------------------------------------------------------------*
+ * Functions:                                                            *
+ *   Init_Null_Modem -- Initializes Null Modem communications            *
+ *   Shutdown_Modem -- Shuts down modem/null-modem communications        *
+ *   Test_Null_Modem -- Null-Modem test routine                          *
+ *   Reconnect_Null_Modem -- allows user to reconnect                    *
+ *   Destroy_Null_Connection -- destroys the given connection            *
+ *   Select_Serial_Dialog -- Serial Communications menu dialog           *
+ *   Com_Settings_Dialog -- Lets user select serial port settings        *
+ *   Com_Scenario_Dialog -- Serial game scenario selection dialog        *
+ *   Phone_Dialog -- Lets user edit phone directory & dial               *
+ *   Build_InitString_Listbox -- [re]builds the initstring entry listbox *
+ *   Init_String_Compare -- for qsort                                    *
+ *   Build_Phone_Listbox -- [re]builds the phone entry listbox           *
+ *   Phone_Compare -- for qsort                                          *
+ *   Edit_Phone_Dialog -- lets user edit a phone book entry              *
+ *-----------------------------------------------------------------------*/
 #include "function.h"
 
 #include "common/framelimit.h"
@@ -113,21 +113,21 @@ static int Scenario;
 
 #define SHOW_MONO	0
 
-/***************************************************************************
- * Init_Null_Modem -- Initializes Null Modem communications                *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		true = OK, false = error															*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/************************************************************
+ * Init_Null_Modem -- Initializes Null Modem communications *
+ *                                                          *
+ * INPUT:                                                   *
+ *              none.                                       *
+ *                                                          *
+ * OUTPUT:                                                  *
+ *              true = OK, false = error                    *
+ *                                                          *
+ * WARNINGS:                                                *
+ *              none.                                       *
+ *                                                          *
+ * HISTORY:                                                 *
+ *   04/29/1995 BRR : Created.                              *
+ *==========================================================*/
 int Init_Null_Modem( SerialSettingsType *settings )
 {
 	CNC_LOG_DEBUG("device='{}' baud={} flow={}", settings->ModemName, settings->Baud, settings->HardwareFlowControl);
@@ -146,21 +146,21 @@ int Init_Null_Modem( SerialSettingsType *settings )
 }
 
 
-/***************************************************************************
- * Shutdown_Modem -- Shuts down modem/null-modem communications            *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/****************************************************************
+ * Shutdown_Modem -- Shuts down modem/null-modem communications *
+ *                                                              *
+ * INPUT:                                                       *
+ *              none.                                           *
+ *                                                              *
+ * OUTPUT:                                                      *
+ *              none.                                           *
+ *                                                              *
+ * WARNINGS:                                                    *
+ *              none.                                           *
+ *                                                              *
+ * HISTORY:                                                     *
+ *   04/29/1995 BRR : Created.                                  *
+ *==============================================================*/
 void Shutdown_Modem( void )
 {
 	if (!PlaybackGame) {
@@ -176,21 +176,21 @@ void Shutdown_Modem( void )
 }
 
 
-/***************************************************************************
- * Modem_Signoff -- sends EXIT event										         *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   08/03/1995 DRD : Created.                                             *
- *=========================================================================*/
+/*************************************
+ * Modem_Signoff -- sends EXIT event *
+ *                                   *
+ * INPUT:                            *
+ *              none.                *
+ *                                   *
+ * OUTPUT:                           *
+ *              none.                *
+ *                                   *
+ * WARNINGS:                         *
+ *              none.                *
+ *                                   *
+ * HISTORY:                          *
+ *   08/03/1995 DRD : Created.       *
+ *===================================*/
 void Modem_Signoff( void )
 {
 	unsigned long starttime;
@@ -213,21 +213,21 @@ void Modem_Signoff( void )
 }
 
 
-/***************************************************************************
- * Test_Null_Modem -- Null-Modem test routine                              *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		0 = failure to connect; 1 = I'm the game owner, 2 = I'm not				*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/****************************************************************************
+ * Test_Null_Modem -- Null-Modem test routine                               *
+ *                                                                          *
+ * INPUT:                                                                   *
+ *              none.                                                       *
+ *                                                                          *
+ * OUTPUT:                                                                  *
+ *              0 = failure to connect; 1 = I'm the game owner, 2 = I'm not *
+ *                                                                          *
+ * WARNINGS:                                                                *
+ *              none.                                                       *
+ *                                                                          *
+ * HISTORY:                                                                 *
+ *   04/29/1995 BRR : Created.                                              *
+ *==========================================================================*/
 int Test_Null_Modem( void )
 {
 	int factor			= (SeenBuff.Get_Width() == 320) ? 1 : 2;
@@ -498,21 +498,21 @@ int Test_Null_Modem( void )
 }
 
 
-/***************************************************************************
- * Reconnect_Modem -- allows user to reconnect										*
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		0 = failure to connect; 1 = connect OK											*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/*******************************************************
+ * Reconnect_Modem -- allows user to reconnect         *
+ *                                                     *
+ * INPUT:                                              *
+ *              none.                                  *
+ *                                                     *
+ * OUTPUT:                                             *
+ *              0 = failure to connect; 1 = connect OK *
+ *                                                     *
+ * WARNINGS:                                           *
+ *              none.                                  *
+ *                                                     *
+ * HISTORY:                                            *
+ *   04/29/1995 BRR : Created.                         *
+ *=====================================================*/
 int Reconnect_Modem( void )
 {
 	int status;
@@ -552,21 +552,21 @@ int Reconnect_Modem( void )
 }
 
 
-/***************************************************************************
- * Reconnect_Null_Modem -- allows user to reconnect								*
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		0 = failure to connect; 1 = connect OK											*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/*******************************************************
+ * Reconnect_Null_Modem -- allows user to reconnect    *
+ *                                                     *
+ * INPUT:                                              *
+ *              none.                                  *
+ *                                                     *
+ * OUTPUT:                                             *
+ *              0 = failure to connect; 1 = connect OK *
+ *                                                     *
+ * WARNINGS:                                           *
+ *              none.                                  *
+ *                                                     *
+ * HISTORY:                                            *
+ *   04/29/1995 BRR : Created.                         *
+ *=====================================================*/
 static int Reconnect_Null_Modem( void )
 {
 	/*........................................................................
@@ -751,24 +751,24 @@ static int Reconnect_Null_Modem( void )
 }
 
 
-/***********************************************************************************************
- * Destroy_Null_Connection -- destroys the given connection												  *
- *                                                                         						  *
- * Call this routine when a connection goes bad, or another player signs off.						  *
- *                                                                         						  *
- * INPUT:                                                                  						  *
- *		id			connection ID to destroy																		  *
- *		error		0 = user signed off; 1 = connection error													  *
- *                                                                         						  *
- * OUTPUT:                                                                 						  *
- *		none.																												  *
- *                                                                         						  *
- * WARNINGS:                                                               						  *
- *		none.																												  *
- *                                                                         						  *
- * HISTORY:                                                                						  *
- *   07/31/1995 DRD : Created.                                              						  *
- *=============================================================================================*/
+/******************************************************************************
+ * Destroy_Null_Connection -- destroys the given connection                   *
+ *                                                                            *
+ * Call this routine when a connection goes bad, or another player signs off. *
+ *                                                                            *
+ * INPUT:                                                                     *
+ *              id                      connection ID to destroy              *
+ *              error           0 = user signed off; 1 = connection error     *
+ *                                                                            *
+ * OUTPUT:                                                                    *
+ *              none.                                                         *
+ *                                                                            *
+ * WARNINGS:                                                                  *
+ *              none.                                                         *
+ *                                                                            *
+ * HISTORY:                                                                   *
+ *   07/31/1995 DRD : Created.                                                *
+ *============================================================================*/
 void Destroy_Null_Connection(int id, int error)
 {
 	int i,j,idx;
@@ -853,23 +853,23 @@ void Destroy_Null_Connection(int id, int error)
 }	/* end of Destroy_Null_Connection */
 
 
-/***************************************************************************
- * Select_Serial_Dialog -- Serial Communications menu dialog               *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		GAME_MODEM				user wants to play a modem game						*
- *		GAME_NULL_MODEM		user wants to play a null-modem game				*
- *		GAME_NORMAL				user hit Cancel											*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/****************************************************************************************
+ * Select_Serial_Dialog -- Serial Communications menu dialog                            *
+ *                                                                                      *
+ * INPUT:                                                                               *
+ *              none.                                                                   *
+ *                                                                                      *
+ * OUTPUT:                                                                              *
+ *              GAME_MODEM                              user wants to play a modem game *
+ *              GAME_NULL_MODEM         user wants to play a null-modem game            *
+ *              GAME_NORMAL                             user hit Cancel                 *
+ *                                                                                      *
+ * WARNINGS:                                                                            *
+ *              none.                                                                   *
+ *                                                                                      *
+ * HISTORY:                                                                             *
+ *   04/29/1995 BRR : Created.                                                          *
+ *======================================================================================*/
 GameType Select_Serial_Dialog( void )
 {
 	int rc;
@@ -1394,20 +1394,20 @@ Debug_Smart_Print = false;
 
 
 
-/***********************************************************************************************
- * Advanced_Modem_Settings -- Allows to user to set additional modem settings                  *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    current settings                                                                  *
- *                                                                                             *
- * OUTPUT:   modified settings                                                                 *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    12/16/96 2:29PM ST : Created                                                             *
- *=============================================================================================*/
+/******************************************************************************
+ * Advanced_Modem_Settings -- Allows to user to set additional modem settings *
+ *                                                                            *
+ *                                                                            *
+ *                                                                            *
+ * INPUT:    current settings                                                 *
+ *                                                                            *
+ * OUTPUT:   modified settings                                                *
+ *                                                                            *
+ * WARNINGS: None                                                             *
+ *                                                                            *
+ * HISTORY:                                                                   *
+ *    12/16/96 2:29PM ST : Created                                            *
+ *============================================================================*/
 void Advanced_Modem_Settings (SerialSettingsType *settings)
 {
 
@@ -1648,51 +1648,51 @@ void Advanced_Modem_Settings (SerialSettingsType *settings)
 
 
 
-/***************************************************************************
- * Com_Settings_Dialog -- Lets user select serial port settings            *
- *                                                                         *
- *  ������������������������������������������������������Ŀ                *
- *  �                    Settings                          �               *
- *  �                                                      �               *
- *  �     Port:____       IRQ:__        Baud:______        �               *
- *  �  ������������Ŀ  ������������Ŀ  ������������Ŀ         �               *
- *  �  �            �  �            �  �            �      �               *
- *  �  �            �  �            �  �            �      �               *
- *  �  �            �  �            �  �            �      �               *
- *  �  �            �  �            �  �            �      �               *
- *  �  ��������������  ��������������  ��������������      �               *
- *  �                                                      �               *
- *  �   Initialization:        [Add]   [Delete]            �               *
- *  �    _____________________________                     �               *
- *  �   ��������������������������������������������Ŀ      �               *
- *  �   �                                            �     �               *
- *  �   �                                            �     �               *
- *  �   �                                            �     �               *
- *  �   ����������������������������������������������     �               *
- *  �                                                      �               *
- *  �   Call Waiting:                                      �               *
- *  �    _______________                                   �               *
- *  �   �����������������Ŀ          [Tone Dialing]         �               *
- *  �   �                 �                                �               *
- *  �   �                 �          [Pulse Dialing]       �               *
- *  �   �                 �                                �               *
- *  �   �������������������                                �               *
- *  �                                                      �               *
- *  �                   [OK]   [Cancel]                    �               *
- *  ��������������������������������������������������������               *
- *                                                                         *
- * INPUT:                                                                  *
- *		settings		ptr to SerialSettingsType structure				   *
- *                                                                         *
- * OUTPUT:                                                                 *
- *		true = OK, false = Cancel										   *
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.															   *
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/****************************************************************************
+ * Com_Settings_Dialog -- Lets user select serial port settings             *
+ *                                                                          *
+ *  ������������������������������������������������������Ŀ                 *
+ *  �                    Settings                          �                *
+ *  �                                                      �                *
+ *  �     Port:____       IRQ:__        Baud:______        �                *
+ *  �  ������������Ŀ  ������������Ŀ  ������������Ŀ         �                *
+ *  �  �            �  �            �  �            �      �                *
+ *  �  �            �  �            �  �            �      �                *
+ *  �  �            �  �            �  �            �      �                *
+ *  �  �            �  �            �  �            �      �                *
+ *  �  ��������������  ��������������  ��������������      �                *
+ *  �                                                      �                *
+ *  �   Initialization:        [Add]   [Delete]            �                *
+ *  �    _____________________________                     �                *
+ *  �   ��������������������������������������������Ŀ      �                *
+ *  �   �                                            �     �                *
+ *  �   �                                            �     �                *
+ *  �   �                                            �     �                *
+ *  �   ����������������������������������������������     �                *
+ *  �                                                      �                *
+ *  �   Call Waiting:                                      �                *
+ *  �    _______________                                   �                *
+ *  �   �����������������Ŀ          [Tone Dialing]         �                *
+ *  �   �                 �                                �                *
+ *  �   �                 �          [Pulse Dialing]       �                *
+ *  �   �                 �                                �                *
+ *  �   �������������������                                �                *
+ *  �                                                      �                *
+ *  �                   [OK]   [Cancel]                    �                *
+ *  ��������������������������������������������������������                *
+ *                                                                          *
+ * INPUT:                                                                   *
+ *              settings                ptr to SerialSettingsType structure *
+ *                                                                          *
+ * OUTPUT:                                                                  *
+ *              true = OK, false = Cancel                                   *
+ *                                                                          *
+ * WARNINGS:                                                                *
+ *              none.                                                       *
+ *                                                                          *
+ * HISTORY:                                                                 *
+ *   04/29/1995 BRR : Created.                                              *
+ *==========================================================================*/
 static int Com_Settings_Dialog( SerialSettingsType *settings )
 {
 /* ###Change collision detected! C:\PROJECTS\CODE\NULLDLG.CPP... */
@@ -2958,26 +2958,26 @@ static int Com_Settings_Dialog( SerialSettingsType *settings )
 }	/* end of Com_Settings_Dialog */
 
 
-/***************************************************************************
- * Build_Init_String_Listbox -- [re]builds the initstring listbox          *
- *                                                                         *
- * This routine rebuilds the initstring list box from scratch; it also		*
- * updates the contents of the initstring edit field.								*
- *                                                                         *
- * INPUT:                                                                  *
- *		list		ptr to list box															*
- *		edit		ptr to edit box															*
- *		buf		ptr to buffer for initstring											*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   06/08/1995 DRD : Created.                                             *
- *=========================================================================*/
+/***********************************************************************
+ * Build_Init_String_Listbox -- [re]builds the initstring listbox      *
+ *                                                                     *
+ * This routine rebuilds the initstring list box from scratch; it also *
+ * updates the contents of the initstring edit field.                  *
+ *                                                                     *
+ * INPUT:                                                              *
+ *              list            ptr to list box                        *
+ *              edit            ptr to edit box                        *
+ *              buf             ptr to buffer for initstring           *
+ *                                                                     *
+ * OUTPUT:                                                             *
+ *              none.                                                  *
+ *                                                                     *
+ * WARNINGS:                                                           *
+ *              none.                                                  *
+ *                                                                     *
+ * HISTORY:                                                            *
+ *   06/08/1995 DRD : Created.                                         *
+ *=====================================================================*/
 static void Build_Init_String_Listbox (ListClass *list, EditClass *edit, char *buf, int *index)
 {
 	int i, curidx;
@@ -3034,69 +3034,69 @@ static void Build_Init_String_Listbox (ListClass *list, EditClass *edit, char *b
 }
 
 
-/***************************************************************************
- * Init_String_Compare -- for qsort														*
- *                                                                         *
- * INPUT:                                                                  *
- *		p1,p2		ptrs to elements to compare											*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		0 = same, -1 = (*p1) goes BEFORE (*p2), 1 = (*p1) goes AFTER (*p2)	*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   06/08/1995 DRD : Created.                                             *
- *=========================================================================*/
+/***********************************************************************************
+ * Init_String_Compare -- for qsort                                                *
+ *                                                                                 *
+ * INPUT:                                                                          *
+ *              p1,p2           ptrs to elements to compare                        *
+ *                                                                                 *
+ * OUTPUT:                                                                         *
+ *              0 = same, -1 = (*p1) goes BEFORE (*p2), 1 = (*p1) goes AFTER (*p2) *
+ *                                                                                 *
+ * WARNINGS:                                                                       *
+ *              none.                                                              *
+ *                                                                                 *
+ * HISTORY:                                                                        *
+ *   06/08/1995 DRD : Created.                                                     *
+ *=================================================================================*/
 static int Init_String_Compare (const void *p1, const void *p2)
 {
 	return( strcmp( *((char **)p1), *((char **)p2) ) );
 }
 
 
-/***********************************************************************************************
- * Com_Scenario_Dialog -- Serial game scenario selection dialog										  *
- *                                                                         						  *
- *                                                                         						  *
- *    ������������������������������������������������������������Ŀ                      	  *
- *    �                        Serial Game                         �                       	  *
- *    �                                                            �                      	  *
- *    �     Your Name: __________          House: [GDI] [NOD]      �                    	 	  *
- *    �       Credits: ______      Desired Color: [ ][ ][ ][ ]     � 	   						  *
- *    �      Opponent: Name                                        �                    	 	  *
- *    �                                                            �                    	 	  *
- *    �                         Scenario                           �   								  *
- *    �                  ��������������������Ŀ                    � 								  *
- *    �                  � Hell's Kitchen   ��                    � 								  *
- *    �                  � Heaven's Gate    �Ĵ                    �									  *
- *    �                  �      ...         � �                    �									  *
- *    �                  �                  �Ĵ                    � 								  *
- *    �                  �                  ��                    � 								  *
- *    �                  ����������������������                    � 								  *
- *    �                 [  Bases   ] [ Crates     ]                �                           *
- *    �                 [ Tiberium ] [ AI Players ]                �           					  *
- *    �                                                            �                   	 	  *
- *    �                      [OK]    [Cancel]                      �                    	 	  *
- *    �   ����������������������������������������������������Ŀ   �                   	 	  *
- *    �   �                                                    �   �                   	 	  *
- *    �   �                                                    �   �                   	 	  *
- *    �   ������������������������������������������������������   �                   	 	  *
- *    �                       [Send Message]                       �                   	 	  *
- *    ��������������������������������������������������������������                      	  *
- *                                                                         						  *
- * INPUT:                                                                  						  *
- *		none.																												  *
- *                                                                         						  *
- * OUTPUT:                                                                 						  *
- *		true = success, false = cancel																			  *
- *                                                                         						  *
- * WARNINGS:                                                               						  *
- *		MPlayerName & MPlayerGameName must contain this player's name.									  *
- *                                                                         						  *
- * HISTORY:                                                                						  *
- *   02/14/1995 BR : Created.                                              						  *
- *=============================================================================================*/
+/*******************************************************************************
+ * Com_Scenario_Dialog -- Serial game scenario selection dialog                *
+ *                                                                             *
+ *                                                                             *
+ *    ������������������������������������������������������������Ŀ            *
+ *    �                        Serial Game                         �           *
+ *    �                                                            �           *
+ *    �     Your Name: __________          House: [GDI] [NOD]      �           *
+ *    �       Credits: ______      Desired Color: [ ][ ][ ][ ]     �           *
+ *    �      Opponent: Name                                        �           *
+ *    �                                                            �           *
+ *    �                         Scenario                           �           *
+ *    �                  ��������������������Ŀ                    �            *
+ *    �                  � Hell's Kitchen   ��                    �           *
+ *    �                  � Heaven's Gate    �Ĵ                    �            *
+ *    �                  �      ...         � �                    �           *
+ *    �                  �                  �Ĵ                    �            *
+ *    �                  �                  ��                    �           *
+ *    �                  ����������������������                    �           *
+ *    �                 [  Bases   ] [ Crates     ]                �           *
+ *    �                 [ Tiberium ] [ AI Players ]                �           *
+ *    �                                                            �           *
+ *    �                      [OK]    [Cancel]                      �           *
+ *    �   ����������������������������������������������������Ŀ   �            *
+ *    �   �                                                    �   �           *
+ *    �   �                                                    �   �           *
+ *    �   ������������������������������������������������������   �           *
+ *    �                       [Send Message]                       �           *
+ *    ��������������������������������������������������������������           *
+ *                                                                             *
+ * INPUT:                                                                      *
+ *              none.                                                          *
+ *                                                                             *
+ * OUTPUT:                                                                     *
+ *              true = success, false = cancel                                 *
+ *                                                                             *
+ * WARNINGS:                                                                   *
+ *              MPlayerName & MPlayerGameName must contain this player's name. *
+ *                                                                             *
+ * HISTORY:                                                                    *
+ *   02/14/1995 BR : Created.                                                  *
+ *=============================================================================*/
 #define TXT_HOST_INTERNET_GAME 4567+1
 #define TXT_JOIN_INTERNET_GAME 4567+2
 int Com_Scenario_Dialog(void)
@@ -4541,46 +4541,46 @@ CCDebugString (flip);
 }	/* end of Com_Scenario_Dialog */
 
 
-/***********************************************************************************************
- * Com_Show_Scenario_Dialog -- Serial game scenario selection dialog									  *
- *                                                                         						  *
- *                                                                         						  *
- *    ������������������������������������������������������������Ŀ                      	  *
- *    �                        Serial Game                         �                       	  *
- *    �                                                            �                      	  *
- *    �                   Your Name: __________                    �     							  *
- *    �                       House: [GDI] [NOD]                   �									  *
- *    �               Desired Color: [ ][ ][ ][ ]                  � 	   						  *
- *    �                                                            �                    	 	  *
- *    �                     Opponent: Name                         �                    	 	  *
- *    �                     Scenario: Description                  �   								  *
- *    �                      Credits: xxxx                         �   								  *
- *    �                        Bases: ON                           �                   	 	  *
- *    �                       Crates: ON                           �                   	 	  *
- *    �                     Tiberium: ON                           �                   	 	  *
- *    �                       Ghosts: ON                           �                   	 	  *
- *    �                                                            �                   	 	  *
- *    �                         [Cancel]                           �                    	 	  *
- *    �                                                            �                   	 	  *
- *    �   ����������������������������������������������������Ŀ   �                   	 	  *
- *    �   �                                                    �   �                   	 	  *
- *    �   �                                                    �   �                   	 	  *
- *    �   ������������������������������������������������������   �                   	 	  *
- *    �                       [Send Message]                       �                   	 	  *
- *    ��������������������������������������������������������������                      	  *
- *                                                                         						  *
- * INPUT:                                                                  						  *
- *		none.																												  *
- *                                                                         						  *
- * OUTPUT:                                                                 						  *
- *		true = success, false = cancel																			  *
- *                                                                         						  *
- * WARNINGS:                                                               						  *
- *		MPlayerName & MPlayerGameName must contain this player's name.									  *
- *                                                                         						  *
- * HISTORY:                                                                						  *
- *   02/14/1995 BR : Created.                                              						  *
- *=============================================================================================*/
+/*******************************************************************************
+ * Com_Show_Scenario_Dialog -- Serial game scenario selection dialog           *
+ *                                                                             *
+ *                                                                             *
+ *    ������������������������������������������������������������Ŀ            *
+ *    �                        Serial Game                         �           *
+ *    �                                                            �           *
+ *    �                   Your Name: __________                    �           *
+ *    �                       House: [GDI] [NOD]                   �           *
+ *    �               Desired Color: [ ][ ][ ][ ]                  �           *
+ *    �                                                            �           *
+ *    �                     Opponent: Name                         �           *
+ *    �                     Scenario: Description                  �           *
+ *    �                      Credits: xxxx                         �           *
+ *    �                        Bases: ON                           �           *
+ *    �                       Crates: ON                           �           *
+ *    �                     Tiberium: ON                           �           *
+ *    �                       Ghosts: ON                           �           *
+ *    �                                                            �           *
+ *    �                         [Cancel]                           �           *
+ *    �                                                            �           *
+ *    �   ����������������������������������������������������Ŀ   �            *
+ *    �   �                                                    �   �           *
+ *    �   �                                                    �   �           *
+ *    �   ������������������������������������������������������   �           *
+ *    �                       [Send Message]                       �           *
+ *    ��������������������������������������������������������������           *
+ *                                                                             *
+ * INPUT:                                                                      *
+ *              none.                                                          *
+ *                                                                             *
+ * OUTPUT:                                                                     *
+ *              true = success, false = cancel                                 *
+ *                                                                             *
+ * WARNINGS:                                                                   *
+ *              MPlayerName & MPlayerGameName must contain this player's name. *
+ *                                                                             *
+ * HISTORY:                                                                    *
+ *   02/14/1995 BR : Created.                                                  *
+ *=============================================================================*/
 int Com_Show_Scenario_Dialog(void)
 {
 	int factor			= (SeenBuff.Get_Width() == 320) ? 1 : 2;
@@ -5732,21 +5732,21 @@ CCDebugString (flip);
 
 
 
-/***************************************************************************
- * Phone_Dialog -- Lets user edit phone directory & dial                   *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		true = dial the current phone book entry, false = cancel.				*
- *                                                                         *
- * WARNINGS:                                                               *
- *		Serial options must have been read from CC.INI.								*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/**************************************************************************
+ * Phone_Dialog -- Lets user edit phone directory & dial                  *
+ *                                                                        *
+ * INPUT:                                                                 *
+ *              none.                                                     *
+ *                                                                        *
+ * OUTPUT:                                                                *
+ *              true = dial the current phone book entry, false = cancel. *
+ *                                                                        *
+ * WARNINGS:                                                              *
+ *              Serial options must have been read from CC.INI.           *
+ *                                                                        *
+ * HISTORY:                                                               *
+ *   04/29/1995 BRR : Created.                                            *
+ *========================================================================*/
 static int Phone_Dialog (void)
 {
 	int factor			= (SeenBuff.Get_Width() == 320) ? 1 : 2;
@@ -6215,26 +6215,26 @@ static int Phone_Dialog (void)
 }	/* end of Phone_Dialog */
 
 
-/***************************************************************************
- * Build_Phone_Listbox -- [re]builds the phone entry listbox               *
- *                                                                         *
- * This routine rebuilds the phone list box from scratch; it also updates	*
- * the contents of the phone # edit field.											*
- *                                                                         *
- * INPUT:                                                                  *
- *		list		ptr to list box															*
- *		edit		ptr to edit box															*
- *		buf		ptr to buffer for phone #												*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/**************************************************************************
+ * Build_Phone_Listbox -- [re]builds the phone entry listbox              *
+ *                                                                        *
+ * This routine rebuilds the phone list box from scratch; it also updates *
+ * the contents of the phone # edit field.                                *
+ *                                                                        *
+ * INPUT:                                                                 *
+ *              list            ptr to list box                           *
+ *              edit            ptr to edit box                           *
+ *              buf             ptr to buffer for phone #                 *
+ *                                                                        *
+ * OUTPUT:                                                                *
+ *              none.                                                     *
+ *                                                                        *
+ * WARNINGS:                                                              *
+ *              none.                                                     *
+ *                                                                        *
+ * HISTORY:                                                               *
+ *   04/29/1995 BRR : Created.                                            *
+ *========================================================================*/
 static void Build_Phone_Listbox (ListClass *list, EditClass *edit, char *buf)
 {
 	int i;
@@ -6313,21 +6313,21 @@ static void Build_Phone_Listbox (ListClass *list, EditClass *edit, char *buf)
 }
 
 
-/***************************************************************************
- * Phone_Compare -- for qsort																*
- *                                                                         *
- * INPUT:                                                                  *
- *		p1,p2		ptrs to elements to compare											*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		0 = same, -1 = (*p1) goes BEFORE (*p2), 1 = (*p1) goes AFTER (*p2)	*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   02/14/1995 BR : Created.                                              *
- *=========================================================================*/
+/***********************************************************************************
+ * Phone_Compare -- for qsort                                                      *
+ *                                                                                 *
+ * INPUT:                                                                          *
+ *              p1,p2           ptrs to elements to compare                        *
+ *                                                                                 *
+ * OUTPUT:                                                                         *
+ *              0 = same, -1 = (*p1) goes BEFORE (*p2), 1 = (*p1) goes AFTER (*p2) *
+ *                                                                                 *
+ * WARNINGS:                                                                       *
+ *              none.                                                              *
+ *                                                                                 *
+ * HISTORY:                                                                        *
+ *   02/14/1995 BR : Created.                                                      *
+ *=================================================================================*/
 static int Phone_Compare (const void *p1, const void *p2)
 {
 	class PhoneEntryClass *pe1,*pe2;
@@ -6348,21 +6348,21 @@ static int Phone_Compare (const void *p1, const void *p2)
 }
 
 
-/***************************************************************************
- * Edit_Phone_Dialog -- lets user edit a phone book entry                  *
- *                                                                         *
- * INPUT:                                                                  *
- *		phone		entry to edit																*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		true = OK, false = cancel															*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/29/1995 BRR : Created.                                             *
- *=========================================================================*/
+/**********************************************************
+ * Edit_Phone_Dialog -- lets user edit a phone book entry *
+ *                                                        *
+ * INPUT:                                                 *
+ *              phone           entry to edit             *
+ *                                                        *
+ * OUTPUT:                                                *
+ *              true = OK, false = cancel                 *
+ *                                                        *
+ * WARNINGS:                                              *
+ *              none.                                     *
+ *                                                        *
+ * HISTORY:                                               *
+ *   04/29/1995 BRR : Created.                            *
+ *========================================================*/
 static int Edit_Phone_Dialog (PhoneEntryClass *phone)
 {
 	int factor			= (SeenBuff.Get_Width() == 320) ? 1 : 2;

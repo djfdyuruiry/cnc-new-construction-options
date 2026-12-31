@@ -17,53 +17,53 @@
 */
 
 /* $Header:   F:\projects\c&c\vcs\code\nullconn.cpv   1.10   16 Oct 1995 16:51:36   JOE_BOSTIC  $ */
-/***************************************************************************
- **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S        **
- ***************************************************************************
- *                                                                         *
- *                 Project Name : Command & Conquer                        *
- *                                                                         *
- *                    File Name : NULLCONN.CPP                             *
- *                                                                         *
- *                   Programmer : Bill Randolph                            *
- *                                                                         *
- *                   Start Date : April 5, 1995		                        *
- *                                                                         *
- *                  Last Update : April 20, 1995   [DRD]                   *
- *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:    			                                                   *
- *   NullModemConnClass::NullModemConnClass -- class constructor           *
- *   NullModemConnClass::~NullModemConnClass -- class destructor           *
- *   NullModemConnClass::Init -- hardware-dependent initialization			*
- *   NullModemConnClass::Send -- hardware-dependent packet sending			*
- *   NullModemConnClass::Compute_CRC -- computes CRC for given buffer		*
- *   NullModemConnClass::Packet_Overhead_Size -- number of extra bytes     *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+/***********************************************************************
+ **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S    **
+************************************************************************
+ *                                                                     *
+ *                 Project Name : Command & Conquer                    *
+ *                                                                     *
+ *                    File Name : NULLCONN.CPP                         *
+ *                                                                     *
+ *                   Programmer : Bill Randolph                        *
+ *                                                                     *
+ *                   Start Date : April 5, 1995                        *
+ *                                                                     *
+ *                  Last Update : April 20, 1995   [DRD]               *
+ *                                                                     *
+ *---------------------------------------------------------------------*
+ * Functions:                                                          *
+ *   NullModemConnClass::NullModemConnClass -- class constructor       *
+ *   NullModemConnClass::~NullModemConnClass -- class destructor       *
+ *   NullModemConnClass::Init -- hardware-dependent initialization     *
+ *   NullModemConnClass::Send -- hardware-dependent packet sending     *
+ *   NullModemConnClass::Compute_CRC -- computes CRC for given buffer  *
+ *   NullModemConnClass::Packet_Overhead_Size -- number of extra bytes *
+ *---------------------------------------------------------------------*/
 
 #include "function.h"
 #include "common/wincomm.h"
 #include "common/serialport.h"
 //#include "tcpip.h"
 
-/***************************************************************************
- * NullModemConnClass::NullModemConnClass -- class constructor             *
- *                                                                         *
- * INPUT:                                                                  *
- *		numsend			desired # send queue entries									*
- *		numreceive		desired # send receive entries								*
- *		maxlen			max length of application's packets							*
- *		magicnum			application-defined magic # for the packets				*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/********************************************************************************************
+ * NullModemConnClass::NullModemConnClass -- class constructor                              *
+ *                                                                                          *
+ * INPUT:                                                                                   *
+ *              numsend                 desired # send queue entries                        *
+ *              numreceive              desired # send receive entries                      *
+ *              maxlen                  max length of application's packets                 *
+ *              magicnum                        application-defined magic # for the packets *
+ *                                                                                          *
+ * OUTPUT:                                                                                  *
+ *              none.                                                                       *
+ *                                                                                          *
+ * WARNINGS:                                                                                *
+ *              none.                                                                       *
+ *                                                                                          *
+ * HISTORY:                                                                                 *
+ *   12/20/1994 BR : Created.                                                               *
+ *==========================================================================================*/
 NullModemConnClass::NullModemConnClass (int numsend, int numreceive,
 	int maxlen, unsigned short magicnum) :
 	NonSequencedConnClass (numsend, numreceive, maxlen, magicnum,
@@ -87,20 +87,20 @@ NullModemConnClass::NullModemConnClass (int numsend, int numreceive,
 }	/* end of NullModemConnClass */
 
 
-/***************************************************************************
- * NullModemConnClass::~NullModemConnClass -- class destructor             *
- *                                                                         *
- * INPUT:                                                                  *
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/***************************************************************
+ * NullModemConnClass::~NullModemConnClass -- class destructor *
+ *                                                             *
+ * INPUT:                                                      *
+ *                                                             *
+ * OUTPUT:                                                     *
+ *              none.                                          *
+ *                                                             *
+ * WARNINGS:                                                   *
+ *              none.                                          *
+ *                                                             *
+ * HISTORY:                                                    *
+ *   12/20/1994 BR : Created.                                  *
+ *=============================================================*/
 NullModemConnClass::~NullModemConnClass ()
 {
 	delete [] SendBuf;
@@ -108,21 +108,21 @@ NullModemConnClass::~NullModemConnClass ()
 }	/* end of ~NullModemConnClass */
 
 
-/***************************************************************************
- * NullModemConnClass::Init -- hardware-dependent initialization				*
- *                                                                         *
- * INPUT:                                                                  *
- *		port		GreenLeaf port handle													*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/*****************************************************************
+ * NullModemConnClass::Init -- hardware-dependent initialization *
+ *                                                               *
+ * INPUT:                                                        *
+ *              port            GreenLeaf port handle            *
+ *                                                               *
+ * OUTPUT:                                                       *
+ *              none.                                            *
+ *                                                               *
+ * WARNINGS:                                                     *
+ *              none.                                            *
+ *                                                               *
+ * HISTORY:                                                      *
+ *   12/20/1994 BR : Created.                                    *
+ *===============================================================*/
 void NullModemConnClass::Init (void)
 // TODO: Fix
 // void NullModemConnClass::Init (HANDLE port_handle)
@@ -134,21 +134,21 @@ void NullModemConnClass::Init (void)
 }	/* end of Init */
 
 
-/***************************************************************************
- * NullModemConnClass::Send -- hardware-dependent packet sending				*
- *                                                                         *
- * INPUT:                                                                  *
- *		port		GreenLeaf port handle													*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		1 = OK, 0 = error																		*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/*****************************************************************
+ * NullModemConnClass::Send -- hardware-dependent packet sending *
+ *                                                               *
+ * INPUT:                                                        *
+ *              port            GreenLeaf port handle            *
+ *                                                               *
+ * OUTPUT:                                                       *
+ *              none.                                            *
+ *                                                               *
+ * WARNINGS:                                                     *
+ *              1 = OK, 0 = error                                *
+ *                                                               *
+ * HISTORY:                                                      *
+ *   12/20/1994 BR : Created.                                    *
+ *===============================================================*/
 int NullModemConnClass::Send (char *buf, int buflen, void* extrabuf, int extralen)
 {
 	//int status;
@@ -208,22 +208,22 @@ int NullModemConnClass::Send (char *buf, int buflen, void* extrabuf, int extrale
 }
 
 
-/***************************************************************************
- * NullModemConnClass::Compute_CRC -- computes CRC for given buffer			*
- *                                                                         *
- * INPUT:                                                                  *
- *		buf		buffer to compute CRC for												*
- *		buflen	length of buffer in bytes												*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/********************************************************************
+ * NullModemConnClass::Compute_CRC -- computes CRC for given buffer *
+ *                                                                  *
+ * INPUT:                                                           *
+ *              buf             buffer to compute CRC for           *
+ *              buflen  length of buffer in bytes                   *
+ *                                                                  *
+ * OUTPUT:                                                          *
+ *              none.                                               *
+ *                                                                  *
+ * WARNINGS:                                                        *
+ *              none.                                               *
+ *                                                                  *
+ * HISTORY:                                                         *
+ *   12/20/1994 BR : Created.                                       *
+ *==================================================================*/
 int NullModemConnClass::Compute_CRC (char *buf, int buflen)
 {
 	unsigned int sum, hibit;
@@ -244,21 +244,21 @@ int NullModemConnClass::Compute_CRC (char *buf, int buflen)
 }
 
 
-/***************************************************************************
- * NullModemConnClass::Packet_Overhead_Size -- number of extra bytes       *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		number of bytes used for communications only.								*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   04/20/1995 DRD : Created.                                             *
- *=========================================================================*/
+/*********************************************************************
+ * NullModemConnClass::Packet_Overhead_Size -- number of extra bytes *
+ *                                                                   *
+ * INPUT:                                                            *
+ *              none.                                                *
+ *                                                                   *
+ * OUTPUT:                                                           *
+ *              number of bytes used for communications only.        *
+ *                                                                   *
+ * WARNINGS:                                                         *
+ *              none.                                                *
+ *                                                                   *
+ * HISTORY:                                                          *
+ *   04/20/1995 DRD : Created.                                       *
+ *===================================================================*/
 int NullModemConnClass::Packet_Overhead_Size ( void )
 {
 	//

@@ -17,25 +17,25 @@
 */
 
 /* $Header:   F:\projects\c&c\vcs\code\nullmgr.h_v   1.14   16 Oct 1995 16:45:26   JOE_BOSTIC  $ */
-/***************************************************************************
- **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S        **
- ***************************************************************************
- *                                                                         *
- *                 Project Name : Command & Conquer                        *
- *                                                                         *
- *                    File Name : CONNECT.H                                *
- *                                                                         *
- *                   Programmer : Bill Randolph                            *
- *                                                                         *
- *                   Start Date : December 19, 1994                        *
- *                                                                         *
- *                  Last Update : April 3, 1995   [BR]                 		*
- *                                                                         *
- *-------------------------------------------------------------------------*
- *                                                                         *
- * This is the Connection Manager for a NULL-Modem connection.					*
- *                                                                         *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+/********************************************************************
+ **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S **
+*********************************************************************
+ *                                                                  *
+ *                 Project Name : Command & Conquer                 *
+ *                                                                  *
+ *                    File Name : CONNECT.H                         *
+ *                                                                  *
+ *                   Programmer : Bill Randolph                     *
+ *                                                                  *
+ *                   Start Date : December 19, 1994                 *
+ *                                                                  *
+ *                  Last Update : April 3, 1995   [BR]              *
+ *                                                                  *
+ *------------------------------------------------------------------*
+ *                                                                  *
+ * This is the Connection Manager for a NULL-Modem connection.      *
+ *                                                                  *
+ *------------------------------------------------------------------*/
 
 #ifndef NULLMODEM_H
 #define NULLMODEM_H

@@ -17,38 +17,38 @@
 */
 
 /* $Header:   F:\projects\c&c\vcs\code\nullmgr.cpv   1.10   16 Oct 1995 16:51:52   JOE_BOSTIC  $ */
-/***************************************************************************
- **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S        **
- ***************************************************************************
- *                                                                         *
- *                 Project Name : Command & Conquer                        *
- *                                                                         *
- *                    File Name : NULLMGR.CPP                              *
- *                                                                         *
- *                   Programmer : Bill Randolph                            *
- *                                                                         *
- *                   Start Date : April 5, 1995       	 						*
- *                                                                         *
- *                  Last Update : May 1, 1995 [BRR]                        *
- *                                                                         *
- *-------------------------------------------------------------------------*
- * Functions:    			                                                   *
- *   NullModemClass::NullModemClass -- class constructor                   *
- *   NullModemClass::~NullModemClass -- class destructor                   *
- *   NullModemClass::Init -- initialization											*
- *   NullModemClass::Send_Message -- sends a message								*
- *   NullModemClass::Get_Message -- polls the Queue for a message				*
- *   NullModemClass::Service -- main polling routine								*
- *   NullModemClass::Num_Send -- Returns # of unACK'd send entries			*
- *   NullModemClass::Num_Receive -- Returns # entries in the receive queue *
- *   NullModemClass::Response_Time -- Returns Queue's avg response time    *
- *   NullModemClass::Reset_Response_Time -- Resets response time computatio*
- *   NullModemClass::Oldest_Send -- Returns ptr to oldest unACK'd send buf *
- *   NullModemClass::Detect_Modem -- Detects and initializes the modem     *
- *   NullModemClass::Dial_Modem -- dials a number passed                   *
- *   NullModemClass::Answer_Modem -- waits for call and answers            *
- *   NullModemClass::Hangup_Modem -- hangs up the modem                    *
- * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+/****************************************************************************
+ **   C O N F I D E N T I A L --- W E S T W O O D    S T U D I O S         **
+*****************************************************************************
+ *                                                                          *
+ *                 Project Name : Command & Conquer                         *
+ *                                                                          *
+ *                    File Name : NULLMGR.CPP                               *
+ *                                                                          *
+ *                   Programmer : Bill Randolph                             *
+ *                                                                          *
+ *                   Start Date : April 5, 1995                             *
+ *                                                                          *
+ *                  Last Update : May 1, 1995 [BRR]                         *
+ *                                                                          *
+ *--------------------------------------------------------------------------*
+ * Functions:                                                               *
+ *   NullModemClass::NullModemClass -- class constructor                    *
+ *   NullModemClass::~NullModemClass -- class destructor                    *
+ *   NullModemClass::Init -- initialization                                 *
+ *   NullModemClass::Send_Message -- sends a message                        *
+ *   NullModemClass::Get_Message -- polls the Queue for a message           *
+ *   NullModemClass::Service -- main polling routine                        *
+ *   NullModemClass::Num_Send -- Returns # of unACK'd send entries          *
+ *   NullModemClass::Num_Receive -- Returns # entries in the receive queue  *
+ *   NullModemClass::Response_Time -- Returns Queue's avg response time     *
+ *   NullModemClass::Reset_Response_Time -- Resets response time computatio *
+ *   NullModemClass::Oldest_Send -- Returns ptr to oldest unACK'd send buf  *
+ *   NullModemClass::Detect_Modem -- Detects and initializes the modem      *
+ *   NullModemClass::Dial_Modem -- dials a number passed                    *
+ *   NullModemClass::Answer_Modem -- waits for call and answers             *
+ *   NullModemClass::Hangup_Modem -- hangs up the modem                     *
+ *--------------------------------------------------------------------------*/
 
 #include "function.h"
 #include "common/wincomm.h"
@@ -103,26 +103,26 @@ static enum {
     COM5
 } ModemPort;
 
-/***************************************************************************
- * NullModemClass::NullModemClass -- class constructor                     *
- *                                                                         *
- * INPUT:                                                                  *
- *		numsend			# desired entries for the send queue						*
- *		numreceive		# desired entries for the receive queue					*
- *		maxlen			application's max packet length								*
- *		magicnum			application-specific magic # (so we don't 				*
- *							accidentally end up talking to another one of our own	*
- *							products using the same protocol)							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/**************************************************************************************************************
+ * NullModemClass::NullModemClass -- class constructor                                                        *
+ *                                                                                                            *
+ * INPUT:                                                                                                     *
+ *              numsend                 # desired entries for the send queue                                  *
+ *              numreceive              # desired entries for the receive queue                               *
+ *              maxlen                  application's max packet length                                       *
+ *              magicnum                        application-specific magic # (so we don't                     *
+ *                                                      accidentally end up talking to another one of our own *
+ *                                                      products using the same protocol)                     *
+ *                                                                                                            *
+ * OUTPUT:                                                                                                    *
+ *              none.                                                                                         *
+ *                                                                                                            *
+ * WARNINGS:                                                                                                  *
+ *              none.                                                                                         *
+ *                                                                                                            *
+ * HISTORY:                                                                                                   *
+ *   12/20/1994 BR : Created.                                                                                 *
+ *============================================================================================================*/
 	NullModemClass::NullModemClass (int numsend, int numreceive, int maxlen,
 	unsigned short magicnum) : ConnManClass()
 {
@@ -169,48 +169,48 @@ static enum {
 }	/* end of NullModemClass */
 
 
-/***************************************************************************
- * NullModemClass::~NullModemClass -- class destructor                     *
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/*******************************************************
+ * NullModemClass::~NullModemClass -- class destructor *
+ *                                                     *
+ * INPUT:                                              *
+ *              none.                                  *
+ *                                                     *
+ * OUTPUT:                                             *
+ *              none.                                  *
+ *                                                     *
+ * WARNINGS:                                           *
+ *              none.                                  *
+ *                                                     *
+ * HISTORY:                                            *
+ *   12/20/1994 BR : Created.                          *
+ *=====================================================*/
 NullModemClass::~NullModemClass ()
 {
 	Delete_Connection();
 }	/* end of ~NullModemClass */
 
 
-/***************************************************************************
- * NullModemClass::Init -- initialization												*
- *                                                                         *
- * INPUT:                                                                  *
- *		port				address  															*
- *		irq				2-15     															*
- *		baud				300, 1200, 9600, etc												*
- *		parity			'O' (odd), 'E' (even), 'N' (none), 'S' (space),			*
- *							'M' (mark)															*
- *		wordlength		5, 6, 7, or 8														*
- *		stopbits			1 or 2																*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = OK, 0 = error																		*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/****************************************************************************************
+ * NullModemClass::Init -- initialization                                               *
+ *                                                                                      *
+ * INPUT:                                                                               *
+ *              port                            address                                 *
+ *              irq                             2-15                                    *
+ *              baud                            300, 1200, 9600, etc                    *
+ *              parity                  'O' (odd), 'E' (even), 'N' (none), 'S' (space), *
+ *                                                      'M' (mark)                      *
+ *              wordlength              5, 6, 7, or 8                                   *
+ *              stopbits                        1 or 2                                  *
+ *                                                                                      *
+ * OUTPUT:                                                                              *
+ *              1 = OK, 0 = error                                                       *
+ *                                                                                      *
+ * WARNINGS:                                                                            *
+ *              none.                                                                   *
+ *                                                                                      *
+ * HISTORY:                                                                             *
+ *   12/20/1994 BR : Created.                                                           *
+ *======================================================================================*/
 int NullModemClass::Init (const char *device, int baud, char parity, int wordlen, int stopbits, int flowcontrol)
 {
 	if (!device || !*device || baud <= 0) {
@@ -290,20 +290,20 @@ int NullModemClass::Init (const char *device, int baud, char parity, int wordlen
 }
 
 
-/***********************************************************************************************
- * NMC::Num_Connections -- returns NumConnections member                                       *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   NumConnections                                                                    *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 11:44AM ST : Documented / Win32 support                                           *
- *=============================================================================================*/
+/*********************************************************
+ * NMC::Num_Connections -- returns NumConnections member *
+ *                                                       *
+ *                                                       *
+ *                                                       *
+ * INPUT:    Nothing                                     *
+ *                                                       *
+ * OUTPUT:   NumConnections                              *
+ *                                                       *
+ * WARNINGS: None                                        *
+ *                                                       *
+ * HISTORY:                                              *
+ *    8/2/96 11:44AM ST : Documented / Win32 support     *
+ *=======================================================*/
 int NullModemClass::Num_Connections( void )
 {
 	return(NumConnections);
@@ -311,20 +311,20 @@ int NullModemClass::Num_Connections( void )
 
 
 
-/***********************************************************************************************
- * NMC::Delete_Connection -- removes the connection                                            *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   true                                                                              *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 11:44AM ST : Documented / Win32 support                                           *
- *=============================================================================================*/
+/*****************************************************
+ * NMC::Delete_Connection -- removes the connection  *
+ *                                                   *
+ *                                                   *
+ *                                                   *
+ * INPUT:    Nothing                                 *
+ *                                                   *
+ * OUTPUT:   true                                    *
+ *                                                   *
+ * WARNINGS: None                                    *
+ *                                                   *
+ * HISTORY:                                          *
+ *    8/2/96 11:44AM ST : Documented / Win32 support *
+ *===================================================*/
 int NullModemClass::Delete_Connection( void )
 {
 	if (Connection) {
@@ -367,20 +367,20 @@ void NullModemClass::Configure_Debug(int index,
     // TODO: Fix
 }
 
-/***********************************************************************************************
- * NMC::Init_Send_Queue -- Initialises the connections send queue                              *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   true                                                                              *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 11:46AM ST : Documented / Win32 support                                           *
- *=============================================================================================*/
+/******************************************************************
+ * NMC::Init_Send_Queue -- Initialises the connections send queue *
+ *                                                                *
+ *                                                                *
+ *                                                                *
+ * INPUT:    Nothing                                              *
+ *                                                                *
+ * OUTPUT:   true                                                 *
+ *                                                                *
+ * WARNINGS: None                                                 *
+ *                                                                *
+ * HISTORY:                                                       *
+ *    8/2/96 11:46AM ST : Documented / Win32 support              *
+ *================================================================*/
 int NullModemClass::Init_Send_Queue( void )
 {
 
@@ -396,18 +396,18 @@ int NullModemClass::Init_Send_Queue( void )
 
 
 //DetectPortType NullModemClass::Detect_Port( SerialSettingsType *settings )
-/***********************************************************************************************
- * NMC::Detect_Port -- Checks that the specified com port exists                               *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    ptr to SerialSettingsType                                                         *
- *                                                                                             *
- * OUTPUT:   true if port is valid                                                             *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 11:47AM ST : Documented / Win32 support                                           *
- *=============================================================================================*/
+/*****************************************************************
+ * NMC::Detect_Port -- Checks that the specified com port exists *
+ *                                                               *
+ *                                                               *
+ *                                                               *
+ * INPUT:    ptr to SerialSettingsType                           *
+ *                                                               *
+ * OUTPUT:   true if port is valid                               *
+ *                                                               *
+ * HISTORY:                                                      *
+ *    8/2/96 11:47AM ST : Documented / Win32 support             *
+ *===============================================================*/
 	DetectPortType NullModemClass::Detect_Port( SerialSettingsType *settings)
 {
 
@@ -445,20 +445,20 @@ int NullModemClass::Init_Send_Queue( void )
 
 
 
-/***********************************************************************************************
- * NullModemClass::ShutDown -- Closes serial port and removes the connection                   *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 11:43AM ST : Documented / Win32 support                                           *
- *=============================================================================================*/
+/*****************************************************************************
+ * NullModemClass::ShutDown -- Closes serial port and removes the connection *
+ *                                                                           *
+ *                                                                           *
+ *                                                                           *
+ * INPUT:    Nothing                                                         *
+ *                                                                           *
+ * OUTPUT:   Nothing                                                         *
+ *                                                                           *
+ * WARNINGS: None                                                            *
+ *                                                                           *
+ * HISTORY:                                                                  *
+ *    8/2/96 11:43AM ST : Documented / Win32 support                         *
+ *===========================================================================*/
 void NullModemClass::Shutdown ( void )
 {
 	if (SerialPort) {
@@ -478,21 +478,21 @@ void NullModemClass::Shutdown ( void )
 
 
 /***************************************************************************
- * NullModemClass::Set_Timing -- sets timing for all connections				*
+ * NullModemClass::Set_Timing -- sets timing for all connections           *
  *                                                                         *
- * This will set the timing parameters.  This allows an application to		*
- * measure the Response_Time while running, and adjust timing accordingly.	*
+ * This will set the timing parameters.  This allows an application to     *
+ * measure the Response_Time while running, and adjust timing accordingly. *
  *                                                                         *
  * INPUT:                                                                  *
- *		retrydelta	value to set for retry delta 										*
- *		maxretries	value to set for max # retries									*
- *		timeout		value to set for connection timeout								*
+ *              retrydelta      value to set for retry delta               *
+ *              maxretries      value to set for max # retries             *
+ *              timeout         value to set for connection timeout        *
  *                                                                         *
  * OUTPUT:                                                                 *
- *		none.																						*
+ *              none.                                                      *
  *                                                                         *
  * WARNINGS:                                                               *
- *		none.																						*
+ *              none.                                                      *
  *                                                                         *
  * HISTORY:                                                                *
  *   08/07/1995 DRD : Created.                                             *
@@ -511,38 +511,38 @@ void NullModemClass::Set_Timing (unsigned long retrydelta,
 }	/* end of Set_Timing */
 
 
-/***************************************************************************
- * NullModemClass::Send_Message -- sends a message									*
- *                                                                         *
- * For clarity's sake, here's what happens to the buffer passed in:			*
- * - It gets passed to the Connection's Send_Packet() routine					*
- * - The CommHeaderType header gets tacked onto it									*
- * - The resulting buffer gets added to the Connection's Send Queue			*
- * - When Service() determines that it needs to send the data, it				*
- *   copies the entire packet (CommHeaderType and all) into its local 		*
- *   SendBuf, adds the packet start ID, length, and CRC, then sends it out.*
- *                                                                         *
- * The ack_req argument will almost always be '1' (the default).  The only	*
- * reason to use 0 is if you don't know whether the other system is			*
- * ready or not, so you have to periodically send out a query packet,		*
- * and wait for a response.  (Using the connection's built-in retry			*
- * system would just blast out useless data if the other system isn't		*
- * even there.)																				*
- *                                                                         *
- * INPUT:                                                                  *
- *		buf			buffer to send															*
- *		buflen		length of buffer														*
- *		ack_req		1 = ACK is required; 0 = not										*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = OK; 0 = error																		*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/****************************************************************************
+ * NullModemClass::Send_Message -- sends a message                          *
+ *                                                                          *
+ * For clarity's sake, here's what happens to the buffer passed in:         *
+ * - It gets passed to the Connection's Send_Packet() routine               *
+ * - The CommHeaderType header gets tacked onto it                          *
+ * - The resulting buffer gets added to the Connection's Send Queue         *
+ * - When Service() determines that it needs to send the data, it           *
+ *   copies the entire packet (CommHeaderType and all) into its local       *
+ *   SendBuf, adds the packet start ID, length, and CRC, then sends it out. *
+ *                                                                          *
+ * The ack_req argument will almost always be '1' (the default).  The only  *
+ * reason to use 0 is if you don't know whether the other system is         *
+ * ready or not, so you have to periodically send out a query packet,       *
+ * and wait for a response.  (Using the connection's built-in retry         *
+ * system would just blast out useless data if the other system isn't       *
+ * even there.)                                                             *
+ *                                                                          *
+ * INPUT:                                                                   *
+ *              buf                     buffer to send                      *
+ *              buflen          length of buffer                            *
+ *              ack_req         1 = ACK is required; 0 = not                *
+ *                                                                          *
+ * OUTPUT:                                                                  *
+ *              1 = OK; 0 = error                                           *
+ *                                                                          *
+ * WARNINGS:                                                                *
+ *              none.                                                       *
+ *                                                                          *
+ * HISTORY:                                                                 *
+ *   12/20/1994 BR : Created.                                               *
+ *==========================================================================*/
 int NullModemClass::Send_Message (void *buf, int buflen, int ack_req)
 {
 	int rc;
@@ -560,22 +560,22 @@ int NullModemClass::Send_Message (void *buf, int buflen, int ack_req)
 }	/* end of Send_Message */
 
 
-/***************************************************************************
- * NullModemClass::Get_Message -- polls the Queue for a message				*
- *                                                                         *
- * INPUT:                                                                  *
- *		buf			buffer to store message in											*
- *		buflen		ptr filled in with length of message							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = message was received; 0 = wasn't											*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/*********************************************************************
+ * NullModemClass::Get_Message -- polls the Queue for a message      *
+ *                                                                   *
+ * INPUT:                                                            *
+ *              buf                     buffer to store message in   *
+ *              buflen          ptr filled in with length of message *
+ *                                                                   *
+ * OUTPUT:                                                           *
+ *              1 = message was received; 0 = wasn't                 *
+ *                                                                   *
+ * WARNINGS:                                                         *
+ *              none.                                                *
+ *                                                                   *
+ * HISTORY:                                                          *
+ *   12/20/1994 BR : Created.                                        *
+ *===================================================================*/
 int NullModemClass::Get_Message (void *buf, int *buflen)
 {
 	if (NumConnections == 0) {
@@ -585,21 +585,21 @@ int NullModemClass::Get_Message (void *buf, int *buflen)
 }
 
 
-/***************************************************************************
- * NullModemClass::Service -- main polling routine									*
- *                                                                         *
- * INPUT:                                                                  *
- *		none.																						*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		1 = OK, 0 = connection has gone bad												*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   12/20/1994 BR : Created.                                              *
- *=========================================================================*/
+/****************************************************
+ * NullModemClass::Service -- main polling routine  *
+ *                                                  *
+ * INPUT:                                           *
+ *              none.                               *
+ *                                                  *
+ * OUTPUT:                                          *
+ *              1 = OK, 0 = connection has gone bad *
+ *                                                  *
+ * WARNINGS:                                        *
+ *              none.                               *
+ *                                                  *
+ * HISTORY:                                         *
+ *   12/20/1994 BR : Created.                       *
+ *==================================================*/
 int NullModemClass::Service (void)
 {
 	int pos;				// current position in RXBuf
@@ -815,18 +815,18 @@ Debug_Smart_Print = false;
 }	/* end of Service */
 
 
-/***************************************************************************
- * NullModemClass::Num_Send -- Returns # of unACK'd send entries				*
- *                                                                         *
- * INPUT:                                                                  *
- *                                                                         *
- * OUTPUT:                                                                 *
- *                                                                         *
- * WARNINGS:                                                               *
- *                                                                         *
- * HISTORY:                                                                *
- *   05/01/1995 BRR : Created.                                             *
- *=========================================================================*/
+/*****************************************************************
+ * NullModemClass::Num_Send -- Returns # of unACK'd send entries *
+ *                                                               *
+ * INPUT:                                                        *
+ *                                                               *
+ * OUTPUT:                                                       *
+ *                                                               *
+ * WARNINGS:                                                     *
+ *                                                               *
+ * HISTORY:                                                      *
+ *   05/01/1995 BRR : Created.                                   *
+ *===============================================================*/
 int NullModemClass::Num_Send(void)
 {
 	if (Connection)
@@ -837,18 +837,18 @@ int NullModemClass::Num_Send(void)
 }	/* end of Num_Send */
 
 
-/***************************************************************************
- * NullModemClass::Num_Receive -- Returns # entries in the receive queue   *
- *                                                                         *
- * INPUT:                                                                  *
- *                                                                         *
- * OUTPUT:                                                                 *
- *                                                                         *
- * WARNINGS:                                                               *
- *                                                                         *
- * HISTORY:                                                                *
- *   05/01/1995 BRR : Created.                                             *
- *=========================================================================*/
+/*************************************************************************
+ * NullModemClass::Num_Receive -- Returns # entries in the receive queue *
+ *                                                                       *
+ * INPUT:                                                                *
+ *                                                                       *
+ * OUTPUT:                                                               *
+ *                                                                       *
+ * WARNINGS:                                                             *
+ *                                                                       *
+ * HISTORY:                                                              *
+ *   05/01/1995 BRR : Created.                                           *
+ *=======================================================================*/
 int NullModemClass::Num_Receive(void)
 {
 	if (Connection)
@@ -859,18 +859,18 @@ int NullModemClass::Num_Receive(void)
 }	/* end of Num_Receive */
 
 
-/***************************************************************************
- * NullModemClass::Response_Time -- Returns Queue's avg response time      *
- *                                                                         *
- * INPUT:                                                                  *
- *                                                                         *
- * OUTPUT:                                                                 *
- *                                                                         *
- * WARNINGS:                                                               *
- *                                                                         *
- * HISTORY:                                                                *
- *   05/01/1995 BRR : Created.                                             *
- *=========================================================================*/
+/**********************************************************************
+ * NullModemClass::Response_Time -- Returns Queue's avg response time *
+ *                                                                    *
+ * INPUT:                                                             *
+ *                                                                    *
+ * OUTPUT:                                                            *
+ *                                                                    *
+ * WARNINGS:                                                          *
+ *                                                                    *
+ * HISTORY:                                                           *
+ *   05/01/1995 BRR : Created.                                        *
+ *====================================================================*/
 unsigned int NullModemClass::Response_Time(void)
 {
 	if (Connection)
@@ -901,18 +901,18 @@ void NullModemClass::Reset_Response_Time(void)
 }	/* end of Reset_Response_Time */
 
 
-/***************************************************************************
- * Oldest_Send -- Returns ptr to oldest unACK'd send buffer                *
- *                                                                         *
- * INPUT:                                                                  *
- *                                                                         *
- * OUTPUT:                                                                 *
- *                                                                         *
- * WARNINGS:                                                               *
- *                                                                         *
- * HISTORY:                                                                *
- *   05/01/1995 BRR : Created.                                             *
- *=========================================================================*/
+/************************************************************
+ * Oldest_Send -- Returns ptr to oldest unACK'd send buffer *
+ *                                                          *
+ * INPUT:                                                   *
+ *                                                          *
+ * OUTPUT:                                                  *
+ *                                                          *
+ * WARNINGS:                                                *
+ *                                                          *
+ * HISTORY:                                                 *
+ *   05/01/1995 BRR : Created.                              *
+ *==========================================================*/
 void * NullModemClass::Oldest_Send(void)
 {
 	int i;
@@ -936,31 +936,31 @@ void * NullModemClass::Oldest_Send(void)
 }	/* end of Oldest_Send */
 
 
-/***************************************************************************
- * NullModemClass::Configure_Debug -- sets up special debug values         *
- *                                                                         *
- * Mono_Debug_Print2() can look into a packet to pull out a particular		*
- * ID, and can print both that ID and a string corresponding to				*
- * that ID.  This routine configures these values so it can find				*
- * and decode the ID.  This ID is used in addition to the normal				*
- * CommHeaderType values.																	*
- *                                                                         *
- * INPUT:                                                                  *
- *		index			connection index to configure (-1 = Global Channel)		*
- *		offset		ID's byte offset into packet										*
- *		size			size of ID, in bytes; 0 if none									*
- *		names			ptr to array of names; use ID as an index into this		*
- *		maxnames		max # in the names array; 0 if none.							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		Names shouldn't be longer than 12 characters.								*
- *                                                                         *
- * HISTORY:                                                                *
- *   05/31/1995 BRR : Created.                                             *
- *=========================================================================*/
+/********************************************************************************************
+ * NullModemClass::Configure_Debug -- sets up special debug values                          *
+ *                                                                                          *
+ * Mono_Debug_Print2() can look into a packet to pull out a particular                      *
+ * ID, and can print both that ID and a string corresponding to                             *
+ * that ID.  This routine configures these values so it can find                            *
+ * and decode the ID.  This ID is used in addition to the normal                            *
+ * CommHeaderType values.                                                                   *
+ *                                                                                          *
+ * INPUT:                                                                                   *
+ *              index                   connection index to configure (-1 = Global Channel) *
+ *              offset          ID's byte offset into packet                                *
+ *              size                    size of ID, in bytes; 0 if none                     *
+ *              names                   ptr to array of names; use ID as an index into this *
+ *              maxnames                max # in the names array; 0 if none.                *
+ *                                                                                          *
+ * OUTPUT:                                                                                  *
+ *              none.                                                                       *
+ *                                                                                          *
+ * WARNINGS:                                                                                *
+ *              Names shouldn't be longer than 12 characters.                               *
+ *                                                                                          *
+ * HISTORY:                                                                                 *
+ *   05/31/1995 BRR : Created.                                                              *
+ *==========================================================================================*/
 void NullModemClass::Configure_Debug(int index, int offset, int size, const char **names, int maxnames)
 {
 	if (Connection)
@@ -968,21 +968,21 @@ void NullModemClass::Configure_Debug(int index, int offset, int size, const char
 }
 
 
-/***************************************************************************
- * Mono_Debug_Print -- Debug output routine                                *
- *                                                                         *
- * INPUT:                                                                  *
- *		refresh		1 = clear screen & completely refresh							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		none.																						*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   05/02/1995 BRR : Created.                                             *
- *=========================================================================*/
+/**********************************************************************
+ * Mono_Debug_Print -- Debug output routine                           *
+ *                                                                    *
+ * INPUT:                                                             *
+ *              refresh         1 = clear screen & completely refresh *
+ *                                                                    *
+ * OUTPUT:                                                            *
+ *              none.                                                 *
+ *                                                                    *
+ * WARNINGS:                                                          *
+ *              none.                                                 *
+ *                                                                    *
+ * HISTORY:                                                           *
+ *   05/02/1995 BRR : Created.                                        *
+ *====================================================================*/
 void NullModemClass::Mono_Debug_Print(int, int refresh)
 {
 	if (!Connection)
@@ -1050,23 +1050,23 @@ void Timer_Test (int line, char *file)
 
 
 
-/***************************************************************************
- * NullModemClass::Detect_Modem -- Detects and initializes the modem       *
- *                                                                         *
- * INPUT:                                                                  *
- *		settings		ptr to SerialSettings structure     							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		-1				init string invalid													*
- *		0				no modem found															*
- *		1				modem found			  													*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   06/02/1995 DRD : Created.                                             *
- *=========================================================================*/
+/************************************************************************
+ * NullModemClass::Detect_Modem -- Detects and initializes the modem    *
+ *                                                                      *
+ * INPUT:                                                               *
+ *              settings                ptr to SerialSettings structure *
+ *                                                                      *
+ * OUTPUT:                                                              *
+ *              -1                              init string invalid     *
+ *              0                               no modem found          *
+ *              1                               modem found             *
+ *                                                                      *
+ * WARNINGS:                                                            *
+ *              none.                                                   *
+ *                                                                      *
+ * HISTORY:                                                             *
+ *   06/02/1995 DRD : Created.                                          *
+ *======================================================================*/
 int NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect )
 {
 	/*........................................................................
@@ -1321,21 +1321,21 @@ int NullModemClass::Detect_Modem( SerialSettingsType *settings, bool reconnect )
 }
 
 
-/***************************************************************************
- * NullModemClass::Dial_Modem -- dials a number passed                     *
- *                                                                         *
- * INPUT:                                                                  *
- *		settings		ptr to SerialSettings structure     							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		status		DialStatus																*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   06/02/1995 DRD : Created.                                             *
- *=========================================================================*/
+/************************************************************************
+ * NullModemClass::Dial_Modem -- dials a number passed                  *
+ *                                                                      *
+ * INPUT:                                                               *
+ *              settings                ptr to SerialSettings structure *
+ *                                                                      *
+ * OUTPUT:                                                              *
+ *              status          DialStatus                              *
+ *                                                                      *
+ * WARNINGS:                                                            *
+ *              none.                                                   *
+ *                                                                      *
+ * HISTORY:                                                             *
+ *   06/02/1995 DRD : Created.                                          *
+ *======================================================================*/
 DialStatusType NullModemClass::Dial_Modem( char *string, DialMethodType method, bool reconnect )
 {
 
@@ -1598,21 +1598,21 @@ DialStatusType NullModemClass::Dial_Modem( char *string, DialMethodType method, 
 }	/* end of Dial_Modem */
 
 
-/***************************************************************************
- * NullModemClass::Answer_Modem -- waits for call and answers              *
- *                                                                         *
- * INPUT:                                                                  *
- *		reconnect	whether this is to reconnect		     							*
- *                                                                         *
- * OUTPUT:                                                                 *
- *		status		DialStatus																*
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																						*
- *                                                                         *
- * HISTORY:                                                                *
- *   06/02/1995 DRD : Created.                                             *
- *=========================================================================*/
+/**************************************************************
+ * NullModemClass::Answer_Modem -- waits for call and answers *
+ *                                                            *
+ * INPUT:                                                     *
+ *              reconnect       whether this is to reconnect  *
+ *                                                            *
+ * OUTPUT:                                                    *
+ *              status          DialStatus                    *
+ *                                                            *
+ * WARNINGS:                                                  *
+ *              none.                                         *
+ *                                                            *
+ * HISTORY:                                                   *
+ *   06/02/1995 DRD : Created.                                *
+ *============================================================*/
 DialStatusType NullModemClass::Answer_Modem( bool reconnect )
 {
 	int factor 		= (SeenBuff.Get_Width() == 320) ? 1 : 2;
@@ -1854,21 +1854,21 @@ DialStatusType NullModemClass::Answer_Modem( bool reconnect )
 }	/* end of Answer_Modem */
 
 
-/***************************************************************************
- * NullModemClass::Hangup_Modem -- hangs up the modem                      *
- *                                                                         *
- * INPUT:                                                                  *
- *		none																					  *
- *                                                                         *
- * OUTPUT:                                                                 *
- *		status		successful or not													  *
- *                                                                         *
- * WARNINGS:                                                               *
- *		none.																					  *
- *                                                                         *
- * HISTORY:                                                                *
- *   06/02/1995 DRD : Created.                                             *
- *=========================================================================*/
+/******************************************************
+ * NullModemClass::Hangup_Modem -- hangs up the modem *
+ *                                                    *
+ * INPUT:                                             *
+ *              none                                  *
+ *                                                    *
+ * OUTPUT:                                            *
+ *              status          successful or not     *
+ *                                                    *
+ * WARNINGS:                                          *
+ *              none.                                 *
+ *                                                    *
+ * HISTORY:                                           *
+ *   06/02/1995 DRD : Created.                        *
+ *====================================================*/
 bool NullModemClass::Hangup_Modem( void )
 {
 	int status;
@@ -1963,20 +1963,20 @@ bool NullModemClass::Hangup_Modem( void )
 }	/* end of Hangup_Modem */
 
 
-/***********************************************************************************************
- * NMC::Setup_Modem_Echo -- Sets the echo callback function pointer                            *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Ptr to callback function                                                          *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 12:48PM ST : Documented and added WIn32 support                                   *
- *=============================================================================================*/
+/********************************************************************
+ * NMC::Setup_Modem_Echo -- Sets the echo callback function pointer *
+ *                                                                  *
+ *                                                                  *
+ *                                                                  *
+ * INPUT:    Ptr to callback function                               *
+ *                                                                  *
+ * OUTPUT:   Nothing                                                *
+ *                                                                  *
+ * WARNINGS: None                                                   *
+ *                                                                  *
+ * HISTORY:                                                         *
+ *    8/2/96 12:48PM ST : Documented and added WIn32 support        *
+ *==================================================================*/
 void NullModemClass::Setup_Modem_Echo( void ( *func )( char c) )
 {
     // TODO: Fix
@@ -1986,20 +1986,20 @@ void NullModemClass::Setup_Modem_Echo( void ( *func )( char c) )
 }	/* end of Setup_Modem_Echo */
 
 
-/***********************************************************************************************
- * NMC::Remove_Modem_Echo -- Set the echo function callback pointer to null                    *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 12:50PM ST : Documented / Win32 support added                                     *
- *=============================================================================================*/
+/****************************************************************************
+ * NMC::Remove_Modem_Echo -- Set the echo function callback pointer to null *
+ *                                                                          *
+ *                                                                          *
+ *                                                                          *
+ * INPUT:    Nothing                                                        *
+ *                                                                          *
+ * OUTPUT:   Nothing                                                        *
+ *                                                                          *
+ * WARNINGS: None                                                           *
+ *                                                                          *
+ * HISTORY:                                                                 *
+ *    8/2/96 12:50PM ST : Documented / Win32 support added                  *
+ *==========================================================================*/
 void NullModemClass::Remove_Modem_Echo( void )
 {
     // TODO: Fix
@@ -2009,20 +2009,20 @@ void NullModemClass::Remove_Modem_Echo( void )
 }	/* end of Remove_Modem_Echo */
 
 
-/***********************************************************************************************
- * NMC::Print_EchoBuf -- Print out the contents of the echo buffer                             *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 12:51PM ST : Documented                                                           *
- *=============================================================================================*/
+/*******************************************************************
+ * NMC::Print_EchoBuf -- Print out the contents of the echo buffer *
+ *                                                                 *
+ *                                                                 *
+ *                                                                 *
+ * INPUT:    Nothing                                               *
+ *                                                                 *
+ * OUTPUT:   Nothing                                               *
+ *                                                                 *
+ * WARNINGS: None                                                  *
+ *                                                                 *
+ * HISTORY:                                                        *
+ *    8/2/96 12:51PM ST : Documented                               *
+ *=================================================================*/
 void NullModemClass::Print_EchoBuf( void )
 {
 	for (int i = 0; i < strlen(NullModem.EchoBuf); i++) {
@@ -2037,20 +2037,20 @@ void NullModemClass::Print_EchoBuf( void )
 }
 
 
-/***********************************************************************************************
- * NMC::Reset_EchoBuf -- Empties the echo buffer                                               *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 12:51PM ST : Documented                                                           *
- *=============================================================================================*/
+/*************************************************
+ * NMC::Reset_EchoBuf -- Empties the echo buffer *
+ *                                               *
+ *                                               *
+ *                                               *
+ * INPUT:    Nothing                             *
+ *                                               *
+ * OUTPUT:   Nothing                             *
+ *                                               *
+ * WARNINGS: None                                *
+ *                                               *
+ * HISTORY:                                      *
+ *    8/2/96 12:51PM ST : Documented             *
+ *===============================================*/
 void NullModemClass::Reset_EchoBuf( void )
 {
 	*EchoBuf = 0;
@@ -2058,20 +2058,20 @@ void NullModemClass::Reset_EchoBuf( void )
 }
 
 
-/***********************************************************************************************
- * NMC::Abort_Modem -- Checks for user input so that modem operations can be aborted           *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   ASUSERABORT if abort key pressed. ASSUCESS otherwise.                             *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 12:52PM ST : Documented                                                           *
- *=============================================================================================*/
+/*************************************************************************************
+ * NMC::Abort_Modem -- Checks for user input so that modem operations can be aborted *
+ *                                                                                   *
+ *                                                                                   *
+ *                                                                                   *
+ * INPUT:    Nothing                                                                 *
+ *                                                                                   *
+ * OUTPUT:   ASUSERABORT if abort key pressed. ASSUCESS otherwise.                   *
+ *                                                                                   *
+ * WARNINGS: None                                                                    *
+ *                                                                                   *
+ * HISTORY:                                                                          *
+ *    8/2/96 12:52PM ST : Documented                                                 *
+ *===================================================================================*/
 int NullModemClass::Abort_Modem(void)
 //int NullModemClass::Abort_Modem( PORT * )
 {
@@ -2107,20 +2107,20 @@ int NullModemClass::Abort_Modem(void)
 }	/* end of Abort_Modem */
 
 
-/***********************************************************************************************
- * NMC::Setup_Abort_Modem -- sets the modem abort function pointer                             *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 2:59PM ST : Documented / Win32 support added                                      *
- *=============================================================================================*/
+/*******************************************************************
+ * NMC::Setup_Abort_Modem -- sets the modem abort function pointer *
+ *                                                                 *
+ *                                                                 *
+ *                                                                 *
+ * INPUT:    Nothing                                               *
+ *                                                                 *
+ * OUTPUT:   Nothing                                               *
+ *                                                                 *
+ * WARNINGS: None                                                  *
+ *                                                                 *
+ * HISTORY:                                                        *
+ *    8/2/96 2:59PM ST : Documented / Win32 support added          *
+ *=================================================================*/
 void NullModemClass::Setup_Abort_Modem( void )
 {
     // TODO: Fix
@@ -2128,20 +2128,20 @@ void NullModemClass::Setup_Abort_Modem( void )
 }	/* end of Setup_Abort_Modem */
 
 
-/***********************************************************************************************
- * NMC::Remove_Abort_Modem -- Removes the modem abort function pointer                         *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 3:01PM ST : Documented / Win32 support added                                      *
- *=============================================================================================*/
+/***********************************************************************
+ * NMC::Remove_Abort_Modem -- Removes the modem abort function pointer *
+ *                                                                     *
+ *                                                                     *
+ *                                                                     *
+ * INPUT:    Nothing                                                   *
+ *                                                                     *
+ * OUTPUT:   Nothing                                                   *
+ *                                                                     *
+ * WARNINGS: None                                                      *
+ *                                                                     *
+ * HISTORY:                                                            *
+ *    8/2/96 3:01PM ST : Documented / Win32 support added              *
+ *=====================================================================*/
 void NullModemClass::Remove_Abort_Modem( void )
 {
     // TODO: Fix
@@ -2150,21 +2150,21 @@ void NullModemClass::Remove_Abort_Modem( void )
 
 
 
-/***********************************************************************************************
- * NMC::Change_IRQ_Priority -- Increases the priority of the serial interrupt                  *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Interrupt request number                                                          *
- *                                                                                             *
- * OUTPUT:   ASSUCCESS if changed                                                              *
- *                                                                                             *
- * WARNINGS: The Win32 version of this function does nothing.                                  *
- *           Priorities are controlled by windoze                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 3:03PM ST : Documented / Win32 support added                                      *
- *=============================================================================================*/
+/******************************************************************************
+ * NMC::Change_IRQ_Priority -- Increases the priority of the serial interrupt *
+ *                                                                            *
+ *                                                                            *
+ *                                                                            *
+ * INPUT:    Interrupt request number                                         *
+ *                                                                            *
+ * OUTPUT:   ASSUCCESS if changed                                             *
+ *                                                                            *
+ * WARNINGS: The Win32 version of this function does nothing.                 *
+ *           Priorities are controlled by windoze                             *
+ *                                                                            *
+ * HISTORY:                                                                   *
+ *    8/2/96 3:03PM ST : Documented / Win32 support added                     *
+ *============================================================================*/
 int NullModemClass::Change_IRQ_Priority( int )
 {
 	return true;
@@ -2174,20 +2174,20 @@ int NullModemClass::Change_IRQ_Priority( int )
 }	/* end of Change_IRQ_Priority */
 
 
-/***********************************************************************************************
- * NMC::Get_Modem_Status -- returns status of modem control bits                               *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Modem status                                                                      *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 3:06PM ST : Documented / Win32 support added                                      *
- *=============================================================================================*/
+/*****************************************************************
+ * NMC::Get_Modem_Status -- returns status of modem control bits *
+ *                                                               *
+ *                                                               *
+ *                                                               *
+ * INPUT:    Nothing                                             *
+ *                                                               *
+ * OUTPUT:   Modem status                                        *
+ *                                                               *
+ * WARNINGS: None                                                *
+ *                                                               *
+ * HISTORY:                                                      *
+ *    8/2/96 3:06PM ST : Documented / Win32 support added        *
+ *===============================================================*/
 int NullModemClass::Get_Modem_Status( void )
 {
 	int modemstatus = 0;
@@ -2220,25 +2220,25 @@ int NullModemClass::Get_Modem_Status( void )
 }	/* end of Get_Modem_Status */
 
 
-/***********************************************************************************************
- * NMC::Send_Modem_Command -- Sends an 'AT' command to the modem and gets the response         *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    command to send to modem. e.g. 'ATZ'                                              *
- *           terminator byte for command string                                                *
- *           buffer to put modem response into                                                 *
- *           length of above buffer                                                            *
- *           delay to wait for response                                                        *
- *           number of times to retry when modem doesnt respond                                *
- *                                                                                             *
- * OUTPUT:   input delay less the time it took the modem to respond                            *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 3:09PM ST : Documented / Win32 support added                                      *
- *=============================================================================================*/
+/***************************************************************************************
+ * NMC::Send_Modem_Command -- Sends an 'AT' command to the modem and gets the response *
+ *                                                                                     *
+ *                                                                                     *
+ *                                                                                     *
+ * INPUT:    command to send to modem. e.g. 'ATZ'                                      *
+ *           terminator byte for command string                                        *
+ *           buffer to put modem response into                                         *
+ *           length of above buffer                                                    *
+ *           delay to wait for response                                                *
+ *           number of times to retry when modem doesnt respond                        *
+ *                                                                                     *
+ * OUTPUT:   input delay less the time it took the modem to respond                    *
+ *                                                                                     *
+ * WARNINGS: None                                                                      *
+ *                                                                                     *
+ * HISTORY:                                                                            *
+ *    8/2/96 3:09PM ST : Documented / Win32 support added                              *
+ *=====================================================================================*/
 int NullModemClass::Send_Modem_Command( const char *command, char terminator, char *buffer, int buflen, int delay, int retries )
 {
 	if (!SerialPort || !buffer) {
@@ -2288,20 +2288,20 @@ int NullModemClass::Send_Modem_Command( const char *command, char terminator, ch
 }
 
 
-/***********************************************************************************************
- * NMC::Verify_And_Convert_To_Int -- converts a text string of numbers to an int               *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    ptr to buffer                                                                     *
- *                                                                                             *
- * OUTPUT:   value of text number in buffer                                                    *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *    8/2/96 3:13PM ST : Documented                                                            *
- *=============================================================================================*/
+/*********************************************************************************
+ * NMC::Verify_And_Convert_To_Int -- converts a text string of numbers to an int *
+ *                                                                               *
+ *                                                                               *
+ *                                                                               *
+ * INPUT:    ptr to buffer                                                       *
+ *                                                                               *
+ * OUTPUT:   value of text number in buffer                                      *
+ *                                                                               *
+ * WARNINGS: None                                                                *
+ *                                                                               *
+ * HISTORY:                                                                      *
+ *    8/2/96 3:13PM ST : Documented                                              *
+ *===============================================================================*/
 int NullModemClass::Verify_And_Convert_To_Int( char *buffer )
 {
 	int value = 0;
