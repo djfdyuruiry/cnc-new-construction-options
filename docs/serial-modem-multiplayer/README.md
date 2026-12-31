@@ -33,8 +33,10 @@ skirmish-dialog refactor churn was discarded.
 The wire protocol was preserved byte-for-byte: serial framing
 (`PACKET_SERIAL_START 0xDABD`, length, CRC, terminator), the
 non-sequenced ACK/retry queue in `noseqcon`, and the `SerialPacketType`
-payload. NCO therefore interoperates with the original TD95 builds on
-little-endian platforms.
+payload. Interoperability with the original TD95 builds on
+little-endian platforms is therefore *possible* at the transport level,
+but should not be relied on: NCO's unit/gameplay bug fixes and balance
+changes mean the two builds would likely de-sync during play.
 
 ## Serial library
 
