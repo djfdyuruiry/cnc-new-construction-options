@@ -925,15 +925,12 @@ static void Message_Input(KeyNumType& input)
     int rc;
     char txt[MAX_MESSAGE_LENGTH + 12];
     int id;
-// PG_TO_FIX
-#if (0)
     SerialPacketType* serial_packet;
     int i;
     int message_length;
     int sent_so_far;
     unsigned short magic_number;
     unsigned short crc;
-#endif
     int factor = (SeenBuff.Get_Width() == 320) ? 1 : 2;
 
     /*
@@ -1066,9 +1063,6 @@ static void Message_Input(KeyNumType& input)
     **	Send a message
     */
     if (rc == 3 && GameToPlay != GAME_NORMAL && GameToPlay != GAME_SKIRMISH) {
-//
-// PG_TO_FIX
-#if (0)
         /*.....................................................................
         Store this message in our LastMessage buffer; the computer may send
         us a version of it later.
@@ -1215,7 +1209,6 @@ static void Message_Input(KeyNumType& input)
         **	Tell the map to completely update itself, since a message is now missing.
         */
         Map.Flag_To_Redraw(true);
-#endif
     }
 }
 #endif
