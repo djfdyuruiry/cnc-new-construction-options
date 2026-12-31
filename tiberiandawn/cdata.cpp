@@ -2006,6 +2006,7 @@ void TemplateTypeClass::Display(const int x, const int y, const WindowNumberType
 
     const auto w = Bound(Width, 1, 13);
     const auto h = Bound(Height, 1, 8);
+    const bool scale = (w > 3 || h > 3);
 
     unsigned char map[13 * 8];
 
@@ -2014,12 +2015,36 @@ void TemplateTypeClass::Display(const int x, const int y, const WindowNumberType
 
     // iterate over each icon in the set and render relative to x,y
     for (auto index = 0; index < w * h; index++) {
-        const auto dest_x = x + ((index % w) * (ICON_PIXEL_W));
-        const auto dest_y = y + ((index / w) * (ICON_PIXEL_H));
-
         // non-blank icon in set
         if (map[index] != 0xFF) {
-            LogicPage->Draw_Stamp(shape, index, dest_x, dest_y, nullptr, window);
+            if (scale) {
+                // draw the full-size icon into a scratch buffer, then
+                // scale it down into place at half pitch (HidPage must
+                // not be used here: it is the map's hidden page)
+                static GraphicBufferClass scratch_gbuffer(ICON_PIXEL_W, ICON_PIXEL_H);
+                static GraphicViewPortClass scratch_viewport(&scratch_gbuffer, 0, 0, ICON_PIXEL_W, ICON_PIXEL_H);
+                WindowList[WINDOW_CUSTOM][WINDOWX] = 0;
+                WindowList[WINDOW_CUSTOM][WINDOWY] = 0;
+                WindowList[WINDOW_CUSTOM][WINDOWWIDTH] = ICON_PIXEL_W;
+                WindowList[WINDOW_CUSTOM][WINDOWHEIGHT] = ICON_PIXEL_H;
+                scratch_viewport.Clear();
+                scratch_viewport.Draw_Stamp(shape, index, 0, 0, nullptr, WINDOW_CUSTOM);
+                // Scale writes absolute LogicPage coordinates, unlike
+                // Draw_Stamp which is window-relative, so add the
+                // window origin here
+                scratch_viewport.Scale(*LogicPage,
+                                       0,
+                                       0,
+                                       WindowList[window][WINDOWX] + x + ((index % w) * (ICON_PIXEL_W / 2)),
+                                       WindowList[window][WINDOWY] + y + ((index / w) * (ICON_PIXEL_H / 2)),
+                                       ICON_PIXEL_W,
+                                       ICON_PIXEL_H,
+                                       ICON_PIXEL_W / 2,
+                                       ICON_PIXEL_H / 2);
+            } else {
+                LogicPage->Draw_Stamp(
+                    shape, index, x + ((index % w) * (ICON_PIXEL_W)), y + ((index / w) * (ICON_PIXEL_H)), nullptr, window);
+            }
         }
     }
 }
@@ -2028,14 +2053,12 @@ bool TemplateTypeClass::Get_Display_Size(int& width, int& height) const
 {
     const auto w = Bound(Width, 1, 13);
     const auto h = Bound(Height, 1, 8);
+    const bool scale = (w > 3 || h > 3);
+    const auto cell_w = scale ? (ICON_PIXEL_W / 2) : ICON_PIXEL_W;
+    const auto cell_h = scale ? (ICON_PIXEL_H / 2) : ICON_PIXEL_H;
 
-    for (auto index = 0; index < w * h; index++) {
-        const auto dest_x = ((index % w) * (ICON_PIXEL_W));
-        const auto dest_y = ((index / w) * (ICON_PIXEL_H));
-
-        width = max(width, dest_x + ICON_PIXEL_W);
-        height = max(height, dest_y + ICON_PIXEL_H);
-    }
+    width = (w - 1) * cell_w + cell_w;
+    height = (h - 1) * cell_h + cell_h;
 
     return true;
 }
