@@ -5274,41 +5274,39 @@ int Com_Show_Scenario_Dialog(void)
 		/*---------------------------------------------------------------------
 		If our Transmit flag is set, we need to send out a game option packet
 		---------------------------------------------------------------------*/
-	    // TODO: Fix
-// 		if (transmit && (TickCount.Time() - transmittime) > PACKET_RETRANS_TIME) {
-// 			SendPacket.Command = SERIAL_GAME_OPTIONS;
-// 			strcpy (SendPacket.Name, MPlayerName);
-// #ifdef PATCH
-// 			if (IsV107) {
-// 				SendPacket.Version = 1;
-// 			} else {
-// 				SendPacket.Version = 2;
-// 			}
-// #else
-// 			SendPacket.Version = Version_Number();
-// #endif
-// 			SendPacket.House = MPlayerHouse;
-// 			SendPacket.Color = MPlayerColorIdx;
-// 			SendPacket.ID = ModemGameToPlay;
-//
-// 			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 1);
-//
-// 			transmittime = TickCount.Time();
-// 			transmit = 0;
-// 		}
+		if (transmit && (WinTickCount.Time() - transmittime) > PACKET_RETRANS_TIME) {
+			SendPacket.Command = SERIAL_GAME_OPTIONS;
+			strcpy (SendPacket.Name, MPlayerName);
+#ifdef PATCH
+			if (IsV107) {
+				SendPacket.Version = 1;
+			} else {
+				SendPacket.Version = 2;
+			}
+#else
+			SendPacket.Version = Version_Number();
+#endif
+			SendPacket.House = MPlayerHouse;
+			SendPacket.Color = MPlayerColorIdx;
+			SendPacket.ID = ModemGameToPlay;
+
+			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 1);
+
+			transmittime = WinTickCount.Time();
+			transmit = 0;
+		}
 
 		//
 		// send a timing packet if enough time has gone by.
 		//
-	    // TODO: Fix
-		// if ( (TickCount.Time() - timingtime) > PACKET_TIMING_TIMEOUT) {
-		// 	SendPacket.Command = SERIAL_TIMING;
-		// 	SendPacket.ResponseTime = NullModem.Response_Time();
-		// 	SendPacket.ID = ModemGameToPlay;
-		//
-		// 	NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 0);
-		// 	timingtime = TickCount.Time();
-		// }
+		if ( (WinTickCount.Time() - timingtime) > PACKET_TIMING_TIMEOUT) {
+			SendPacket.Command = SERIAL_TIMING;
+			SendPacket.ResponseTime = NullModem.Response_Time();
+			SendPacket.ID = ModemGameToPlay;
+
+			NullModem.Send_Message (&SendPacket, sizeof(SendPacket), 0);
+			timingtime = WinTickCount.Time();
+		}
 
 		/*---------------------------------------------------------------------
 		Check for an incoming message
