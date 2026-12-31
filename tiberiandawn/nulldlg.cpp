@@ -59,6 +59,14 @@
 ModemRegistryEntryClass* ModemRegistry = NULL;		//Ptr to modem registry data
 
 //
+// AT-command modem dialing (Dial/Answer, phonebook, init strings) is
+// not yet ported. When off, the modem UI is kept but greyed out.
+//#define SERIAL_MODEM_ENABLED 1
+#ifndef SERIAL_MODEM_ENABLED
+#define SERIAL_MODEM_ENABLED 0
+#endif
+
+//
 // how much time (ticks) to go by before thinking other system
 // is not responding.
 //
@@ -1020,7 +1028,17 @@ GameType Select_Serial_Dialog( void )
 	/*
 	......................... Fill array of button ptrs ......................
 	*/
+#if !SERIAL_MODEM_ENABLED
+	// Modem dialing is not ported yet: keep the buttons, greyed out.
+	dialbtn.Disable();
+	answerbtn.Disable();
+#endif
+
+#if SERIAL_MODEM_ENABLED
 	curbutton = 0;
+#else
+	curbutton = 2; // first enabled button: Null Modem
+#endif
 	buttons[0] = &dialbtn;
 	buttons[1] = &answerbtn;
 	buttons[2] = &nullmodembtn;
@@ -1129,9 +1147,11 @@ GameType Select_Serial_Dialog( void )
 			case (KN_UP):
 				buttons[curbutton]->Turn_Off();
 				buttons[curbutton]->Flag_To_Redraw();
-				curbutton--;
-				if (curbutton < 0)
-					curbutton = (NUM_OF_BUTTONS - 1);
+				do {
+					curbutton--;
+					if (curbutton < 0)
+						curbutton = (NUM_OF_BUTTONS - 1);
+				} while (!buttons[curbutton]->IsEnabled());
 				buttons[curbutton]->Turn_On();
 				buttons[curbutton]->Flag_To_Redraw();
 				break;
@@ -1139,16 +1159,20 @@ GameType Select_Serial_Dialog( void )
 			case (KN_DOWN):
 				buttons[curbutton]->Turn_Off();
 				buttons[curbutton]->Flag_To_Redraw();
-				curbutton++;
-				if (curbutton > (NUM_OF_BUTTONS - 1) )
-					curbutton = 0;
+				do {
+					curbutton++;
+					if (curbutton > (NUM_OF_BUTTONS - 1) )
+						curbutton = 0;
+				} while (!buttons[curbutton]->IsEnabled());
 				buttons[curbutton]->Turn_On();
 				buttons[curbutton]->Flag_To_Redraw();
 				break;
 
 			case (KN_RETURN):
-				selection = curbutton + BUTTON_DIAL;
-				pressed = true;
+				if (buttons[curbutton]->IsEnabled()) {
+					selection = curbutton + BUTTON_DIAL;
+					pressed = true;
+				}
 				break;
 
 			default:
@@ -1168,7 +1192,9 @@ GameType Select_Serial_Dialog( void )
 
 			switch (selection) {
 				case (BUTTON_DIAL):
-
+#if !SERIAL_MODEM_ENABLED
+				break;
+#endif
 					if (selectsettings) {
 						WWMessageBox().Process(TXT_SELECT_SETTINGS);
 					}
@@ -1226,7 +1252,9 @@ GameType Select_Serial_Dialog( void )
 					break;
 
 				case (BUTTON_ANSWER):
-
+#if !SERIAL_MODEM_ENABLED
+				break;
+#endif
 					if (selectsettings) {
 						WWMessageBox().Process(TXT_SELECT_SETTINGS);
 					} else {
@@ -2027,6 +2055,18 @@ static int Com_Settings_Dialog( SerialSettingsType *settings )
 		TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
 		d_pulse_x, d_pulse_y, d_pulse_w, d_pulse_h);
 
+#if !SERIAL_MODEM_ENABLED
+	// Modem-only controls: kept in the layout, greyed out.
+	initstr_edt.Disable();
+	initstrlist.Disable(false);
+	addbtn.Disable();
+	deletebtn.Disable();
+	cwaitstr_edt.Disable();
+	cwaitstrlist.Disable(false);
+	tonebtn.Disable();
+	pulsebtn.Disable();
+#endif
+
 	TextButtonClass savebtn(BUTTON_SAVE, TXT_SAVE_BUTTON,
 		TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
 //#if (GERMAN | FRENCH)
@@ -2051,6 +2091,10 @@ static int Com_Settings_Dialog( SerialSettingsType *settings )
 	TextButtonClass advancedbutton(BUTTON_ADVANCED, TXT_ADVANCED,
 		TPF_CENTER | TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_NOSHADOW,
 		d_advanced_x, d_advanced_y, d_advanced_w, d_advanced_h);
+
+#if !SERIAL_MODEM_ENABLED
+	advancedbutton.Disable();
+#endif
 
 	/*
 	----------------------------- Various Inits ------------------------------
