@@ -280,7 +280,7 @@ bool Read_Scenario(char* root)
 
     Clear_Scenario();
     ScenarioInit++;
-    if (Read_Scenario_Ini(root, special_options, true, true, std::nullopt, true)) {
+    if (Read_Scenario_Ini(root, special_options)) {
 
         Fill_In_Data();
 
