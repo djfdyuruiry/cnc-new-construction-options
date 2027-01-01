@@ -2,12 +2,12 @@
 """Generate Tiberian Dawn's SNOW hi-res cameo mix (SNOWICNH.MIX).
 
 Cameos are 64x48 palette-indexed keyframe SHPs, one per buildable type.
-Vanilla TD ships the same 53 basenames in every theatre's *icnh.mix, and
+Vanilla TD ships the same 53 basenames in every theater's *icnh.mix, and
 the winter and temperate mixes are byte-identical file-for-file: only the
 file suffix changes. The desert mix differs because desert.pal differs.
 snow.pal is byte-identical to winter.pal, so the SNOW cameos are winter's
 cameos renamed from .win to .sno. (Civilian houses V01-V37 have no icnh
-cameo in any theatre; their displays fall back to the theatre shape.)
+cameo in any theater; their displays fall back to the theater shape.)
 
 Usage: generate_snow_icnh.py --winticnh-dir <extracted winticnh.mix>
        --out <output dir for *.sno and snowicnh.manifest>

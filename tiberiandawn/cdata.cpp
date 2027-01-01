@@ -1627,7 +1627,7 @@ static TemplateTypeClass const Bridge4d(TEMPLATE_BRIDGE4D,
                                         LAND_CLEAR,
                                         (char const*)_slope01000000000000000000001);
 
-// Snow shores ported from Red Alert's snow theatre (IniNames SS01 etc.).
+// Snow shores ported from Red Alert's snow theater (IniNames SS01 etc.).
 static TemplateTypeClass const SnowShore01(TEMPLATE_SNOW_SHORE01,
                                            THEATERF_SNOW,
                                            "SS01",

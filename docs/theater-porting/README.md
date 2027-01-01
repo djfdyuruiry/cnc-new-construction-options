@@ -1,37 +1,37 @@
-# Porting a Theatre Between Games
+# Porting a Theater Between Games
 
-How to add a theatre that exists in one game (the source) to the other game
+How to add a theater that exists in one game (the source) to the other game
 (the destination) by converting the source game's data files, rather than by
 recolouring the destination game's own art.
 
-## How theatres work
+## How theaters work
 
-A theatre is registered by a single table entry and is otherwise loaded
+A theater is registered by a single table entry and is otherwise loaded
 generically:
 
-- `TheaterType` enum in `defines.h`, with one `THEATERF_*` bit per theatre.
+- `TheaterType` enum in `defines.h`, with one `THEATERF_*` bit per theater.
 - `Theaters[]` in `const.cpp`: `{Name, Root, Suffix}`. `Name` is what map INI
   files write (`Theater=...`), `Root` is the mix/palette base name
   (`<Root>.MIX`, `<Root>.PAL`), `Suffix` is the shape extension (e.g. `DES`,
   `SNO`, `TEM`).
-- On theatre load, `DisplayClass::Init_Theater` caches `<Root>.MIX` first,
+- On theater load, `DisplayClass::Init_Theater` caches `<Root>.MIX` first,
   then retrieves `<Root>.PAL` via `MFCD::Retrieve` (which only searches cached
-  mixes, so the palette must live inside the theatre mix). Fading and
+  mixes, so the palette must live inside the theater mix). Fading and
   translucent tables are then generated from that palette.
 - Each shape class loads its own art with `<IniName>.<Suffix>` and a
-  theatre-specific gate:
+  theater-specific gate:
   - `TemplateTypeClass` and `TerrainTypeClass` use a `THEATERF_*` bitmask;
-    a shape is only loaded when the theatre's bit is set.
+    a shape is only loaded when the theater's bit is set.
   - `OverlayTypeClass`, `SmudgeTypeClass`, `AnimTypeClass` and
     `BuildingTypeClass` load `<IniName>.<Suffix>` unconditionally for
-    theatre-specific entries, so a `.DES`/`.SNO` file must exist for every
+    theater-specific entries, so a `.DES`/`.SNO` file must exist for every
     such entry or `MFCD::Retrieve` returns NULL.
   - Tiberian Dawn additionally caches a hi-res icon mix derived from the
-    root (`SNOW.MIX` -> `SNOWICNH.MIX`) for theatre-specific sidebar icons.
-    Red Alert has no theatre-specific icon mix.
+    root (`SNOW.MIX` -> `SNOWICNH.MIX`) for theater-specific sidebar icons.
+    Red Alert has no theater-specific icon mix.
 
-Because of this, porting a theatre is two separate jobs: registering it in
-code, and manufacturing a destination-format theatre mix from source art.
+Because of this, porting a theater is two separate jobs: registering it in
+code, and manufacturing a destination-format theater mix from source art.
 The code changes are registration plus, where the source has shape families
 the destination lacks, new destination types for those shapes. Do not touch
 the generic load paths.
@@ -40,18 +40,18 @@ the generic load paths.
 
 ### Registration
 
-1. Append the new theatre to the `TheaterType` enum. Append, never insert:
+1. Append the new theater to the `TheaterType` enum. Append, never insert:
    existing values are stored in save games and map files, so inserting would
-   renumber every theatre after it.
+   renumber every theater after it.
 2. Add the matching `THEATERF_*` flag and the `Theaters[]` entry.
 3. Flag only the existing templates and terrain types for which converted art
    will be shipped. A template is convertible only when its structure
    (cell count, unique-image count and `Map`) matches the source shape
    exactly; otherwise the shapes are different constructions, not the same
    art in different colours, and flagging it would load the wrong art.
-4. Audit for fixed-size theatre-indexed arrays and fixed theatre buffers
+4. Audit for fixed-size theater-indexed arrays and fixed theater buffers
    (e.g. remap-table name arrays indexed by `(int)Theater`, `THEATER_BUFFER_SIZE`).
-   A new theatre value silently reads out of bounds or fails to cache if
+   A new theater value silently reads out of bounds or fails to cache if
    these are not extended. `assert()` failures in this codebase only log to
    `ASSERT.TXT` and execution continues, so a failed cache surfaces later as
    a NULL dereference.
@@ -60,7 +60,7 @@ the generic load paths.
 
 The source game often has whole shape families the destination never had
 (e.g. desert-only shores, rivers, brush, boulders, bridges). Dropping them
-leaves the new theatre with gaps (no coastlines, no rivers). Instead, add
+leaves the new theater with gaps (no coastlines, no rivers). Instead, add
 new destination types for them, backwards compatibly:
 
 1. Append new `TemplateType` values at the end of the enum, before
@@ -68,7 +68,7 @@ new destination types for them, backwards compatibly:
    `MapPack` data and save games, so appending preserves every existing
    value; never insert in the middle.
 2. Add one `TemplateTypeClass` definition per new type, flagged with only
-   the new theatre's bit, using a fresh `IniName` that cannot collide with
+   the new theater's bit, using a fresh `IniName` that cannot collide with
    an existing one (prefix the source name, e.g. `SH19` -> `DSH19`).
 3. Allocate them in `TemplateTypeClass::Init_Heap` in exact enum order:
    the heap allocation index doubles as the type number, so order is
@@ -82,20 +82,20 @@ new destination types for them, backwards compatibly:
    the destination's control-colour indices.
 
 Existing destination types that simply have no source counterpart stay
-unflagged and never load in the new theatre. Shapes gated by a bool rather
+unflagged and never load in the new theater. Shapes gated by a bool rather
 than a mask (overlays, smudges, animations, buildings) need a file for
-every theatre-specific entry or `MFCD::Retrieve` returns NULL; where the
+every theater-specific entry or `MFCD::Retrieve` returns NULL; where the
 source has no counterpart, copy the destination's existing art unchanged
 as a fallback.
 
 ## Data conversion principle
 
 Do not recolour the destination's existing shapes. Take the source game's
-actual shapes for the theatre and re-express them in the destination game.
+actual shapes for the theater and re-express them in the destination game.
 
 1. **Audit both games first.** List every shape the destination loads with
    the new suffix (templates and terrain from the `THEATERF_*` masks, plus
-   every theatre-specific overlay, smudge, animation and building), and
+   every theater-specific overlay, smudge, animation and building), and
    every source-only shape family. The new mix must cover the first list,
    and the second list becomes new destination types (above). Source shapes
    that are neither referenced nor given a new type are dropped.
@@ -104,7 +104,7 @@ actual shapes for the theatre and re-express them in the destination game.
    entry with the nearest RGB value (the palettes are 6-bit per channel, so
    plain Euclidean distance works). The destination palette is the source of
    truth: ship it inside the new mix as `<Root>.PAL`, even if it is identical
-   to another theatre's palette. Keep special ranges intact where they are
+   to another theater's palette. Keep special ranges intact where they are
    structural rather than artistic: index 0 (transparency), the system
    colours, the water cycle range, and player-remap ranges must not be
    remapped through nearest-colour, or animation and unit colours break.
@@ -126,18 +126,18 @@ actual shapes for the theatre and re-express them in the destination game.
 4. **Pack the mix.** Red Alert mixes use encrypted headers, Tiberian Dawn
    mixes use plain headers. Include the palette inside the mix and use the
    destination's suffix for every shape. If the destination caches the
-   theatre mix through a fixed-size buffer, either size the buffer above the
+   theater mix through a fixed-size buffer, either size the buffer above the
    mix's data size or fall back to a self-allocating cache on failure.
 
 ## Hi-res cameo mixes (Tiberian Dawn only)
 
 The hi-res cameo mix (`<Root>ICNH.MIX`) holds 64x48 single-frame cameos for
 buildable types, one per type, named `<CameoName>ICNH.<Suffix>`. The same
-basenames appear in every theatre's mix; winter and temperate are
-byte-identical, so a new theatre whose palette matches winter's can reuse
+basenames appear in every theater's mix; winter and temperate are
+byte-identical, so a new theater whose palette matches winter's can reuse
 winter's cameos renamed to the new suffix (the same palette-identical
-fallback as the theatre mix). Civilian houses have no cameo in any theatre
-and fall back to the theatre shape.
+fallback as the theater mix). Civilian houses have no cameo in any theater
+and fall back to the theater shape.
 
 English only for now: only the English `SNOWICNH.MIX` is generated (by
 `tools/td_snow_icnh/generate_snow_icnh.py`).
@@ -152,20 +152,20 @@ checking separately from normal game starts:
   loop exits, or the scenario load runs with an empty scenario name.
 - The placeable-object list is built from types that currently have image
   data (`Prep_For_Add` skips types whose `ImageData` is NULL), rebuilt on
-  scenario load and when the placement dialog opens. Changing theatre in
+  scenario load and when the placement dialog opens. Changing theater in
   the scenario dialog re-initialises the type classes but does not rebuild
-  the list, so previews can lag one theatre behind until the dialog is
+  the list, so previews can lag one theater behind until the dialog is
   reopened.
 - Editor previews use the same stamp renderer as the map, so a malformed
   icon-set header shows up there first, as garbage art rather than a crash.
 ## Verification
 
 - The mix contains a shape for every flagged template/terrain, every new
-  template type, and every theatre-specific overlay/smudge/animation/
-  building; no `MFCD::Retrieve` returns NULL during theatre init.
+  template type, and every theater-specific overlay/smudge/animation/
+  building; no `MFCD::Retrieve` returns NULL during theater init.
 - New template types are appended only, and the `Init_Heap` allocation
   sequence matches the enum exactly (verify programmatically).
 - Load a map whose INI uses the new `Theater=` value and confirm the
-  theatre mix and palette load, terrain renders, and no shapes are missing.
-- Confirm existing theatres still load (enum values unchanged) and that
+  theater mix and palette load, terrain renders, and no shapes are missing.
+- Confirm existing theaters still load (enum values unchanged) and that
   generated fading tables are rebuilt from the new palette.

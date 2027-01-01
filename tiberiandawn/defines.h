@@ -1352,7 +1352,7 @@ typedef enum TemplateType : unsigned char
     TEMPLATE_SHORE62,
     TEMPLATE_SHORE63,
 
-    // Snow-only shores ported from Red Alert's snow theatre; appended, never inserted.
+    // Snow-only shores ported from Red Alert's snow theater; appended, never inserted.
     TEMPLATE_SNOW_SHORE01,
     TEMPLATE_SNOW_SHORE02,
     TEMPLATE_SNOW_SHORE03,

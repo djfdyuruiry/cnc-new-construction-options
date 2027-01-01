@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Tiberian Dawn's SNOW theatre mix from Red Alert's snow theatre.
+"""Generate Tiberian Dawn's SNOW theater mix from Red Alert's snow theater.
 
 Ports RA snow data into TD container formats, following the same principle
 as tools/ra_desert_mix/generate_desert_mix.py (in reverse):
@@ -8,7 +8,7 @@ as tools/ra_desert_mix/generate_desert_mix.py (in reverse):
   identical structure (cell count, unique-image count and Map). Pixels are
   remapped RA palette -> TD snow palette by nearest colour, and the result
   is written as a 32-byte TD icon set.
-- Keyframe SHPs (terrain, smudges, theatre-specific buildings): frames are
+- Keyframe SHPs (terrain, smudges, theater-specific buildings): frames are
   decoded to raw pixels, remapped, and re-encoded all-keyframe.
 - Shapes with no RA snow counterpart that TD needs (winter-only shapes,
   walls, GUN/SAM) are copied from TD's winter/conquer mixes, whose
@@ -479,7 +479,7 @@ def main():
             target.write_bytes(source.read_bytes())
             copied.append(name)
 
-    # 6. Fading tables: _RETRIEVE builds read s*.mrf from the theatre mix.
+    # 6. Fading tables: _RETRIEVE builds read s*.mrf from the theater mix.
     #    snow.pal is byte-identical to winter.pal (and the winter/temperate
     #    tables are byte-identical), so copy winter's tables renamed w* -> s*.
     for source in sorted(Path(args.td_winter_dir).glob("w*.mrf")):
