@@ -130,29 +130,31 @@ void GameOptionsClass::Process(void)
         buttonsel[index] = NULL;
 
         if (Session.Type != GAME_NORMAL && !_constants[index].Multiplay) {
-            continue;
+            // Skirmish is single-player against AI's at heart, so it gets the
+            // Load button as well; live network games must never load a save
+            // mid-session, so the exception is skirmish-only.
+            if (!(Session.Type == GAME_SKIRMISH && text == TXT_LOAD_MISSION)) {
+                continue;
+            }
         }
 
-        if ((Session.Type == GAME_SKIRMISH || Session.Type == GAME_INTERNET) && text == TXT_SAVE_MISSION) {
+        if (Session.Type == GAME_INTERNET && text == TXT_SAVE_MISSION) {
             continue;
         }
 
 #ifdef FIXIT_VERSION_3
-        if (Session.Type != GAME_NORMAL && (num_players < 2) && text == TXT_SAVE_MISSION) {
+        if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && (num_players < 2)
+            && text == TXT_SAVE_MISSION) {
             continue;
         }
 #else
 #ifdef FIXIT_MULTI_SAVE
-        if (Session.Type != GAME_NORMAL && (num_players < 2 || PlayingAgainstVersion == VERSION_RED_ALERT_104)
-            && text == TXT_SAVE_MISSION) {
+        if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH
+            && (num_players < 2 || PlayingAgainstVersion == VERSION_RED_ALERT_104) && text == TXT_SAVE_MISSION) {
             continue;
         }
 #endif // FIXIT_MULTI_SAVE
 #endif
-
-        if (Session.Type == GAME_SKIRMISH && text == TXT_DELETE_MISSION) {
-            continue;
-        }
 
         if (Session.Type != GAME_NORMAL && text == TXT_DELETE_MISSION) {
             text = TXT_RESIGN;
@@ -468,7 +470,7 @@ void GameOptionsClass::Process(void)
 
             case (BUTTON_SAVE):
                 display = true;
-                if (Session.Type == GAME_NORMAL) {
+                if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
                     LoadOptionsClass(LoadOptionsClass::SAVE).Process();
 
                 } else {
