@@ -21,3 +21,5 @@ Only files that do not exist in the official release files are shipped here:
 
 - `hires2.mix`: Flamethrower visuals for the E4 infantry (`fb1.shp`, `fb2.shp`). These shapes exist only in the previously shipped merged `hires1.mix` (not in the official `hires1.mix` from the RTP patch or the 3.03 patch). Cosmetic only - both draw paths NULL-check the shape, so the game runs without them. Created with `nco-mix -c` from the extracted shapes and loaded by name after `HIRES1.MIX` in `redalert/init.cpp`.
 - `desert.mix`: Desert theatre for Red Alert (not in the original game). Manufactured by `tools/ra_desert_mix/generate_desert_mix.py` from Tiberian Dawn's `desert.mix`: TD shapes are pixel-translated into Red Alert's shared palette and re-packed into RA icon-set/SHP formats, only where the destination shape structure matches. Contains `DESERT.PAL` (a copy of `TEMPERAT.PAL`) plus 163 `.des` shapes. Maps use `Theater=DESERT`; see `docs/theatre-porting/README.md` for the porting principle
+- `desert-scrap.mpr`: Test Skirmish map for the Desert theatre (no multiplayer start positions yet), select `Desert SCRAP` from the bottom of the Skirmish list
+
