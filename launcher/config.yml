@@ -180,7 +180,10 @@ RedAlert:
           File: Command & Conquer - Red Alert - Counterstrike (USA) (Track 1).bin
           Checksum: fdc6ff60c52502d722491d37858dda01315e018fbf6caace21e11d129e48b1e1
       SplashScreenFile: SETUP95\\SETUP.BMP
+      RtpPatchFile: SETUP\\INSTALL\\CSTRIKE.RTP
       Provides:
+        _root:
+          - EXPAND.MIX
         COUNTERSTRIKE:
           - MAIN.MIX
     - SortOrder: 4
@@ -200,7 +203,12 @@ RedAlert:
           File: Command & Conquer - Red Alert - The Aftermath (USA) (Track 1).bin
           Checksum: c16c9cd5f893b1790a735fbcffd48e4ffeeb9665515cdc64b6b903c8818ab568
       SplashScreenFile: SETUP95\\SETUP.BMP
+      RtpPatchFile: SETUP\\INSTALL\\PATCH.RTP
       Provides:
+        _root:
+          - EXPAND2.MIX
+          - HIRES1.MIX
+          - LORES1.MIX
         AFTERMATH:
           - MAIN.MIX
   # TODO: SplashScreenUrl, pull image from internet for display during install

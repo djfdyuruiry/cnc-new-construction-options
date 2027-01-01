@@ -24,12 +24,17 @@ public class MediaFireDownloadService
 
     var output = await htmlResponse.Content.ReadAsStringAsync();
 
-    var downloadHtml = output.Split("\n").FirstOrDefault(l => l.Contains("href=\"https://download")) ??
-                       throw new Exception("Unable to parse download URL from MediaFire response");
+    // The download link is the value of the href attribute whose URL starts
+    // with https://download; other quoted attributes (e.g. class) precede it.
+    const string hrefMarker = "href=\"https://download";
+    int urlStart = output.IndexOf(hrefMarker, StringComparison.Ordinal);
+    int urlEnd = urlStart >= 0 ? output.IndexOf('"', urlStart + hrefMarker.Length) : -1;
+    if (urlStart < 0 || urlEnd <= urlStart)
+    {
+      throw new Exception("Unable to parse download URL from MediaFire response");
+    }
 
-    var resolvedDownloadUrl = downloadHtml.Split("\"").Length > 1
-      ? downloadHtml.Split("\"")[1]
-      : throw new Exception("Unable to parse download URL from MediaFire response");
+    var resolvedDownloadUrl = output[(urlStart + "href=\"".Length)..urlEnd];
 
     Console.WriteLine($"Downloading MediaFire file URL: {resolvedDownloadUrl}");
 

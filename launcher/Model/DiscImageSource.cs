@@ -16,6 +16,7 @@ public class DiscImageSource(DiscImage image)
   public GameDataConfig Game { get; set; }
   public string? SplashScreenFile => image.SplashScreenFile;
   public string? SetupPackageFile => image.SetupPackageFile;
+  public string? RtpPatchFile => image.RtpPatchFile;
   public Dictionary<string, List<string>> Provides => image.Provides;
 
   // virtual properties for processing and view models
@@ -25,6 +26,8 @@ public class DiscImageSource(DiscImage image)
   public bool HasSplashScreenFile => !string.IsNullOrWhiteSpace(SplashScreenFile);
   [YamlIgnore]
   public bool HasSetupPackageFile => !string.IsNullOrWhiteSpace(SetupPackageFile);
+  [YamlIgnore]
+  public bool HasRtpPatchFile => !string.IsNullOrWhiteSpace(RtpPatchFile);
 
   public override bool Equals(object? obj) =>
     DisplayNameOrName.Equals((obj as DiscImageSource)?.DisplayNameOrName, StringComparison.Ordinal);

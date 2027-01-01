@@ -2287,6 +2287,12 @@ static void Init_Bootstrap_Mixfiles(void)
             ok1 = MFCD::Cache("HIRES1.MIX");
             assert(ok1);
         }
+        CCFileClass fileHires2Mix("HIRES2.MIX");
+        if (fileHires2Mix.Is_Available()) {
+            new MFCD("HIRES2.MIX", &FastKey);
+            ok1 = MFCD::Cache("HIRES2.MIX");
+            assert(ok1);
+        }
     } else {
         new MFCD("LORES1.MIX", &FastKey);
         ok1 = MFCD::Cache("LORES1.MIX");

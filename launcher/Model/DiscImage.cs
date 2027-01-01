@@ -31,6 +31,7 @@ public class DiscImage : INotifyPropertyChanged
   public DiscImageSourceConfig[] Sources { get; set; }
   public string? SplashScreenFile { get; set; }
   public string? SetupPackageFile { get; set; }
+  public string? RtpPatchFile { get; set; }
   public Dictionary<string, List<string>> Provides { get; set; }
 
   // virtual properties for processing and view models
