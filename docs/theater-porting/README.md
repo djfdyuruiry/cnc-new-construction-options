@@ -81,6 +81,17 @@ new destination types for them, backwards compatibly:
    the slope table uses `AltLand`, all other cells use `Land`, mapped to
    the destination's control-colour indices.
 
+### Terrain types: same pattern
+
+Terrain-only source shapes (trees, rocks) follow the same rules, with two
+differences: terrain art is a keyframe SHP, not an icon set, so it goes
+through the decode/remap/re-encode path; and the destination's
+`TerrainTypeClass` constructor takes an occupy/overlap `_List` pair, so copy
+those lists verbatim from the source type rather than re-deriving them.
+Append `TERRAIN_*` values before `TERRAIN_COUNT` and allocate them in
+`Init_Heap` in exact enum order. A terrain type that is not flagged for the
+new theater simply never gets loaded, which is why the editor shows only
+the flagged types (e.g. one tree) until the rest are added.
 Existing destination types that simply have no source counterpart stay
 unflagged and never load in the new theater. Shapes gated by a bool rather
 than a mask (overlays, smudges, animations, buildings) need a file for
@@ -119,6 +130,13 @@ actual shapes for the theater and re-express them in the destination game.
      replace only the pixel region; for new types, synthesise the header
      and `ColorMap` from the source template's dimensions, land and slope
      data.
+   - In a synthesized header, the first two fields are the pixel size of
+     one unique image and are always 24, 24; the map dimensions belong in
+     the separate `MapWidth`/`MapHeight` pair. Writing the map dimensions
+     into the pixel-size fields does not crash: the renderer then draws
+     each image at the wrong stride and the art looks like random fragments.
+     Verify the header fields of generated files against a known-good
+     destination file before packing.
    - Keyframe SHPs are LCW-compressed, with delta frames referencing
      keyframes. Decode every frame to raw pixels, remap, and re-encode
      (all-keyframe output is valid and simplest).
@@ -141,7 +159,6 @@ and fall back to the theater shape.
 
 English only for now: only the English `SNOWICNH.MIX` is generated (by
 `tools/td_snow_icnh/generate_snow_icnh.py`).
-
 ## Scenario editor entry
 
 The editor is not entered through a scenario, so its entry path needs
@@ -158,6 +175,7 @@ checking separately from normal game starts:
   reopened.
 - Editor previews use the same stamp renderer as the map, so a malformed
   icon-set header shows up there first, as garbage art rather than a crash.
+
 ## Verification
 
 - The mix contains a shape for every flagged template/terrain, every new

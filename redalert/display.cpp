@@ -381,7 +381,7 @@ void DisplayClass::Init_Theater(TheaterType theater)
         if (!theaterload) {
             /*
             ** TheaterBuffer is fixed size (THEATER_BUFFER_SIZE); a larger
-            ** theatre mix (e.g. DESERT.MIX) leaves Data unallocated.
+            ** theater mix (e.g. DESERT.MIX) leaves Data unallocated.
             ** Fall back to a self-allocating cache.
             */
             theaterload = TheaterData->Cache();

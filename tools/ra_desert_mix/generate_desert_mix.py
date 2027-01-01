@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manufacture a Red Alert DESERT theatre from Tiberian Dawn's desert data.
+"""Manufacture a Red Alert DESERT theater from Tiberian Dawn's desert data.
 
 This is a port, not a recolour: TD's desert shapes are taken as the source
 art and re-expressed in Red Alert's palette and container formats.
@@ -14,10 +14,10 @@ art and re-expressed in Red Alert's palette and container formats.
 * Keyframe SHPs (smudges, terrain objects, buildings): decoded (LCW +
   XOR delta), pixel-remapped the same way, and re-encoded as all-keyframe
   shapes.
-* Fallbacks: shapes that are theatre-gated by a bool in the destination
+* Fallbacks: shapes that are theater-gated by a bool in the destination
   code (overlays, animations, buildings, mines) and have no TD desert
   counterpart are copied byte-for-byte from the RA temperate mix, so
-  loading the theatre never hits a missing file.
+  loading the theater never hits a missing file.
 
 Special palette ranges are not remapped by nearest colour: index 0 stays
 0 (transparency), system colours 0-15 stay themselves, and the water
@@ -25,7 +25,7 @@ cycle range maps TD 32-38 -> RA 96-102 (both games animate water with a
 7-colour cycle, at different indices).
 
 DESERT.PAL is a copy of the RA shared palette, packed inside DESERT.MIX:
-DisplayClass::Init_Theater caches the theatre mix first, then retrieves
+DisplayClass::Init_Theater caches the theater mix first, then retrieves
 "<Root>.PAL" via MFCD::Retrieve, which only searches cached mixes.
 
 Usage:
@@ -430,7 +430,7 @@ def main():
     # generator emits RA icon sets under new IniNames ("D" + TD name) and the
     # destination code gains matching TEMPLATE_DESERT_* types.
     # parse_td_desert_templates only matches templates flagged THEATERF_DESERT
-    # alone; these three are flagged for several theatres but their RA
+    # alone; these three are flagged for several theaters but their RA
     # counterparts differ structurally (SH17, SH18) or in unique count (P07),
     # so they still need new types. Values are from TD's cdata.cpp.
     extra_templates = {
@@ -453,7 +453,7 @@ def main():
         target.write_bytes(result)
         converted.append(target.name[:-4])
 
-    # 2. Fallbacks: theatre-gated shapes with no TD desert counterpart.
+    # 2. Fallbacks: theater-gated shapes with no TD desert counterpart.
     for name in sorted(FALLBACK_NAMES):
         source = Path(args.ra_dir) / f"{name}.tem"
         target = out_dir / f"{name}.des"
