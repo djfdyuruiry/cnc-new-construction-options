@@ -129,6 +129,35 @@ actual shapes for the theatre and re-express them in the destination game.
    theatre mix through a fixed-size buffer, either size the buffer above the
    mix's data size or fall back to a self-allocating cache on failure.
 
+## Hi-res cameo mixes (Tiberian Dawn only)
+
+The hi-res cameo mix (`<Root>ICNH.MIX`) holds 64x48 single-frame cameos for
+buildable types, one per type, named `<CameoName>ICNH.<Suffix>`. The same
+basenames appear in every theatre's mix; winter and temperate are
+byte-identical, so a new theatre whose palette matches winter's can reuse
+winter's cameos renamed to the new suffix (the same palette-identical
+fallback as the theatre mix). Civilian houses have no cameo in any theatre
+and fall back to the theatre shape.
+
+English only for now: only the English `SNOWICNH.MIX` is generated (by
+`tools/td_snow_icnh/generate_snow_icnh.py`).
+
+## Scenario editor entry
+
+The editor is not entered through a scenario, so its entry path needs
+checking separately from normal game starts:
+
+- `Debug_Map` is tested once before the main-menu loop. If a menu entry
+  sets it, the default-scenario selection must be made again after the
+  loop exits, or the scenario load runs with an empty scenario name.
+- The placeable-object list is built from types that currently have image
+  data (`Prep_For_Add` skips types whose `ImageData` is NULL), rebuilt on
+  scenario load and when the placement dialog opens. Changing theatre in
+  the scenario dialog re-initialises the type classes but does not rebuild
+  the list, so previews can lag one theatre behind until the dialog is
+  reopened.
+- Editor previews use the same stamp renderer as the map, so a malformed
+  icon-set header shows up there first, as garbage art rather than a crash.
 ## Verification
 
 - The mix contains a shape for every flagged template/terrain, every new
