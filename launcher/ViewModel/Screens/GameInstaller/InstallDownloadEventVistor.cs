@@ -12,7 +12,7 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
 {
   private Action<string>? _installLogCallback;
   private ItemToBeInstalled<DiscImageSource>? _currentDiscImage;
-  private ItemToBeInstalled<ZipUrlSpec>? _currentZip;
+  private ModOrAddonItem? _currentModOrAddon;
 
   public void SetInstallLogCallback(Action<string> callback)
   {
@@ -95,9 +95,9 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
   {
     AppendToInstallLog($"Starting zip url download: {e.Spec.Url}");
 
-    _currentZip = host.ModsAndAddons!.FirstOrDefault(z => Equals(z.Item, e.Spec));
+    _currentModOrAddon = host.ModsAndAddons!.FirstOrDefault(m => Equals(m.Spec, e.Spec));
 
-    if (_currentZip is null)
+    if (_currentModOrAddon is null)
     {
       Console.Error.WriteLine(
         $"WARN: {nameof(StartZipUrlDownloadEvent)} received with zip spec {e.Spec.DisplayNameOrName} " +
@@ -106,24 +106,59 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentZip.Installing = true;
+    _currentModOrAddon.Installing = true;
   }
 
   public void Visit(FinishZipUrlDownloadEvent e)
   {
     AppendToInstallLog($"Zip url download complete: {e.Spec.Url}");
 
-    if (_currentZip is null)
+    if (_currentModOrAddon is null)
     {
       Console.Error.WriteLine(
-        $"WARN: {nameof(FinishZipUrlDownloadEvent)} received but {nameof(_currentZip)} is null"
+        $"WARN: {nameof(FinishZipUrlDownloadEvent)} received but {nameof(_currentModOrAddon)} is null"
       );
       return;
     }
 
-    _currentZip.Installing = false;
-    _currentZip.Installed = true;
-    _currentZip.Errored = false;
+    _currentModOrAddon.Installing = false;
+    _currentModOrAddon.Installed = true;
+    _currentModOrAddon.Errored = false;
+  }
+
+  public void Visit(StartInnoSetupArchiveDownloadEvent e)
+  {
+    AppendToInstallLog($"Starting Inno Setup archive download: {e.Archive.DisplayNameOrName}");
+
+    _currentModOrAddon = host.ModsAndAddons!.FirstOrDefault(m => Equals(m.Spec, e.Archive));
+
+    if (_currentModOrAddon is null)
+    {
+      Console.Error.WriteLine(
+        $"WARN: {nameof(StartInnoSetupArchiveDownloadEvent)} received with archive {e.Archive.DisplayNameOrName} " +
+        $"that was not found in view model property '{nameof(host.ModsAndAddons)}'"
+      );
+      return;
+    }
+
+    _currentModOrAddon.Installing = true;
+  }
+
+  public void Visit(FinishInnoSetupArchiveDownloadEvent e)
+  {
+    AppendToInstallLog($"Inno Setup archive download complete: {e.Archive.DisplayNameOrName}");
+
+    if (_currentModOrAddon is null)
+    {
+      Console.Error.WriteLine(
+        $"WARN: {nameof(FinishInnoSetupArchiveDownloadEvent)} received but {nameof(_currentModOrAddon)} is null"
+      );
+      return;
+    }
+
+    _currentModOrAddon.Installing = false;
+    _currentModOrAddon.Installed = true;
+    _currentModOrAddon.Errored = false;
   }
 
   // error handling
@@ -140,11 +175,11 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
 
     host.HasErrored = true;
 
-    if (_currentZip is not null)
+    if (_currentModOrAddon is not null)
     {
-      _currentZip.Installing = false;
-      _currentZip.Installed = false;
-      _currentZip.Errored = true;
+      _currentModOrAddon.Installing = false;
+      _currentModOrAddon.Installed = false;
+      _currentModOrAddon.Errored = true;
       return;
     }
 

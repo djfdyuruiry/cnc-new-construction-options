@@ -22,6 +22,8 @@ public interface IDownloadEventVisitor : IVisitor
   // Mods/addons install
   void Visit(StartZipUrlDownloadEvent e);
   void Visit(FinishZipUrlDownloadEvent e);
+  void Visit(StartInnoSetupArchiveDownloadEvent e);
+  void Visit(FinishInnoSetupArchiveDownloadEvent e);
 
   // see: launcher/Service/NcoReleaseService.cs
   void Visit(FetchNcoReleaseEvent e);

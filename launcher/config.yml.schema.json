@@ -72,6 +72,10 @@
           "Binary": {
             "type": "string"
           },
+          "TdUnofficalPatchLink": {
+            "type": "string",
+            "format": "uri"
+          },
           "DiscImages": {
             "type": "array",
             "items": {
@@ -168,6 +172,62 @@
                 }
               },
               "required": ["SortOrder", "Name", "Url", "ProvidesFilesEndingWith", "Checksum"]
+            }
+          },
+          "InnoSetupArchives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "SortOrder": {
+                  "type": "integer"
+                },
+                "Name": {
+                  "type": "string"
+                },
+                "DisplayName": {
+                  "type": "string"
+                },
+                "Sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "SortOrder": {
+                        "type": "integer"
+                      },
+                      "Name": {
+                        "type": "string"
+                      },
+                      "DisplayName": {
+                        "type": "string"
+                      },
+                      "Url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "File": {
+                        "type": "string"
+                      },
+                      "Checksum": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["SortOrder", "Name", "DisplayName", "Url", "File", "Checksum"]
+                  }
+                },
+                "Provides": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "InfoUrl": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": ["SortOrder", "Name", "Sources", "Provides"]
             }
           }
         },

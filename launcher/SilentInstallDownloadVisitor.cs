@@ -59,6 +59,10 @@ internal class SilentInstallDownloadVisitor : IDownloadEventVisitor
 
   public void Visit(FinishZipUrlDownloadEvent e) => LogInstallMessage($"Zip url download complete: {e.Spec.Url}");
 
+  public void Visit(StartInnoSetupArchiveDownloadEvent e) => LogInstallMessage($"Starting Inno Setup archive download: {e.Archive.DisplayNameOrName}");
+
+  public void Visit(FinishInnoSetupArchiveDownloadEvent e) => LogInstallMessage($"Inno Setup archive download complete: {e.Archive.DisplayNameOrName}");
+
   // error handling
   public void Visit(DownloadFallbackEvent e) =>
     LogInstallErrorMessage($"Primary game data source '{e.FailedSource.DisplayName}' failed, falling back to " +

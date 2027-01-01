@@ -50,6 +50,7 @@
     <PackageReference Include="Blake3" Version="3.1.0" />
     <PackageReference Include="DiscUtils" Version="0.16.13" />
     <PackageReference Include="DotNet.Bundle" Version="0.9.13" />
+    <PackageReference Include="LZMA-SDK" Version="22.1.1" />
     <PackageReference Include="PowerArgs" Version="4.0.3" />
     <PackageReference Include="RestSharp" Version="114.1.0" />
     <PackageReference Include="SharpCompress" Version="0.50.12" />

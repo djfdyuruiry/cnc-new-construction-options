@@ -54,7 +54,7 @@
           <StackPanel Grid.Column="1" >
             <!-- mods/addons -->
             <TextBlock Classes="h2"
-                       IsVisible="{Binding !!ModsAndAddons.Count}"
+                       IsVisible="{Binding HasModsOrArchives}"
                        Margin="0,0,0,15">
               Mods/Addons
             </TextBlock>
@@ -67,7 +67,7 @@
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                     <TextBlock Classes="p" Text="•"/>
                     <TextBlock Classes="p"
-                               Text="{Binding Item.DisplayNameOrName}"
+                               Text="{Binding DisplayName}"
                                Margin="0,0,5,0"/>
                     <Image IsVisible="{Binding Installing}"
                            anim:ImageBehavior.AnimatedSource="avares://NCO Launcher/img/install.gif"

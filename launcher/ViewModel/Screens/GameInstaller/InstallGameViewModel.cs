@@ -32,7 +32,8 @@ public class InstallGameViewModel : ScreenViewModelBase
   private bool _hasErrored;
   private bool _installFinished;
   private IList<ItemToBeInstalled<DiscImageSource>>? _discImages;
-  private IList<ItemToBeInstalled<ZipUrlSpec>>? _modsAndAddons;
+  private IList<ModOrAddonItem>? _modsAndAddons;
+  private bool _hasModsOrArchives;
   private ItemToBeInstalled<NewConstructionOptions>? _nco;
   private ItemToBeInstalled<NewConstructionOptions>? _ncoLauncher;
 
@@ -72,10 +73,17 @@ public class InstallGameViewModel : ScreenViewModelBase
     set => this.RaiseAndSetIfChanged(ref _discImages, value);
   }
 
-  public IList<ItemToBeInstalled<ZipUrlSpec>>? ModsAndAddons
+  // mods/addons grouped by game, in game display order (Tiberian Dawn before Red Alert)
+  public IList<ModOrAddonItem>? ModsAndAddons
   {
     get => _modsAndAddons;
     set => this.RaiseAndSetIfChanged(ref _modsAndAddons, value);
+  }
+
+  public bool HasModsOrArchives
+  {
+    get => _hasModsOrArchives;
+    set => this.RaiseAndSetIfChanged(ref _hasModsOrArchives, value);
   }
 
   public ItemToBeInstalled<NewConstructionOptions>? Nco
@@ -134,9 +142,14 @@ public class InstallGameViewModel : ScreenViewModelBase
       .ToList();
 
     ModsAndAddons = _configService.Config
-      .EnabledZipUrlSpecs
-      .Select(ItemToBeInstalled<ZipUrlSpec>.Build)
+      .EnabledGames
+      .SelectMany(game =>
+        game.EnabledZipUrlSpecs.Select(ModOrAddonItem.Build)
+          .Concat(game.EnabledInnoSetupArchiveSpecs.Select(ModOrAddonItem.Build))
+      )
       .ToList();
+
+    HasModsOrArchives = (ModsAndAddons?.Count ?? 0) > 0;
 
     Nco = ItemToBeInstalled<NewConstructionOptions>.Build(_configService.Config.Nco);
     NcoLauncher = ItemToBeInstalled<NewConstructionOptions>.Build(new NewConstructionOptions());

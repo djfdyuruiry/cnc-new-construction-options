@@ -34,7 +34,7 @@
       </StackPanel>
 
       <TextBlock Classes="h2"
-                 IsVisible="{Binding !!Config.TiberianDawn.ZipUrlSpecs.Count}"
+                 IsVisible="{Binding Config.TiberianDawn.HasModsOrArchives}"
                  Grid.Row="1"
                  Grid.Column="0">
         Tiberian Dawn Mods/Addons
@@ -55,6 +55,24 @@
                   Info
                 </HyperlinkButton>
               </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <HyperlinkButton Classes="p-large"
+                         IsVisible="{Binding !!Config.TiberianDawn.InnoSetupArchiveSpecs.Count}"
+                         NavigateUri="{Binding Config.TiberianDawn.TdUnofficalPatchLink}"
+                         Margin="0,15,0,0"
+                         Content="C&amp;C Unofficial Patch (Nyerguds)"/>
+
+        <ItemsControl ItemsSource="{Binding Path=Config.TiberianDawn.InnoSetupArchiveSpecs, Mode=TwoWay}"
+                      IsEnabled="{Binding Config.TiberianDawn.Enabled}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <CheckBox Classes="node"
+                        Content="{Binding DisplayNameOrName}"
+                        IsChecked="{Binding Path=Enabled, Mode=TwoWay}"
+                        Margin="5"/>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -79,7 +97,7 @@
       </StackPanel>
 
       <TextBlock Classes="h2"
-                 IsVisible="{Binding !!Config.RedAlert.ZipUrlSpecs.Count}"
+                 IsVisible="{Binding Config.RedAlert.HasModsOrArchives}"
                  Grid.Row="1"
                  Grid.Column="1">
         Red Alert Mods/Addons

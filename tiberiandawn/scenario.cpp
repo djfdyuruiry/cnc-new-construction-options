@@ -904,8 +904,8 @@ void Fixup_Scenario(void)
 #ifdef REMASTER_BUILD
     auto patsux_scenario = 72;
 #else
-    // use id for modified scenario in resources/data/td/sc-psx-n64.mix
-    auto patsux_scenario = 54;
+    // use id for modified scenario in sc-psx.mix (C&C Unofficial Patch 1.06)
+    auto patsux_scenario = 33;
 #endif
 
     if (GameToPlay == GAME_NORMAL && Scen.Scenario == patsux_scenario) {

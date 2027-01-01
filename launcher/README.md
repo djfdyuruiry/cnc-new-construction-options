@@ -114,7 +114,7 @@ graph TD
 - [`tools/runtimes/win-x64/native/create-or-update-shortcut.ps1`](`tools/runtimes/win-x64/native/create-or-update-shortcut.ps1`) is a powershell script to create Windows shortcuts
 - [`tools/runtimes/linux-x64/native/nco.desktop`](tools/runtimes/linux-x64/native/nco.desktop) template for game shortcuts under Linux (GNOME/KDE etc.) - [freedesktop spec](https://specifications.freedesktop.org/desktop-entry-spec/latest/index.html#introduction) compliant
 
-# InstallShield Archives
+## InstallShield Archives
 
 C&C Gold ships some mix files inside an archive file, created for the InstallShield installer the CD-ROM uses to install the game. There is a `InstallShieldExtractor` class that streams entries from the ISO disc image. It is a heavily modified version of the OpenRA source file (InstallShieldPackage)[https://github.com/OpenRA/OpenRA/blob/bleed/OpenRA.Mods.Common/FileSystem/InstallShieldPackage.cs]
 
@@ -125,4 +125,10 @@ Red Alert: Counterstrike & Red Alert: Aftermath CD-ROMs shipped game data only i
 The launcher streams the raw (ADD) entries out of the `.rtp` file opened directly from the ISO disc image (no intermediate file), via `RtpPatchFileExtractor`. A disc image opts in with `RtpPatchFile` (the path of the `.rtp` inside the image), and `Provides` entries that are not files on the disc itself are looked up inside the patch.
 
 The `.rtp` format was reverse-engineered from the patcher binary shipped on the expansion pack CD-ROMs; the format is documented in [`docs/rtp/README.md`](../docs/rtp/README.md) (undiscovered parts, such as the `MODIFY` delta encoding, are marked unknown). Extracted files were verified against the Red Alert 3.03 patch data: the mixes extracted from the `.rtp` files are byte-identical to the ones shipped in that release.
+
+## InnoSetup Extractor
+
+The Launcher supports installing elements of the Command & Conquer Unofficial Patch 1.06 by Nyerguds, which is packaged as a windows installer using InnoSetup. An extractor class based on existing open source projects can be found in `InnoSetupExtractor`. This can find files by name inside the archive and write them to disk.
+
+`innoextract` source: https://github.com/dscharrer/innoextract
 
