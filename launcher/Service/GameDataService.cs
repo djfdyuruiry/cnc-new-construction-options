@@ -15,6 +15,7 @@ using CNC.NCO.Launcher.Config;
 using CNC.NCO.Launcher.Model;
 using CNC.NCO.Launcher.Model.Events.Download;
 using CNC.NCO.Launcher.Util;
+using InnoSetupExtractor;
 
 namespace CNC.NCO.Launcher.Service;
 
@@ -117,6 +118,139 @@ public class GameDataService(
     }
 
     downloadEventVisitor.Visit(new FinishZipUrlDownloadEvent(zip));
+  }
+
+  private async Task FetchInnoSetupArchiveIfMissing(
+    InnoSetupArchiveSpec archive,
+    string archivePath,
+    IDownloadEventVisitor downloadEventVisitor
+  )
+  {
+    if (
+      await HashingUtils.FileChecksumIsValid(
+        archivePath,
+        archive.PrimarySource.Checksum,
+        deleteInvalidFiles: true
+      )
+    )
+    {
+      return;
+    }
+
+    // try each source in turn until one downloads and validates
+    Exception? lastException = null;
+    foreach (var source in archive.OrderedSources)
+    {
+      try
+      {
+        using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
+        // some servers reject requests without a User-Agent
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("NCO-Launcher");
+        using var response = await client.GetAsync(source.Url, HttpCompletionOption.ResponseHeadersRead);
+
+        response.EnsureSuccessStatusCode();
+
+        // close the write stream before validating the checksum
+        {
+          await using var responseStream = await response.Content.ReadAsStreamAsync();
+          await using var archiveFile = File.Open(archivePath, FileMode.Create, FileAccess.Write);
+          await responseStream.CopyToAsync(archiveFile);
+        }
+
+        if (
+          await HashingUtils.FileChecksumIsValid(
+            archivePath,
+            source.Checksum,
+            deleteInvalidFiles: true
+          )
+        )
+        {
+          return;
+        }
+
+        throw new InvalidDataException(
+          "Downloaded archive file was corrupt. Check source website is working and internet connection is OK, then try again"
+        );
+      }
+      catch (Exception ex)
+      {
+        lastException = ex;
+        Console.Error.WriteLine($"WARN: Failed to fetch Inno Setup archive '{archive.Name}' from {source.Url}: {ex.Message}");
+      }
+    }
+
+    throw new GameDataDownloadException(
+      $"Failed to fetch Inno Setup archive '{archive.Name}' from any source",
+      lastException
+    );
+  }
+
+  private async Task ExtractGameInnoSetupArchiveFiles(
+    InnoSetupArchiveSpec archive,
+    IDownloadEventVisitor downloadEventVisitor,
+    string installPath
+  )
+  {
+    Console.WriteLine($"Extracting files from Inno Setup archive: {archive.Name}");
+
+    downloadEventVisitor.Visit(new StartInnoSetupArchiveDownloadEvent(archive));
+
+    var downloadPath = Path.Join(paths.NcoCachePath, archive.Name);
+    Directory.CreateDirectory(downloadPath);
+
+    var archivePath = Path.Join(downloadPath, archive.PrimarySource.File);
+
+    try
+    {
+      await FetchInnoSetupArchiveIfMissing(archive, archivePath, downloadEventVisitor);
+    }
+    catch (Exception ex)
+    {
+      throw new GameDataDownloadException(
+        $"Failed to fetch Inno Setup archive '{archive.Name}' from: {archive.PrimarySource.Url}",
+        ex
+      );
+    }
+
+    // extract the provided files from the installer into the cache
+    try
+    {
+      await using var archiveStream = File.OpenRead(archivePath);
+      using var package = new InnoSetupPackage(archiveStream, archive.PrimarySource.File);
+
+      foreach (var file in archive.Provides)
+      {
+        using var extracted = package.GetStream(file)
+          ?? throw new InvalidDataException($"File '{file}' not found in Inno Setup archive '{archive.Name}'");
+
+        var destPath = Path.Join(downloadPath, file.ToLowerInvariant());
+
+        await using var destFile = File.Open(destPath, FileMode.OpenOrCreate, FileAccess.Write);
+        await extracted.CopyToAsync(destFile);
+
+        downloadEventVisitor.Visit(new WriteGameDataFileEvent(file, destPath));
+      }
+    }
+    catch (Exception ex)
+    {
+      throw new GameDataDownloadException(
+        $"Failed to extract files from Inno Setup archive '{archive.Name}'",
+        ex
+      );
+    }
+
+    foreach (var file in archive.Provides)
+    {
+      var cachedPath = Path.Join(downloadPath, file.ToLowerInvariant());
+      var destPath = Path.Join(installPath, file.ToLowerInvariant());
+
+      File.Copy(cachedPath, destPath, true);
+
+      downloadEventVisitor.Visit(new WriteGameDataFileEvent(file, destPath));
+    }
+
+    downloadEventVisitor.Visit(new FinishInnoSetupArchiveDownloadEvent(archive));
   }
 
   private async Task ScanDiscImageFiles(
@@ -411,6 +545,11 @@ public class GameDataService(
         foreach (var zipUrl in game.EnabledZipUrlSpecs)
         {
           await ExtractGameZipUrlFiles(zipUrl, downloadEventVisitor, installPath);
+        }
+
+        foreach (var innoSetupArchive in game.EnabledInnoSetupArchiveSpecs)
+        {
+          await ExtractGameInnoSetupArchiveFiles(innoSetupArchive, downloadEventVisitor, installPath);
         }
 
         downloadEventVisitor.Visit(new FinishDownloadGameDataEvent(game));

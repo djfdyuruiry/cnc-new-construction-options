@@ -29,4 +29,7 @@ public class LauncherConfig
 
   [YamlIgnore]
   public IEnumerable<ZipUrlSpec> EnabledZipUrlSpecs => EnabledGames.SelectMany(g => g.EnabledZipUrlSpecs);
+
+  [YamlIgnore]
+  public IEnumerable<InnoSetupArchiveSpec> EnabledInnoSetupArchiveSpecs => EnabledGames.SelectMany(g => g.EnabledInnoSetupArchiveSpecs);
 }

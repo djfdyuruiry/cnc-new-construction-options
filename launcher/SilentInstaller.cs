@@ -91,6 +91,8 @@ internal class SilentInstaller
     configService.Config.TiberianDawn.Enabled = _config.InstallTd;
     configService.Config.RedAlert.Enabled = _config.InstallRa;
     configService.Config.RedAlert.ZipUrlSpecs.ForEach(s => s.Enabled = _config.InstallRaTheLostFiles);
+    // Console Missions rides along with Tiberian Dawn by default (unlike TLF, which is opt-in due to size)
+    configService.Config.TiberianDawn.InnoSetupArchiveSpecs.ForEach(a => a.Enabled = _config.InstallTd);
   }
 
   private async Task ErrorAndExit(string error)

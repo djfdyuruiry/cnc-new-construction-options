@@ -21,6 +21,7 @@ TiberianDawn:
   NcoZipPath: td
   InstallPostfix: tiberian-dawn
   Binary: nco-td
+  TdUnofficalPatchLink: http://nyerguds.arsaneus-design.com/cnc95upd/cc95p106/
   DiscImages:
     - SortOrder: 1
       Name: GDI
@@ -108,6 +109,22 @@ TiberianDawn:
           - MOVIES.MIX
           - SCORES.MIX
   ZipUrls: []
+  InnoSetupArchives:
+    - SortOrder: 1
+      Name: ConsoleMissions
+      DisplayName: Console Missions
+      Sources:
+        - SortOrder: 1
+          Name: nyergud
+          DisplayName: Nyergud's C&C95 Updates
+          Url: http://nyerguds.arsaneus-design.com/cnc95upd/cc95p106/cc95v106c_r3_u6.exe
+          File: cc95v106c_r3_u6.exe
+          Checksum: a1dfea54de76ef877db9341363ab179c34666389c92e4c782f0642ac644b7784
+      Provides:
+        - sc-000.mix
+        - sc-001.mix
+        - sc-psx.mix
+        - sc-n64.mix
 
 RedAlert:
   SortOrder: 2
@@ -220,4 +237,4 @@ RedAlert:
       Url: https://www.mediafire.com/download/4b767436vd2et54/ra_TLF_Videos_v3-en.zip
       ProvidesFilesEndingWith: .MIX
       Checksum: af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
-      InfoUrl: https://github.com/djfdyuruiry/cnc-new-construction-options/wiki/2c.Red-Alert-Enhancements
+      InfoUrl: https://github.com/djfdyuruiry/cnc-new-construction-options/wiki/2c.Red-Alert-Enhancements#red-alert-the-lost-files

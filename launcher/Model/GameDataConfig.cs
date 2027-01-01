@@ -13,6 +13,7 @@ public class GameDataConfig : INotifyPropertyChanged
 {
   private bool _enabled;
   private ZipUrlSpec[]? _zipUrls;
+  private InnoSetupArchiveSpec[]? _innoSetupArchives;
 
   public int SortOrder { get; set; }
   public string Name { get; set; }
@@ -21,6 +22,9 @@ public class GameDataConfig : INotifyPropertyChanged
   public string InstallPostfix { get; set; }
   public string Binary { get; set; }
   public DiscImage[] DiscImages { get; set; }
+
+  // link to the C&C Unofficial Patch download page (Tiberian Dawn only)
+  public string? TdUnofficalPatchLink { get; set; }
 
   public ZipUrlSpec[]? ZipUrls
   {
@@ -31,6 +35,19 @@ public class GameDataConfig : INotifyPropertyChanged
       {
         z.Game = this;
         return z;
+      }).ToArray();
+    }
+  }
+
+  public InnoSetupArchiveSpec[]? InnoSetupArchives
+  {
+    get => _innoSetupArchives;
+    set
+    {
+      _innoSetupArchives = value?.Select(a =>
+      {
+        a.Game = this;
+        return a;
       }).ToArray();
     }
   }
@@ -90,6 +107,15 @@ public class GameDataConfig : INotifyPropertyChanged
 
   [YamlIgnore]
   public IList<ZipUrlSpec> EnabledZipUrlSpecs => ZipUrlSpecs.Where(z => z.Enabled).ToList();
+
+  [YamlIgnore]
+  public IList<InnoSetupArchiveSpec> InnoSetupArchiveSpecs => (InnoSetupArchives ?? []).OrderBy(a => a.SortOrder).ToList();
+
+  [YamlIgnore]
+  public IList<InnoSetupArchiveSpec> EnabledInnoSetupArchiveSpecs => InnoSetupArchiveSpecs.Where(a => a.Enabled).ToList();
+
+  [YamlIgnore]
+  public bool HasModsOrArchives => ZipUrlSpecs.Count > 0 || InnoSetupArchiveSpecs.Count > 0;
 
   [YamlIgnore]
   public string PlatformBinary => OperatingSystem.IsWindows() ? $"{Binary}.exe" : Binary;
