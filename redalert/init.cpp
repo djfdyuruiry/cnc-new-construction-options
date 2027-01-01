@@ -440,6 +440,9 @@ bool Select_Game(bool fade)
         SEL_START_NEW_GAME,   // start a new game
         SEL_LOAD_MISSION,     // load a saved game
         SEL_MULTIPLAYER_GAME, // play modem/null-modem/network game
+#ifdef SCENARIO_EDITOR
+        SEL_MAP_EDITOR,       // open map editor mode
+#endif
         SEL_INTRO,            // couch-potato mode
         SEL_EXIT,             // exit to DOS
         SEL_FAME,             // view the hall o' fame
@@ -456,6 +459,9 @@ bool Select_Game(bool fade)
 #endif
         SEL_LOAD_MISSION,     // load a saved game
         SEL_MULTIPLAYER_GAME, // play modem/null-modem/network game
+#ifdef SCENARIO_EDITOR
+        SEL_MAP_EDITOR,       // open map editor mode
+#endif
         SEL_INTRO,            // couch-potato mode
         SEL_EXIT,             // exit to DOS
         SEL_FAME,             // view the hall o' fame
@@ -977,6 +983,18 @@ bool Select_Game(bool fade)
                 }
                 break;
 
+#ifdef SCENARIO_EDITOR
+            /*
+            **	Map Editor mode
+            */
+            case SEL_MAP_EDITOR:
+                Debug_Map = true;      // Enable editor mode
+                Debug_Unshroud = true; // Reveal entire map
+
+                process = false;
+                break;
+#endif
+
             /*
             **	Play a VQ
             */
@@ -1102,11 +1120,14 @@ bool Select_Game(bool fade)
     **	Skip this if we've already loaded a save-game.
     */
     if (!gameloaded && !Session.LoadGame) {
-        //		if (Debug_Map) {
-        //			Set_Scenario_Name(Scen.ScenarioName, Scen.Scenario, Scen.ScenPlayer, Scen.ScenDir, SCEN_VAR_A);
-        //		}  else {
-        //			Set_Scenario_Name(Scen.ScenarioName, Scen.Scenario, Scen.ScenPlayer, Scen.ScenDir);
-        //		}
+        /*
+        ** Editor mode (selected from the main menu or via an editor code)
+        ** loads a default scenario. The else branch above only runs when
+        ** Debug_Map was already set on entry, so set it here too.
+        */
+        if (Debug_Map) {
+            Scen.Set_Scenario_Name("SCG01EA.INI");
+        }
 
         /*
         ** Start_Scenario() changes the palette; so, fade out & clear the screen
@@ -1120,7 +1141,6 @@ bool Select_Game(bool fade)
             VisiblePage.Clear();
         }
         Show_Mouse();
-        // Mono_Printf("About to call Start Scenario with %s\n", Scen.ScenarioName);
         if (!Start_Scenario(Scen.ScenarioName)) {
             return (false);
         }

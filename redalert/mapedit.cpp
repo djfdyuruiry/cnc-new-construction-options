@@ -2142,15 +2142,31 @@ void MapEditClass::Read_INI(CCINIClass& ini)
     /*
     **	Invoke parent's Read_INI
     */
-    Mono_Printf("We are in Read_INI\n");
-
     MouseClass::Read_INI(ini);
     BaseGauge->Set_Value(Scen.Percent);
 
-    Mono_Clear_Screen();
-    Mono_Printf("Scen.Percent = %d", Scen.Percent);
+    /*
+    **	Initialize addable objects list, required due to possible theater change.
+    **	Prep_For_Add only lists types with image data for the current theater,
+    **	so desert templates appear only once DESERT is selected.
+    */
+    Clear_List();
+    TemplateTypeClass::Prep_For_Add();
+    OverlayTypeClass::Prep_For_Add();
+    SmudgeTypeClass::Prep_For_Add();
+    TerrainTypeClass::Prep_For_Add();
+    UnitTypeClass::Prep_For_Add();
+    InfantryTypeClass::Prep_For_Add();
+    VesselTypeClass::Prep_For_Add();
+    BuildingTypeClass::Prep_For_Add();
+    AircraftTypeClass::Prep_For_Add();
 
-    //	BaseGauge->Set_Value(Scen.Percent);
+    /*
+    **	Compute offset of each class type in the Objects array
+    */
+    for (int i = 0; i < NUM_EDIT_CLASSES; i++) {
+        TypeOffset[i] = i == 0 ? 0 : TypeOffset[i - 1] + NumType[i - 1];
+    }
 }
 
 void MapEditClass::Write_INI(CCINIClass& ini)

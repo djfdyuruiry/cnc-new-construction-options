@@ -19,17 +19,16 @@ function main() {
   fi
 
   if [ -z "${preset}" ]; then
-    preset="nco-red-alert-debug"
+    preset="red-alert-debug"
   fi
 
   if [[ "${build_type}" =~ ^(Debug|RelWithDebInfo)$ ]]; then
     # custom build preset passed, remove it before forwarding args to game
     shift
-  elif [[ "${preset}" =~ ^nco.* ]]; then
-    build_type="RelWithDebInfo"
+  elif [[ "${preset}" =~ ^.+-debug$ ]]; then
+    build_type="Debug"
   else
-    # not a build type, don't pass to the build script
-    build_type=""
+    build_type="RelWithDebInfo"
   fi
 
   "${script_path}/1.build.sh" "${preset}" "${build_type}"
@@ -48,11 +47,16 @@ function main() {
     prefix_command="perf record"
   fi
 
+  local run_start_epoch
+  run_start_epoch="$(date +%s)"
+
   # run with debug logging and capture profiling info
   NCO_LOG_LEVEL="debug" ${prefix_command} ./nco-ra-dev "$@" || {
     exit_code="$?"
     log_error "Game finished with non-zero exit code: ${exit_code}"
   }
+
+  check_for_core_dump "nco-ra-dev" "${exit_code}" "${run_start_epoch}"
 
   log_warning "View full game log: $(pwd)/nco.log"
 

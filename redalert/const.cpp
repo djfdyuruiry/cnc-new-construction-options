@@ -559,6 +559,7 @@ TheaterDataType const Theaters[THEATER_COUNT] = {
     {"TEMPERATE", "TEMPERAT", "TEM"},
     {"SNOW", "SNOW", "SNO"},
     {"INTERIOR", "INTERIOR", "INT"},
+    {"DESERT", "DESERT", "DES"},
 };
 
 unsigned char const RemapCiv2[256] = {

@@ -155,6 +155,7 @@ void CNC_Editor_Load_Mix_Files()
         "SNOW.MIX",
         "TEMPERAT.MIX",
         "INTERIOR.MIX",
+        "DESERT.MIX",
     };
 
     int count = sizeof(MixFileNames) / sizeof(MixFileNames[0]);
