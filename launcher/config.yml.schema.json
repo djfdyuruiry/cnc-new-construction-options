@@ -120,6 +120,9 @@
                 "SetupPackageFile": {
                   "type": "string"
                 },
+                "RtpPatchFile": {
+                  "type": "string"
+                },
                 "Provides": {
                   "type": "object",
                   "patternProperties": {

@@ -139,6 +139,7 @@ void CNC_Editor_Load_Mix_Files()
         "EXPAND2.MIX",
         "EXPAND.MIX",
         "HIRES1.MIX",
+        "HIRES2.MIX",
         //"LORES1.MIX"
 
         "GENERAL.MIX",

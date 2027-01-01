@@ -9,3 +9,4 @@ This directory holds technical documentation on various New Construction Options
 - [Save Game Formats](saveload/design.md) - JSON save format design and the original binary format
 - [Multiplayer Dialogs](multiplayer-dialogs) - Skirmish and multiplayer dialog design notes and screenshots
 - [Rules Editor](rules-editor) - Rules editor layout design
+- [RTPatch `.rtp` Format](rtp/README.md) - RTPatch patch file format (partial; undiscovered parts marked unknown)

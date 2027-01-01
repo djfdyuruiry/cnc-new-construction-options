@@ -18,9 +18,6 @@
 
 ## `ra`
 
-> Counterstrike/Aftermath game data is included here because original game CDs include these files inside an RTP patch file (not worth parsing and extracting undocumented format)
+Only files that do not exist in the official release files are shipped here:
 
-- `conquer.eng`: Aftermath strings file (forces Aftermath version to be used)
-- `expand.mix`: Counterstrike expansion MIX file
-- `expand2.mix`: Aftermath expansion MIX file
-- `hires1.mix`: Aftermath resource MIX file
+- `hires2.mix`: Flamethrower visuals for the E4 infantry (`fb1.shp`, `fb2.shp`). These shapes exist only in the previously shipped merged `hires1.mix` (not in the official `hires1.mix` from the RTP patch or the 3.03 patch). Cosmetic only - both draw paths NULL-check the shape, so the game runs without them. Created with `nco-mix -c` from the extracted shapes and loaded by name after `HIRES1.MIX` in `redalert/init.cpp`.

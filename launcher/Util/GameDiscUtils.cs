@@ -33,6 +33,26 @@ public static class GameDiscUtils
       .FirstOrDefault();
   }
 
+  private static async Task<Stream?> GetStreamForRtpPatchFile(
+    CDReader iso,
+    DiscImageSource source,
+    string fileName
+  )
+  {
+    if (!source.HasRtpPatchFile || !iso.FileExists(source.RtpPatchFile))
+    {
+      return null;
+    }
+
+    await using var patchStream = iso.OpenFile(source.RtpPatchFile, FileMode.Open);
+    using var patchPackage = new RtpPatchFileExtractor(patchStream, source.RtpPatchFile!.Split(@"\").Last());
+
+    return patchPackage.Contents
+      .Where(p => string.Equals(p, fileName, StringComparison.OrdinalIgnoreCase))
+      .Select(p => patchPackage.GetStream(p))
+      .FirstOrDefault();
+  }
+
   public static async Task ExtractFile(
     CDReader iso,
     IDownloadEventVisitor downloadEventVisitor,
@@ -50,18 +70,24 @@ public static class GameDiscUtils
         throw new Exception($"ISO image does not contain required setup package file: {isoSource.SetupPackageFile}");
       }
 
+      if (isoSource.HasRtpPatchFile && !iso.FileExists(isoSource.RtpPatchFile))
+      {
+        throw new Exception($"ISO image does not contain required RTP patch file: {isoSource.RtpPatchFile}");
+      }
+
       var isIsoFile = iso.FileExists(isoOrSetupPath);
 
       await using var sourceFileStream = isIsoFile
         ? iso.OpenFile(isoOrSetupPath, FileMode.Open)
-        : await GetStreamForSetupPackageFile(iso, isoSource, isoOrSetupPath);
+        : await GetStreamForRtpPatchFile(iso, isoSource, isoOrSetupPath)
+          ?? await GetStreamForSetupPackageFile(iso, isoSource, isoOrSetupPath);
 
       if (sourceFileStream is null)
       {
         throw new Exception(
           isIsoFile
             ? "File not found in ISO image"
-            : $"File not found in ISO setup package file: {isoSource.SetupPackageFile}"
+            : $"File not found in ISO image, RTP patch file: {isoSource.RtpPatchFile} or setup package file: {isoSource.SetupPackageFile}"
         );
       }
 
