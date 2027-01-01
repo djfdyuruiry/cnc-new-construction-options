@@ -47,10 +47,9 @@ public static class GameDiscUtils
     await using var patchStream = iso.OpenFile(source.RtpPatchFile, FileMode.Open);
     using var patchPackage = new RtpPatchFileExtractor(patchStream, source.RtpPatchFile!.Split(@"\").Last());
 
-    return patchPackage.Contents
-      .Where(p => string.Equals(p, fileName, StringComparison.OrdinalIgnoreCase))
-      .Select(p => patchPackage.GetStream(p))
-      .FirstOrDefault();
+    // GetStream returns null for names absent from the patch, and throws if
+    // the name only appears as a DELETE/MODIFY entry.
+    return patchPackage.GetStream(fileName);
   }
 
   public static async Task ExtractFile(

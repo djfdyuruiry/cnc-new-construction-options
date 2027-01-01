@@ -45,6 +45,7 @@ public class RtpPatchFileExtractor : IDisposable
   public IEnumerable<string> Contents => Index.Keys;
 
   private readonly Dictionary<string, RtpPatchFileEntry> Index;
+  private readonly Dictionary<string, RtpPatchEntryKind> NonAddEntries;
   private readonly Stream Stream;
   private readonly long StreamLength;
 
@@ -64,7 +65,7 @@ public class RtpPatchFileExtractor : IDisposable
     {
       Header = ParseHeader(out var comments);
       Comments = comments;
-      Index = BuildIndex();
+      Index = BuildIndex(out NonAddEntries);
     }
     catch
     {
@@ -77,6 +78,16 @@ public class RtpPatchFileExtractor : IDisposable
   {
     if (!Index.TryGetValue(filename, out var entry))
     {
+      // A name that only appears as a non-ADD entry is a different failure
+      // from "not in this patch": say so instead of reporting it as absent.
+      if (NonAddEntries.TryGetValue(filename, out var kind))
+      {
+        throw new InvalidDataException(
+          $"'{filename}' is a {kind} entry in the RTP patch, not an ADD entry - " +
+          "its payload cannot be extracted"
+        );
+      }
+
       return null;
     }
 
@@ -154,10 +165,11 @@ public class RtpPatchFileExtractor : IDisposable
     return new RtpPatchFileHeader(version, flags);
   }
 
-  private sealed record Candidate(long Start, bool IsAdd, int FixedSize);
+  private sealed record Candidate(long Start, RtpPatchEntryKind Kind, int FixedSize);
 
-  private Dictionary<string, RtpPatchFileEntry> BuildIndex()
+  private Dictionary<string, RtpPatchFileEntry> BuildIndex(out Dictionary<string, RtpPatchEntryKind> nonAddEntries)
   {
+    nonAddEntries = new Dictionary<string, RtpPatchEntryKind>(StringComparer.OrdinalIgnoreCase);
     var starts = new List<Candidate>();
 
     Stream.Seek(0, SeekOrigin.Begin);
@@ -169,14 +181,22 @@ public class RtpPatchFileExtractor : IDisposable
       {
         if (IsEntry41(pos))
         {
-          starts.Add(new Candidate(pos, IsAdd: ReadByteAt(pos + 1) == 0x24, FixedSize: EntryFixedSize41));
+          // High nibble is the action: 2 = ADD, 3 = DELETE, 4 = MODIFY.
+          var kind = (ReadByteAt(pos + 1) >> 4) switch
+          {
+            2 => RtpPatchEntryKind.Add,
+            3 => RtpPatchEntryKind.Delete,
+            4 => RtpPatchEntryKind.Modify,
+            _ => RtpPatchEntryKind.Add
+          };
+          starts.Add(new Candidate(pos, kind, EntryFixedSize41));
         }
       }
       else if (b == 0xe2)
       {
         if (IsEntryE2(pos))
         {
-          starts.Add(new Candidate(pos, IsAdd: true, FixedSize: EntryFixedSizeE2));
+          starts.Add(new Candidate(pos, RtpPatchEntryKind.Add, EntryFixedSizeE2));
         }
       }
 
@@ -188,9 +208,22 @@ public class RtpPatchFileExtractor : IDisposable
     var result = new Dictionary<string, RtpPatchFileEntry>(StringComparer.OrdinalIgnoreCase);
     foreach (var start in starts)
     {
-      if (!start.IsAdd)
+      if (start.Kind != RtpPatchEntryKind.Add)
       {
-        continue; // DELETE / MODIFY payloads are not raw files
+        // DELETE / MODIFY payloads are not raw files. Record DELETE names
+        // (filename at +13 for the 41 form) so GetStream can report them
+        // honestly instead of claiming the file is absent. MODIFY filename
+        // positions are not reliably decoded, so they are not recorded.
+        if (start.Kind == RtpPatchEntryKind.Delete && start.FixedSize == EntryFixedSize41)
+        {
+          string deleteName = AsciiField(ReadAt(start.Start, EntryFixedSize41), 13, 14);
+          if (deleteName.Length > 0 && IsValidFileName(deleteName))
+          {
+            nonAddEntries[deleteName] = RtpPatchEntryKind.Delete;
+          }
+        }
+
+        continue;
       }
 
       int headerLength = ChooseHeaderLength(start);
