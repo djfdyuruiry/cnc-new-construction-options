@@ -2394,6 +2394,13 @@ void MapEditClass::Main_Menu(void)
         */
         case 4:
             if (Scenario_Dialog() == 0) {
+                /*
+                ** Scenario_Dialog may have changed the theater, which
+                ** re-initialises the type classes. Purge the sidebar
+                ** catalogs so they are rebuilt from the new theater's
+                ** image data instead of showing the previous theater.
+                */
+                Init_Sidebar_For_Scenario();
                 Changed = 1;
                 process = false;
             }

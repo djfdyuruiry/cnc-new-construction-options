@@ -73,6 +73,22 @@ static char const _slope1100001000001000001100011[] = {0, 1, 6, 12, 18, 19, 23, 
 static char const _slope1101101[] = {0, 1, 3, 4, 6, -1};
 static char const _slope1101[] = {0, 1, 3, -1};
 static char const _slope111[] = {0, 1, 2, -1};
+static char const _slope00010111100000000000[] = {3, 5, 6, 7, 8, -1};
+static char const _slope0000100011111101110000000[] = {4, 8, 9, 10, 11, 12, 13, 15, 16, 17, -1};
+static char const _slope001011110000000[] = {2, 4, 5, 6, 7, -1};
+static char const _slope111011000[] = {0, 1, 2, 4, 5, -1};
+static char const _slope100001100001110000010000100000[] = {0, 5, 6, 11, 12, 13, 19, 24, -1};
+static char const _slope11001110001100010000[] = {0, 1, 4, 5, 6, 10, 11, 15, -1};
+static char const _slope110111011000000[] = {0, 1, 3, 4, 5, 7, 8, -1};
+static char const _slope001000001100001110000111000011[] = {2, 8, 9, 14, 15, 16, 21, 22, 23, 28, 29, -1};
+static char const _slope0110011001100011[] = {1, 2, 5, 6, 9, 10, 14, 15, -1};
+static char const _slope001100011000011[] = {2, 3, 7, 8, 13, 14, -1};
+static char const _slope011011011[] = {1, 2, 4, 5, 7, 8, -1};
+static char const _slope0000001111101100[] = {6, 7, 8, 9, 10, 12, 13, -1};
+static char const _slope000011110110[] = {4, 5, 6, 7, 9, 10, -1};
+static char const _slope000110011100011000011000110000[] = {3, 4, 7, 8, 9, 13, 14, 19, 20, 24, 25, -1};
+static char const _slope0010011001101100[] = {2, 5, 6, 9, 10, 12, 13, -1};
+static char const _slope001000010[] = {2, 7, -1};
 static char const _slope111010011[] = {0, 1, 2, 4, 7, 8, -1};
 static char const _slope11101[] = {0, 1, 2, 4, -1};
 static char const _slope111111011[] = {0, 1, 2, 3, 4, 5, 7, 8, -1};
@@ -1611,6 +1627,198 @@ static TemplateTypeClass const Bridge4d(TEMPLATE_BRIDGE4D,
                                         LAND_CLEAR,
                                         (char const*)_slope01000000000000000000001);
 
+// Snow shores ported from Red Alert's snow theater (IniNames SS01 etc.).
+static TemplateTypeClass const SnowShore01(TEMPLATE_SNOW_SHORE01,
+                                           THEATERF_SNOW,
+                                           "SS01",
+                                           "SS01",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           4,
+                                           5,
+                                           LAND_CLEAR,
+                                           (char const*)_slope00010111100000000000);
+static TemplateTypeClass const SnowShore02(TEMPLATE_SNOW_SHORE02,
+                                           THEATERF_SNOW,
+                                           "SS02",
+                                           "SS02",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           5,
+                                           5,
+                                           LAND_CLEAR,
+                                           (char const*)_slope0000100011111101110000000);
+static TemplateTypeClass const SnowShore03(TEMPLATE_SNOW_SHORE03,
+                                           THEATERF_SNOW,
+                                           "SS03",
+                                           "SS03",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           5,
+                                           LAND_CLEAR,
+                                           (char const*)_slope001011110000000);
+static TemplateTypeClass const SnowShore04(TEMPLATE_SNOW_SHORE04,
+                                           THEATERF_SNOW,
+                                           "SS04",
+                                           "SS04",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           3,
+                                           LAND_CLEAR,
+                                           (char const*)_slope111011000);
+static TemplateTypeClass const SnowShore07(TEMPLATE_SNOW_SHORE07,
+                                           THEATERF_SNOW,
+                                           "SS07",
+                                           "SS07",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           3,
+                                           LAND_BEACH,
+                                           (char const*)_slope111111);
+static TemplateTypeClass const SnowShore08(TEMPLATE_SNOW_SHORE08,
+                                           THEATERF_SNOW,
+                                           "SS08",
+                                           "SS08",
+                                           TXT_WATER,
+                                           LAND_BEACH,
+                                           1,
+                                           2,
+                                           LAND_CLEAR,
+                                           (char const*)_slope1);
+static TemplateTypeClass const SnowShore10(TEMPLATE_SNOW_SHORE10,
+                                           THEATERF_SNOW,
+                                           "SS10",
+                                           "SS10",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           5,
+                                           6,
+                                           LAND_CLEAR,
+                                           (char const*)_slope100001100001110000010000100000);
+static TemplateTypeClass const SnowShore11(TEMPLATE_SNOW_SHORE11,
+                                           THEATERF_SNOW,
+                                           "SS11",
+                                           "SS11",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           4,
+                                           5,
+                                           LAND_BEACH,
+                                           (char const*)_slope11001110001100010000);
+static TemplateTypeClass const SnowShore12(TEMPLATE_SNOW_SHORE12,
+                                           THEATERF_SNOW,
+                                           "SS12",
+                                           "SS12",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           5,
+                                           LAND_CLEAR,
+                                           (char const*)_slope110111011000000);
+static TemplateTypeClass const SnowShore13(TEMPLATE_SNOW_SHORE13,
+                                           THEATERF_SNOW,
+                                           "SS13",
+                                           "SS13",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           6,
+                                           5,
+                                           LAND_CLEAR,
+                                           (char const*)_slope001000001100001110000111000011);
+static TemplateTypeClass const SnowShore14(TEMPLATE_SNOW_SHORE14,
+                                           THEATERF_SNOW,
+                                           "SS14",
+                                           "SS14",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           4,
+                                           4,
+                                           LAND_BEACH,
+                                           (char const*)_slope0110011001100011);
+static TemplateTypeClass const SnowShore15(TEMPLATE_SNOW_SHORE15,
+                                           THEATERF_SNOW,
+                                           "SS15",
+                                           "SS15",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           5,
+                                           3,
+                                           LAND_BEACH,
+                                           (char const*)_slope001100011000011);
+static TemplateTypeClass const SnowShore16(TEMPLATE_SNOW_SHORE16,
+                                           THEATERF_SNOW,
+                                           "SS16",
+                                           "SS16",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           3,
+                                           LAND_BEACH,
+                                           (char const*)_slope011011011);
+static TemplateTypeClass const SnowShore17(TEMPLATE_SNOW_SHORE17,
+                                           THEATERF_SNOW,
+                                           "SS17",
+                                           "SS17",
+                                           TXT_WATER,
+                                           LAND_BEACH,
+                                           2,
+                                           1,
+                                           LAND_CLEAR,
+                                           (char const*)_slope01);
+static TemplateTypeClass const SnowShore18(TEMPLATE_SNOW_SHORE18,
+                                           THEATERF_SNOW,
+                                           "SS18",
+                                           "SS18",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           3,
+                                           LAND_BEACH,
+                                           (char const*)_slope001000010);
+static TemplateTypeClass const SnowShore32(TEMPLATE_SNOW_SHORE32,
+                                           THEATERF_SNOW,
+                                           "SS32",
+                                           "SS32",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           4,
+                                           4,
+                                           LAND_BEACH,
+                                           (char const*)_slope0000001111101100);
+static TemplateTypeClass const SnowShore33(TEMPLATE_SNOW_SHORE33,
+                                           THEATERF_SNOW,
+                                           "SS33",
+                                           "SS33",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           3,
+                                           4,
+                                           LAND_BEACH,
+                                           (char const*)_slope000011110110);
+static TemplateTypeClass const SnowShore34(TEMPLATE_SNOW_SHORE34,
+                                           THEATERF_SNOW,
+                                           "SS34",
+                                           "SS34",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           6,
+                                           5,
+                                           LAND_CLEAR,
+                                           (char const*)_slope000110011100011000011000110000);
+static TemplateTypeClass const SnowShore35(TEMPLATE_SNOW_SHORE35,
+                                           THEATERF_SNOW,
+                                           "SS35",
+                                           "SS35",
+                                           TXT_WATER,
+                                           LAND_WATER,
+                                           4,
+                                           4,
+                                           LAND_CLEAR,
+                                           (char const*)_slope0010011001101100);
+
 TemplateTypeClass const* const TemplateTypeClass::Pointers[TEMPLATE_COUNT] = {
     &Clear,    // TEMPLATE_CLEAR1
     &Water,    // TEMPLATE_WATER
@@ -1835,6 +2043,25 @@ TemplateTypeClass const* const TemplateTypeClass::Pointers[TEMPLATE_COUNT] = {
 
     &Shore62, //	TEMPLATE_SHORE62
     &Shore63, //	TEMPLATE_SHORE63
+    &SnowShore01, //	TEMPLATE_SNOW_SHORE01
+    &SnowShore02, //	TEMPLATE_SNOW_SHORE02
+    &SnowShore03, //	TEMPLATE_SNOW_SHORE03
+    &SnowShore04, //	TEMPLATE_SNOW_SHORE04
+    &SnowShore07, //	TEMPLATE_SNOW_SHORE07
+    &SnowShore08,  //	TEMPLATE_SNOW_SHORE08
+    &SnowShore10,  //	TEMPLATE_SNOW_SHORE10
+    &SnowShore11,  //	TEMPLATE_SNOW_SHORE11
+    &SnowShore12,  //	TEMPLATE_SNOW_SHORE12
+    &SnowShore13,  //	TEMPLATE_SNOW_SHORE13
+    &SnowShore14,  //	TEMPLATE_SNOW_SHORE14
+    &SnowShore15,  //	TEMPLATE_SNOW_SHORE15
+    &SnowShore16,  //	TEMPLATE_SNOW_SHORE16
+    &SnowShore17,  //	TEMPLATE_SNOW_SHORE17
+    &SnowShore18,  //	TEMPLATE_SNOW_SHORE18
+    &SnowShore32,  //	TEMPLATE_SNOW_SHORE32
+    &SnowShore33,  //	TEMPLATE_SNOW_SHORE33
+    &SnowShore34,  //	TEMPLATE_SNOW_SHORE34
+    &SnowShore35  //	TEMPLATE_SNOW_SHORE35
 };
 
 /***********************************************************************************************
@@ -2006,6 +2233,7 @@ void TemplateTypeClass::Display(const int x, const int y, const WindowNumberType
 
     const auto w = Bound(Width, 1, 13);
     const auto h = Bound(Height, 1, 8);
+    const bool scale = (w > 3 || h > 3);
 
     unsigned char map[13 * 8];
 
@@ -2014,12 +2242,36 @@ void TemplateTypeClass::Display(const int x, const int y, const WindowNumberType
 
     // iterate over each icon in the set and render relative to x,y
     for (auto index = 0; index < w * h; index++) {
-        const auto dest_x = x + ((index % w) * (ICON_PIXEL_W));
-        const auto dest_y = y + ((index / w) * (ICON_PIXEL_H));
-
         // non-blank icon in set
         if (map[index] != 0xFF) {
-            LogicPage->Draw_Stamp(shape, index, dest_x, dest_y, nullptr, window);
+            if (scale) {
+                // draw the full-size icon into a scratch buffer, then
+                // scale it down into place at half pitch (HidPage must
+                // not be used here: it is the map's hidden page)
+                static GraphicBufferClass scratch_gbuffer(ICON_PIXEL_W, ICON_PIXEL_H);
+                static GraphicViewPortClass scratch_viewport(&scratch_gbuffer, 0, 0, ICON_PIXEL_W, ICON_PIXEL_H);
+                WindowList[WINDOW_CUSTOM][WINDOWX] = 0;
+                WindowList[WINDOW_CUSTOM][WINDOWY] = 0;
+                WindowList[WINDOW_CUSTOM][WINDOWWIDTH] = ICON_PIXEL_W;
+                WindowList[WINDOW_CUSTOM][WINDOWHEIGHT] = ICON_PIXEL_H;
+                scratch_viewport.Clear();
+                scratch_viewport.Draw_Stamp(shape, index, 0, 0, nullptr, WINDOW_CUSTOM);
+                // Scale writes absolute LogicPage coordinates, unlike
+                // Draw_Stamp which is window-relative, so add the
+                // window origin here
+                scratch_viewport.Scale(*LogicPage,
+                                       0,
+                                       0,
+                                       WindowList[window][WINDOWX] + x + ((index % w) * (ICON_PIXEL_W / 2)),
+                                       WindowList[window][WINDOWY] + y + ((index / w) * (ICON_PIXEL_H / 2)),
+                                       ICON_PIXEL_W,
+                                       ICON_PIXEL_H,
+                                       ICON_PIXEL_W / 2,
+                                       ICON_PIXEL_H / 2);
+            } else {
+                LogicPage->Draw_Stamp(
+                    shape, index, x + ((index % w) * (ICON_PIXEL_W)), y + ((index / w) * (ICON_PIXEL_H)), nullptr, window);
+            }
         }
     }
 }
@@ -2028,14 +2280,12 @@ bool TemplateTypeClass::Get_Display_Size(int& width, int& height) const
 {
     const auto w = Bound(Width, 1, 13);
     const auto h = Bound(Height, 1, 8);
+    const bool scale = (w > 3 || h > 3);
+    const auto cell_w = scale ? (ICON_PIXEL_W / 2) : ICON_PIXEL_W;
+    const auto cell_h = scale ? (ICON_PIXEL_H / 2) : ICON_PIXEL_H;
 
-    for (auto index = 0; index < w * h; index++) {
-        const auto dest_x = ((index % w) * (ICON_PIXEL_W));
-        const auto dest_y = ((index / w) * (ICON_PIXEL_H));
-
-        width = max(width, dest_x + ICON_PIXEL_W);
-        height = max(height, dest_y + ICON_PIXEL_H);
-    }
+    width = (w - 1) * cell_w + cell_w;
+    height = (h - 1) * cell_h + cell_h;
 
     return true;
 }
