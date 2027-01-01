@@ -10,3 +10,5 @@ This directory holds technical documentation on various New Construction Options
 - [Multiplayer Dialogs](multiplayer-dialogs) - Skirmish and multiplayer dialog design notes and screenshots
 - [Rules Editor](rules-editor) - Rules editor layout design
 - [RTPatch `.rtp` Format](rtp/README.md) - RTPatch patch file format (partial; undiscovered parts marked unknown)
+- [Theatre Porting](theatre-porting/README.md) - Porting a theatre between Tiberian Dawn and Red Alert by converting data files
+
