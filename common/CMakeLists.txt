@@ -195,6 +195,12 @@ if(BUILD_NCO_TD OR BUILD_NCO_RA OR BUILD_TESTS)
     find_package(cserialport REQUIRED)
     target_include_directories(common PUBLIC ${CSerialPort_INCLUDE_DIR})
     target_link_libraries(common PUBLIC ${CSerialPort_LIBRARY})
+
+    # cserialport uses CoreFoundation and IOKit on macOS; linking by raw
+    # library path does not propagate those framework dependencies.
+    if(APPLE)
+        target_link_libraries(common PUBLIC "-framework CoreFoundation" "-framework IOKit")
+    endif()
 endif()
 
 target_link_libraries(common PUBLIC ${COMMON_LIBS})
