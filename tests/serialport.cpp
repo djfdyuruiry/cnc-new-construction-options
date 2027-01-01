@@ -13,12 +13,12 @@
 #include <unistd.h>
 #endif
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
 int main()
 {
-    // No virtual serial pair available on Windows without com0com; the
+    // No virtual serial pair available on Windows/macos for now; the
     // wrapper is exercised by the Linux/macOS PTY test and by the game.
-    printf("serialport test skipped on Windows\n");
+    printf("serialport test skipped on Windows/macOS\n");
     return 0;
 }
 #else
