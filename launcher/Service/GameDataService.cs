@@ -1095,7 +1095,7 @@ public class GameDataService(
     try
     {
       var installRoot = OperatingSystem.IsMacOS()
-        ? paths.AppDataDirectoryPath
+        ? paths.LocalApplicationDataPath
         : configService.Config.Nco.PendingInstallPath;
 
       Directory.CreateDirectory(paths.NcoCachePath);

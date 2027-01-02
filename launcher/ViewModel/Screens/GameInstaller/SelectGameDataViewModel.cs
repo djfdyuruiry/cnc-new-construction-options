@@ -29,11 +29,14 @@ public class SelectGameDataViewModel : ScreenViewModelBase
     {
       // stop any clips still playing from the previous screen
       installerAudio.StopOneShotClips();
+      // persist toggles as the user navigates away
+      configService.SaveUserConfig();
       return HostScreen.Router.NavigateTo<SelectInstallPathViewModel>();
     });
     Next = ReactiveCommand.CreateFromObservable(() =>
     {
       installerAudio.StopOneShotClips();
+      configService.SaveUserConfig();
       return HostScreen.Router.NavigateTo<InstallGameViewModel>();
     });
 

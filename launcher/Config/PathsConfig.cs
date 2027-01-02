@@ -5,7 +5,8 @@ namespace CNC.NCO.Launcher.Config;
 
 public class PathsConfig(
   string launcherDirectoryPath,
-  string appDataDirectoryPath,
+  string localApplicationDataPath,
+  string applicationDataPath,
   string userHomePath,
   string userDesktopPath
 )
@@ -29,15 +30,26 @@ public class PathsConfig(
   public string ToolsPath { get; } = Path.Join(launcherDirectoryPath, "tools");
 #endif
 
-  // user paths
+  // user paths: data (cache, logs) vs config (user settings), as
+  // td/ra split them - XDG data vs XDG config on Linux.
   public string UserHomePath => userHomePath;
   public string UserDesktopPath => userDesktopPath;
-  public string AppDataDirectoryPath => appDataDirectoryPath;
+  public string LocalApplicationDataPath => localApplicationDataPath;
+  public string ApplicationDataPath => applicationDataPath;
+
   public string NcoAppDataPath =>
     OperatingSystem.IsMacOS()
     ? Path.Join(UserHomePath, "Library", "Application Support", "nco")
-    : Path.Join(appDataDirectoryPath, "nco");
+    : Path.Join(localApplicationDataPath, "nco");
 
   public string NcoCachePath => Path.Join(NcoAppDataPath, ".cache");
-  public string UserConfigYamlPath => Path.Join(NcoAppDataPath, "config.yml");
+
+  // User settings only, beside the games' own config files:
+  // ~/.config/nco/launcher on Linux, ~/Library/Application
+  // Support/nco/launcher on macOS, %APPDATA%\nco\launcher on Windows.
+  public string UserConfigDirectoryPath => Path.Join(applicationDataPath, "nco", "launcher");
+  public string UserConfigYamlPath => Path.Join(UserConfigDirectoryPath, "config.yml");
+
+  // Pre-refactor location, read once to migrate settings.
+  public string LegacyUserConfigYamlPath => Path.Join(NcoAppDataPath, "config.yml");
 }

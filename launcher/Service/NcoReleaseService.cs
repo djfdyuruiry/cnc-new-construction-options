@@ -43,8 +43,8 @@ public class NcoReleaseService(LauncherConfigService configService, IRestClient 
   [SupportedOSPlatform("linux")]
   private async Task GenerateLauncherDesktopFiles(string installRoot, IDownloadEventVisitor eventVisitor)
   {
-    var appsPath = Path.Join(pathsConfig.AppDataDirectoryPath, "applications");
-    var iconsPath = Path.Join(pathsConfig.AppDataDirectoryPath, "icons", "hicolor", "256x256", "apps");
+    var appsPath = Path.Join(pathsConfig.LocalApplicationDataPath, "applications");
+    var iconsPath = Path.Join(pathsConfig.LocalApplicationDataPath, "icons", "hicolor", "256x256", "apps");
 
     Directory.CreateDirectory(appsPath);
     Directory.CreateDirectory(iconsPath);
@@ -213,8 +213,8 @@ public class NcoReleaseService(LauncherConfigService configService, IRestClient 
     var engineTemplate = await File.ReadAllTextAsync(
       Path.Join(pathsConfig.ToolsPath, "nco.desktop")
     );
-    var appsPath = Path.Join(pathsConfig.AppDataDirectoryPath, "applications");
-    var iconsPath = Path.Join(pathsConfig.AppDataDirectoryPath, "icons", "hicolor", "256x256", "apps");
+    var appsPath = Path.Join(pathsConfig.LocalApplicationDataPath, "applications");
+    var iconsPath = Path.Join(pathsConfig.LocalApplicationDataPath, "icons", "hicolor", "256x256", "apps");
 
     Directory.CreateDirectory(appsPath);
     Directory.CreateDirectory(iconsPath);
@@ -432,7 +432,7 @@ public class NcoReleaseService(LauncherConfigService configService, IRestClient 
 
           ExtractNcoFileFromZip(
             r,
-            pathsConfig.AppDataDirectoryPath, 
+            pathsConfig.LocalApplicationDataPath, 
             p => p.Replace($"{gameConfig.NcoZipPath}/", $"{gameConfig.InstallPostfix}/"),
             eventVisitor
           );

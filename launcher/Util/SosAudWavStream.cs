@@ -259,17 +259,22 @@ public class SosAudWavStream : Stream
     while (written + 4 <= outBytes && srcPos < source.Length)
     {
       byte code = source[srcPos++];
-      foreach (int nibble in new[] { code & 0x0F, code >> 4 })
-      {
-        (int diff, short nextIndex) = DecodeTable[_sosIndex][nibble];
-        _sosPredicted = Math.Clamp(_sosPredicted + diff, -32768, 32767);
-        _sosIndex = nextIndex;
-        BinaryPrimitives.WriteInt16LittleEndian(dest.AsSpan(written), (short)_sosPredicted);
-        written += 2;
-      }
+
+      // Low nibble first, then the high nibble.
+      written = DecodeNibble(dest, written, code & 0x0F);
+      written = DecodeNibble(dest, written, code >> 4);
     }
 
     return written;
+  }
+
+  private int DecodeNibble(byte[] dest, int written, int nibble)
+  {
+    (int diff, short nextIndex) = DecodeTable[_sosIndex][nibble];
+    _sosPredicted = Math.Clamp(_sosPredicted + diff, -32768, 32767);
+    _sosIndex = nextIndex;
+    BinaryPrimitives.WriteInt16LittleEndian(dest.AsSpan(written), (short)_sosPredicted);
+    return written + 2;
   }
 
   private static (int Diff, short NextIndex)[][] BuildDecodeTable()

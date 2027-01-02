@@ -56,16 +56,8 @@ public class InstallerAudioService(GameDataService gameDataService, LauncherConf
         _configLoaded = true;
         try
         {
+          // InstallerAudio lives only in the shipped config.
           _audioConfig = configService.Config.InstallerAudio;
-
-          // User configs saved before this block existed have it
-          // as null; backfill from the shipped config instead of
-          // disabling audio.
-          if (_audioConfig is null)
-          {
-            _audioConfig = configService.LoadShippedConfig().InstallerAudio;
-            Console.WriteLine("[experimental] InstallerAudio missing from user config, using shipped config");
-          }
         }
         catch (Exception ex)
         {
