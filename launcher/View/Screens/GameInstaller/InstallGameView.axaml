@@ -35,6 +35,7 @@
                                Margin="0,0,5,0"/>
                     <Image IsVisible="{Binding Installing}"
                            anim:ImageBehavior.AnimatedSource="avares://NCO Launcher/img/install.gif"
+                           anim:ImageBehavior.RepeatBehavior="0x"
                            Width="20"
                            Height="20"/>
                     <Image IsVisible="{Binding Installed}"
@@ -71,6 +72,7 @@
                                Margin="0,0,5,0"/>
                     <Image IsVisible="{Binding Installing}"
                            anim:ImageBehavior.AnimatedSource="avares://NCO Launcher/img/install.gif"
+                           anim:ImageBehavior.RepeatBehavior="0x"
                            Width="20"
                            Height="20"/>
                     <Image IsVisible="{Binding Installed}"

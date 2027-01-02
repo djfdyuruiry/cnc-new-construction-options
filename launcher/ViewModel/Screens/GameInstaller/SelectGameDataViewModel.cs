@@ -4,6 +4,7 @@ using ReactiveUI;
 
 using CNC.NCO.Launcher.Config;
 using CNC.NCO.Launcher.Model;
+using CNC.NCO.Launcher.Service;
 
 namespace CNC.NCO.Launcher.ViewModel.Screens.GameInstaller;
 
@@ -21,15 +22,20 @@ public class SelectGameDataViewModel : ScreenViewModelBase
 
   public ReactiveCommand<Unit, IRoutableViewModel> Next { get; }
 
-  public SelectGameDataViewModel(LauncherConfigService configService, IScreen hostScreen)
+  public SelectGameDataViewModel(LauncherConfigService configService, IScreen hostScreen, InstallerAudioService installerAudio)
     : base("select-games", hostScreen)
   {
     Back = ReactiveCommand.CreateFromObservable(() =>
-      HostScreen.Router.NavigateTo<SelectInstallPathViewModel>()
-    );
+    {
+      // stop any clips still playing from the previous screen
+      installerAudio.StopOneShotClips();
+      return HostScreen.Router.NavigateTo<SelectInstallPathViewModel>();
+    });
     Next = ReactiveCommand.CreateFromObservable(() =>
-      HostScreen.Router.NavigateTo<InstallGameViewModel>()
-    );
+    {
+      installerAudio.StopOneShotClips();
+      return HostScreen.Router.NavigateTo<InstallGameViewModel>();
+    });
 
     SafeWhenNavigatedTo(() =>
       Config = configService.Config

@@ -19,8 +19,14 @@ public class ServicesModule : Module
       .Where(t =>
         (t.Namespace?.StartsWith("CNC.NCO.Launcher.Service") ?? false) &&
         t is { IsClass: true, IsAbstract: false } &&
-        t.Name.EndsWith("Service")
+        t.Name.EndsWith("Service") &&
+        // registered explicitly below as a single instance
+        t != typeof(InstallerAudioService)
       )
       .AsSelf();
+
+    // one instance for the whole journey: the background loop and
+    // one-shot queue state must be shared by every view model
+    builder.RegisterType<InstallerAudioService>().SingleInstance().AsSelf();
   }
 }

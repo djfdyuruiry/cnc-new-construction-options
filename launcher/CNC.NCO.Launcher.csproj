@@ -54,6 +54,7 @@
     <PackageReference Include="PowerArgs" Version="4.0.3" />
     <PackageReference Include="RestSharp" Version="114.1.0" />
     <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <PackageReference Include="SoundFlow" Version="1.4.2" />
     <PackageReference Include="Splat.Avalonia.Autofac" Version="15.5.3" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>

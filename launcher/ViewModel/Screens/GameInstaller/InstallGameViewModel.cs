@@ -24,6 +24,7 @@ public class InstallGameViewModel : ScreenViewModelBase
   private readonly LauncherConfigService _configService;
   private readonly GameDataService _gameDataService;
   private readonly NcoReleaseService _releaseService;
+  private readonly InstallerAudioService _installerAudio;
   private readonly PathsConfig _paths;
 
   private bool _isInstalling;
@@ -103,12 +104,14 @@ public class InstallGameViewModel : ScreenViewModelBase
     LauncherConfigService configService,
     GameDataService gameDataService,
     NcoReleaseService releaseService,
+    InstallerAudioService installerAudio,
     PathsConfig paths
   ) : base("install-games", hostScreen)
   {
     _configService = configService;
     _gameDataService = gameDataService;
     _releaseService = releaseService;
+    _installerAudio = installerAudio;
     _paths = paths;
 
     _installLog = string.Empty;
@@ -161,21 +164,26 @@ public class InstallGameViewModel : ScreenViewModelBase
 
   public Task Install()
   {
-    var downloadVisitor = new InstallDownloadEventVisitor(this);
+    // EXPERIMENTAL: install-start clip (GUI journey only).
+    _installerAudio.Play(InstallerAudioClipKind.InstallStart);
+
+    var downloadVisitor = new InstallDownloadEventVisitor(this, _installerAudio);
 
     downloadVisitor.SetInstallLogCallback(s => InstallLog += s);
 
     return InstallWith(
       downloadVisitor,
       () => Locator.Current.GetService<Bin2IsoService>()!,
-      b => CurrentSplashScreen = b
+      b => CurrentSplashScreen = b,
+      playJourneyClips: true
     );
   }
 
   public Task InstallWith(
     IDownloadEventVisitor downloadEventVisitor,
     Func<Bin2IsoService> bin2IsoServiceBuilder,
-    Action<Bitmap>? onSplashScreenLoadedHandler = null
+    Action<Bitmap>? onSplashScreenLoadedHandler = null,
+    bool playJourneyClips = false
   )
   {
     return Task.Run(async () =>
@@ -201,6 +209,30 @@ public class InstallGameViewModel : ScreenViewModelBase
       }
 
       InstallLog += HasErrored ? "Install failed to complete due to errors" : "Install complete";
+
+      // EXPERIMENTAL: end the background music and play the
+      // complete/error clips (GUI journey only). Complete clips are
+      // awaited so InstallFinished - and the move to the play
+      // screen - only happens once they have finished.
+      if (playJourneyClips)
+      {
+        _installerAudio.StopBackgroundLoop();
+        if (HasErrored)
+        {
+          _installerAudio.Play(InstallerAudioClipKind.InstallError);
+        }
+        else
+        {
+          // sound effect first, then the complete lines
+          await _installerAudio.PlaySequenceAsync(
+            InstallerAudioClipKind.InstallCompleteSoundEffect,
+            InstallerAudioClipKind.InstallComplete,
+            InstallerAudioClipKind.InstallCompleteSecondary
+          );
+        }
+
+        _installerAudio.EndInstallJourney();
+      }
 
       IsInstalling = false;
       InstallFinished = !HasErrored;

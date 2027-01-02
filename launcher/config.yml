@@ -11,6 +11,28 @@ NCO:
   LauncherBinary: NCO Launcher
   MsvcRuntimeUrl: https://aka.ms/vs/17/release/vc_redist.x64.exe
 
+# EXPERIMENTAL: DOS installer audio clips streamed from a disc
+# image zip. Clips are MIX entries in MixFile, keyed by role;
+# AUDMIX-NN entries are addressed by MIX index (no filename).
+InstallerAudio:
+  Url: https://downloads.cnc-comm.com/command-and-conquer/iso/DOSCNC_GDI.zip
+  File: DOSCNC_GDI.iso
+  MixFile: AUD.MIX
+  Clips:
+    Background: BED2.AUD
+    Intro: AUDMIX-03
+    DirectoryPicker: EVA2.AUD
+    DirectoryPickerChange: EVA4.AUD
+    DirectoryExists: EVA8.AUD
+    DirSelectNext: AUDMIX-23
+    InstallStart: EVA9.AUD
+    InstallCompleteSoundEffect: AUDMIX-00
+    InstallComplete: EVA16.AUD
+    InstallCompleteSecondary: EVA10.AUD
+    JourneyExit: EVA13.AUD
+    InstallError: EVA14.AUD
+    ItemInstalled: AUDMIX-16
+
 # TODO: Read ICO files and add to UI as we install
 # TODO: Add dos demo files https://cnc.fandom.com/wiki/Command_%26_Conquer_demo and add nco feature matching info here https://github.com/TheAssemblyArmada/Vanilla-Conquer/wiki/Installing-VanillaTD#patching-cc95-gold-with-demo-for-dos-mode
 TiberianDawn:

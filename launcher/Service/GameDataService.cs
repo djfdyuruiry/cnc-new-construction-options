@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -316,6 +318,11 @@ public class GameDataService(
     string installPath
   )
   {
+    // Bracket the restore with scan events, as the disc-image path
+    // does, so the install view shows installing then installed.
+    // Without this, a fully cached disc never ticked.
+    downloadEventVisitor.Visit(new StartDiscImageFileScanEvent(source));
+
     foreach (var fileList in source.Provides)
     {
       foreach (var provided in fileList.Value)
@@ -338,6 +345,7 @@ public class GameDataService(
       }
     }
 
+    downloadEventVisitor.Visit(new FinishDiscImageFileScanEvent(source));
     return true;
   }
 
@@ -659,6 +667,180 @@ public class GameDataService(
     zipReader.Dispose();
     zipStream.Dispose();
     throw new FileNotFoundException($"Could not locate image file inside ZIP archive", expectedFile);
+  }
+
+  // EXPERIMENTAL: installer audio clips, fetched from the zip in
+  // InstallerAudioConfig. Every clip lives in the MIX file at the
+  // start of the ISO, so the zip entry streams through
+  // TempFileBufferedStream and only the ISO prefix up to the clip is
+  // decompressed. Decoded WAVs are cached under streaming-probe/.
+  public Task<string> GrabDosInstallerWavAsync(InstallerAudioConfig config, string clip) =>
+    GrabSingleAsync(config, clip);
+
+  // By MIX index, for entries whose filename cannot be recovered
+  // from their CRC (cached as AUDMIX-NN.wav).
+  public Task<string> GrabDosInstallerWavByIndexAsync(InstallerAudioConfig config, int index) =>
+    GrabSingleAsync(config, $"AUDMIX-{index:D2}");
+
+  // Decodes every requested clip that is not already cached, in a
+  // single HTTP pass over the zip: one ISO spool, one AUD.MIX open.
+  // A clip that fails is logged and skipped, the rest still cache.
+  public async Task PrewarmDosInstallerWavCacheAsync(InstallerAudioConfig config, IEnumerable<string> clips)
+  {
+    var missing = clips
+      .Select(ResolveClip)
+      .Where(c => !IsCached(Path.Join(paths.NcoCachePath, "streaming-probe", c.CacheFileName)))
+      .ToList();
+
+    if (missing.Count == 0)
+    {
+      Console.WriteLine($"[experimental] installer WAV cache already warm ({clips.Count()} clips)");
+      return;
+    }
+
+    var stopwatch = Stopwatch.StartNew();
+    Console.WriteLine($"[experimental] pre-warming installer WAV cache: {missing.Count} of {clips.Count()} clips");
+
+    using var client = new HttpClient();
+    client.Timeout = Timeout.InfiniteTimeSpan;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("NCO-Launcher");
+    var response = await client.GetAsync(config.Url, HttpCompletionOption.ResponseHeadersRead);
+    response.EnsureSuccessStatusCode();
+    var httpStream = await response.Content.ReadAsStreamAsync();
+
+    var isoHandle = OpenIsoFromZipStream(httpStream, config.File);
+    var iso = new CDReader(isoHandle.Stream, true);
+
+    if (!iso.FileExists(config.MixFile))
+    {
+      DisposeInBackground(response, httpStream, isoHandle);
+      throw new FileNotFoundException($"'{config.MixFile}' not found in ISO image");
+    }
+
+    var mixStream = iso.OpenFile(config.MixFile, FileMode.Open);
+    var mix = new MixFileReader(mixStream);
+
+    foreach (var clip in missing)
+    {
+      try
+      {
+        await WriteClipWavAsync(mix, clip, isoHandle.Stream);
+      }
+      catch (Exception ex)
+      {
+        Console.Error.WriteLine($"[experimental] pre-warm failed for {clip.Description}: {ex.GetType().Name}: {ex.Message}");
+      }
+    }
+
+    iso.Dispose();
+    mix.Dispose();
+    mixStream.Dispose();
+    Console.WriteLine(
+      $"[experimental] pre-warm done in {stopwatch.ElapsedMilliseconds} ms, spooled {isoHandle.Stream.BufferedLength} of {isoHandle.Stream.Length} ISO bytes " +
+      $"({100.0 * isoHandle.Stream.BufferedLength / isoHandle.Stream.Length:F2}%)"
+    );
+
+    DisposeInBackground(response, httpStream, isoHandle);
+  }
+
+  private async Task<string> GrabSingleAsync(InstallerAudioConfig config, string clip)
+  {
+    var resolved = ResolveClip(clip);
+    var destPath = Path.Join(paths.NcoCachePath, "streaming-probe", resolved.CacheFileName);
+    if (IsCached(destPath))
+    {
+      Console.WriteLine($"[experimental] using cached {destPath}");
+      return destPath;
+    }
+
+    Console.WriteLine($"[experimental] grabbing {resolved.Description} from {config.MixFile} in {config.File}");
+
+    using var client = new HttpClient();
+    client.Timeout = Timeout.InfiniteTimeSpan;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("NCO-Launcher");
+    var response = await client.GetAsync(config.Url, HttpCompletionOption.ResponseHeadersRead);
+    response.EnsureSuccessStatusCode();
+    var httpStream = await response.Content.ReadAsStreamAsync();
+
+    var isoHandle = OpenIsoFromZipStream(httpStream, config.File);
+    var iso = new CDReader(isoHandle.Stream, true);
+
+    if (!iso.FileExists(config.MixFile))
+    {
+      DisposeInBackground(response, httpStream, isoHandle);
+      throw new FileNotFoundException($"'{config.MixFile}' not found in ISO image");
+    }
+
+    var mixStream = iso.OpenFile(config.MixFile, FileMode.Open);
+    var mix = new MixFileReader(mixStream);
+    await WriteClipWavAsync(mix, resolved, isoHandle.Stream);
+    iso.Dispose();
+    mix.Dispose();
+    mixStream.Dispose();
+    DisposeInBackground(response, httpStream, isoHandle);
+    return destPath;
+  }
+
+  // Disposing a zip entry stream drains the rest of the DEFLATE
+  // stream (the remaining ~350 MB of the zip), which blocked the
+  // caller for ~10 s. Dispose on a background thread instead, in
+  // reverse order (iso handle, then HTTP stream, then response).
+  private static void DisposeInBackground(params IDisposable[] disposables)
+  {
+    _ = Task.Run(() =>
+    {
+      for (int i = disposables.Length - 1; i >= 0; i--)
+      {
+        try
+        {
+          disposables[i].Dispose();
+        }
+        catch (Exception ex)
+        {
+          Console.Error.WriteLine($"[experimental] background disposal failed: {ex.GetType().Name}: {ex.Message}");
+        }
+      }
+    });
+  }
+
+  private static bool IsCached(string destPath) =>
+    File.Exists(destPath) && new FileInfo(destPath).Length > 44;
+
+  private static (string CacheFileName, string Description, Func<MixFileReader, Stream> OpenClip) ResolveClip(string clip)
+  {
+    if (clip.StartsWith("AUDMIX-", StringComparison.Ordinal) && int.TryParse(clip.AsSpan(7), out var index))
+    {
+      return ($"AUDMIX-{index:D2}.wav", $"AUDMIX-{index:D2} (MIX entry #{index})", mix => mix.OpenEntryByIndex(index));
+    }
+
+    return ($"{clip}.wav", clip, mix => mix.OpenEntry(clip));
+  }
+
+  private async Task WriteClipWavAsync(
+    MixFileReader mix,
+    (string CacheFileName, string Description, Func<MixFileReader, Stream> OpenClip) clip,
+    TempFileBufferedStream isoStream
+  )
+  {
+    var destPath = Path.Join(paths.NcoCachePath, "streaming-probe", clip.CacheFileName);
+    using var clipStream = clip.OpenClip(mix);
+    using var wavStream = new SosAudWavStream(clipStream);
+
+    Console.WriteLine(
+      $"[experimental] {clip.Description}: AUD header read: {wavStream.Rate} Hz, {wavStream.UncompSize} PCM bytes, " +
+      $"spooled {isoStream.BufferedLength} of {isoStream.Length} ISO bytes " +
+      $"({100.0 * isoStream.BufferedLength / isoStream.Length:F2}%)"
+    );
+
+    Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+    var tempPath = destPath + ".tmp";
+    await using (var destStream = File.Open(tempPath, FileMode.Create, FileAccess.Write))
+    {
+      await wavStream.CopyToAsync(destStream);
+    }
+
+    File.Move(tempPath, destPath, overwrite: true);
+    Console.WriteLine($"[experimental] wrote {destPath} ({wavStream.Length} bytes)");
   }
 
   private async Task InstallFromIsoStream(

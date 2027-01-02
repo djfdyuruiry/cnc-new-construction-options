@@ -13,6 +13,7 @@ public class LauncherConfig
   public string Schema { get; set; }
   [YamlMember(Alias = "NCO")]
   public NewConstructionOptions Nco { get; set; }
+  public InstallerAudioConfig InstallerAudio { get; set; }
   public GameDataConfig TiberianDawn { get; set; }
   public GameDataConfig RedAlert { get; set; }
 

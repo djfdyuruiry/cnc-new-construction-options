@@ -42,6 +42,9 @@
         },
         "required": ["GitHubRepo", "Release", "GameBinaryAssetPrefix", "LauncherAssetPrefix", "LauncherBinary", "MsvcRuntimeUrl"]
       },
+      "InstallerAudio": {
+        "$ref": "#/definitions/InstallerAudioConfig"
+      },
       "TiberianDawn": {
         "$ref": "#/definitions/GameDataConfig"
       },
@@ -49,8 +52,30 @@
         "$ref": "#/definitions/GameDataConfig"
       }
     },
-    "required": ["NCO", "TiberianDawn", "RedAlert"],
+    "required": ["NCO", "InstallerAudio", "TiberianDawn", "RedAlert"],
     "definitions": {
+      "InstallerAudioConfig": {
+        "type": "object",
+        "properties": {
+          "Url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "File": {
+            "type": "string"
+          },
+          "MixFile": {
+            "type": "string"
+          },
+          "Clips": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["Url", "File", "MixFile", "Clips"]
+      },
       "GameDataConfig": {
         "type": "object",
         "properties": {

@@ -2,13 +2,16 @@ using System;
 using System.Linq;
 using System.Runtime.Versioning;
 
+using Avalonia.Threading;
+
 using CNC.NCO.Launcher.Model;
 using CNC.NCO.Launcher.Model.Events.Download;
 using CNC.NCO.Launcher.Model.ViewModel;
+using CNC.NCO.Launcher.Service;
 
 namespace CNC.NCO.Launcher.ViewModel.Screens.GameInstaller;
 
-internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : IDownloadEventVisitor
+internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host, InstallerAudioService installerAudio) : IDownloadEventVisitor
 {
   private Action<string>? _installLogCallback;
   private ItemToBeInstalled<DiscImageSource>? _currentDiscImage;
@@ -20,6 +23,11 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
   }
 
   private void AppendToInstallLog(string line) => _installLogCallback?.Invoke(line + Environment.NewLine);
+
+  // Events arrive on the install Task.Run thread; UI-bound
+  // properties must only be raised on the UI thread, otherwise
+  // bindings never refresh (spinning / ticks never appeared).
+  private static void OnUiThread(Action action) => Dispatcher.UIThread.Post(action);
 
   // game data install
   public void Visit(ConvertDiscImageEvent e) =>
@@ -40,7 +48,8 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentDiscImage.Installing = true;
+    var current = _currentDiscImage;
+    OnUiThread(() => current.Installing = true);
   }
 
   public void Visit(WriteGameDataFileEvent e) =>
@@ -64,7 +73,8 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentDiscImage.Installing = true;
+    var current = _currentDiscImage;
+    OnUiThread(() => current.Installing = true);
   }
 
   public void Visit(FinishDiscImageDownloadEvent e) =>
@@ -82,9 +92,15 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentDiscImage.Installing = false;
-    _currentDiscImage.Installed = true;
-    _currentDiscImage.Errored = false;
+    var current = _currentDiscImage;
+    OnUiThread(() =>
+    {
+      current.Installing = false;
+      current.Installed = true;
+      current.Errored = false;
+    });
+    // EXPERIMENTAL: item-installed clip
+    installerAudio.Play(InstallerAudioClipKind.ItemInstalled);
   }
 
   public void Visit(FinishDownloadGameDataEvent e) =>
@@ -106,7 +122,8 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentModOrAddon.Installing = true;
+    var current = _currentModOrAddon;
+    OnUiThread(() => current.Installing = true);
   }
 
   public void Visit(FinishZipUrlDownloadEvent e)
@@ -121,9 +138,15 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentModOrAddon.Installing = false;
-    _currentModOrAddon.Installed = true;
-    _currentModOrAddon.Errored = false;
+    var current = _currentModOrAddon;
+    OnUiThread(() =>
+    {
+      current.Installing = false;
+      current.Installed = true;
+      current.Errored = false;
+    });
+    // EXPERIMENTAL: item-installed clip
+    installerAudio.Play(InstallerAudioClipKind.ItemInstalled);
   }
 
   public void Visit(StartInnoSetupArchiveDownloadEvent e)
@@ -141,7 +164,8 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentModOrAddon.Installing = true;
+    var current = _currentModOrAddon;
+    OnUiThread(() => current.Installing = true);
   }
 
   public void Visit(FinishInnoSetupArchiveDownloadEvent e)
@@ -156,9 +180,15 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentModOrAddon.Installing = false;
-    _currentModOrAddon.Installed = true;
-    _currentModOrAddon.Errored = false;
+    var current = _currentModOrAddon;
+    OnUiThread(() =>
+    {
+      current.Installing = false;
+      current.Installed = true;
+      current.Errored = false;
+    });
+    // EXPERIMENTAL: item-installed clip
+    installerAudio.Play(InstallerAudioClipKind.ItemInstalled);
   }
 
   // error handling
@@ -173,13 +203,18 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
     var gamePlaceholder = e.GameData is not null ? $" '{e.GameData!.DisplayName}'" : string.Empty;
     AppendToInstallLog($"Error installing{gamePlaceholder} game data: {e.Error}");
 
+    // read synchronously by InstallWith; not bound in XAML
     host.HasErrored = true;
 
     if (_currentModOrAddon is not null)
     {
-      _currentModOrAddon.Installing = false;
-      _currentModOrAddon.Installed = false;
-      _currentModOrAddon.Errored = true;
+      var current = _currentModOrAddon;
+      OnUiThread(() =>
+      {
+        current.Installing = false;
+        current.Installed = false;
+        current.Errored = true;
+      });
       return;
     }
 
@@ -191,25 +226,30 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
       return;
     }
 
-    _currentDiscImage.Installing = false;
-    _currentDiscImage.Installed = false;
-    _currentDiscImage.Errored = true;
+    var disc = _currentDiscImage;
+    OnUiThread(() =>
+    {
+      disc.Installing = false;
+      disc.Installed = false;
+      disc.Errored = true;
+    });
   }
 
   // nco github release lookup
-  public void Visit(FetchNcoReleaseEvent e)
-  {
+  public void Visit(FetchNcoReleaseEvent e) =>
     AppendToInstallLog($"Fetching info on the latest version of NCO game engine");
-  }
 
   // game engine install
   public void Visit(StartNcoReleaseDownloadEvent e)
   {
     AppendToInstallLog($"Downloading NCO game engine");
 
-    host.Nco!.Installed = false;
-    host.Nco.Installing = true;
-    host.Nco.Errored = false;
+    OnUiThread(() =>
+    {
+      host.Nco!.Installed = false;
+      host.Nco.Installing = true;
+      host.Nco.Errored = false;
+    });
   }
 
   [SupportedOSPlatform("windows")]
@@ -223,20 +263,28 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
   {
     AppendToInstallLog($"NCO game engine installed");
 
-    host.Nco!.Installed = true;
-    host.Nco.Installing = false;
-    host.Nco.Errored = false;
+    OnUiThread(() =>
+    {
+      host.Nco!.Installed = true;
+      host.Nco.Installing = false;
+      host.Nco.Errored = false;
+    });
+    // EXPERIMENTAL: item-installed clip
+    installerAudio.Play(InstallerAudioClipKind.ItemInstalled);
   }
 
   public void Visit(DownloadNcoReleaseErrorEvent e)
   {
     AppendToInstallLog($"Error installing NCO game engine: {e.Error}");
 
+    // read synchronously by InstallWith; not bound in XAML
     host.HasErrored = true;
-
-    host.Nco!.Errored = true;
-    host.Nco.Installing = false;
-    host.Nco.Installed = false;
+    OnUiThread(() =>
+    {
+      host.Nco!.Errored = true;
+      host.Nco.Installing = false;
+      host.Nco.Installed = false;
+    });
   }
 
   // launcher install
@@ -244,28 +292,39 @@ internal sealed class InstallDownloadEventVisitor(InstallGameViewModel host) : I
   {
     AppendToInstallLog($"Downloading NCO Launcher");
 
-    host.NcoLauncher!.Installing = true;
-    host.NcoLauncher.Installed = false;
-    host.NcoLauncher.Errored = false;
+    OnUiThread(() =>
+    {
+      host.NcoLauncher!.Installing = true;
+      host.NcoLauncher.Installed = false;
+      host.NcoLauncher.Errored = false;
+    });
   }
 
   public void Visit(FinishNcoLauncherDownloadEvent e)
   {
     AppendToInstallLog($"NCO Launcher installed");
 
-    host.NcoLauncher!.Installed = true;
-    host.NcoLauncher.Installing = false;
-    host.NcoLauncher.Errored = false;
+    OnUiThread(() =>
+    {
+      host.NcoLauncher!.Installed = true;
+      host.NcoLauncher.Installing = false;
+      host.NcoLauncher.Errored = false;
+    });
+    // EXPERIMENTAL: item-installed clip
+    installerAudio.Play(InstallerAudioClipKind.ItemInstalled);
   }
 
   public void Visit(DownloadNcoLauncherErrorEvent e)
   {
     AppendToInstallLog($"Error installing NCO Launcher: {e.Error}");
 
+    // read synchronously by InstallWith; not bound in XAML
     host.HasErrored = true;
-
-    host.NcoLauncher!.Errored = true;
-    host.NcoLauncher.Installing = false;
-    host.NcoLauncher.Installed = false;
+    OnUiThread(() =>
+    {
+      host.NcoLauncher!.Errored = true;
+      host.NcoLauncher.Installing = false;
+      host.NcoLauncher.Installed = false;
+    });
   }
 }
