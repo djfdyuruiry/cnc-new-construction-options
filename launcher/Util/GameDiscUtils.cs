@@ -57,7 +57,9 @@ public static class GameDiscUtils
     IDownloadEventVisitor downloadEventVisitor,
     DiscImageSource isoSource,
     string isoOrSetupPath,
-    string outputPath
+    string outputPath,
+    ProvidedFile? provided = null,
+    string? cachePath = null
   )
   {
     try
@@ -90,8 +92,17 @@ public static class GameDiscUtils
         );
       }
 
-      await using var outputStream = File.Open(outputPath, FileMode.Create);
-      await sourceFileStream.CopyToAsync(outputStream);
+      if (provided is not null && cachePath is not null)
+      {
+        // Single pass: write the destination and the compressed
+        // cache entry, hashing as the data flows through.
+        await ProvidedFileCache.CopyAndCacheAsync(sourceFileStream, outputPath, cachePath, provided);
+      }
+      else
+      {
+        await using var outputStream = File.Open(outputPath, FileMode.Create);
+        await sourceFileStream.CopyToAsync(outputStream);
+      }
 
       downloadEventVisitor.Visit(new WriteGameDataFileEvent(isoOrSetupPath, outputPath));
     }

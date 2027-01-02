@@ -1,3 +1,5 @@
+using System;
+
 using YamlDotNet.Serialization;
 
 namespace CNC.NCO.Launcher.Model;
@@ -15,4 +17,12 @@ public class DiscImageSourceConfig
   // virtual properties for processing and view models
   [YamlIgnore]
   public bool IsZipSource => Url.EndsWith(".zip");
+
+  /// <summary>True for zip sources whose inner file is an .iso, which can be installed by streaming.</summary>
+  [YamlIgnore]
+  public bool IsZipIsoSource => IsZipSource && File.EndsWith(".iso", StringComparison.OrdinalIgnoreCase);
+
+  /// <summary>True when the source file is a raw .bin dump, streamed through the MODE1/2352 bridge.</summary>
+  [YamlIgnore]
+  public bool IsBinSource => File.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
 }

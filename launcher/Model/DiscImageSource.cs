@@ -17,7 +17,7 @@ public class DiscImageSource(DiscImage image)
   public string? SplashScreenFile => image.SplashScreenFile;
   public string? SetupPackageFile => image.SetupPackageFile;
   public string? RtpPatchFile => image.RtpPatchFile;
-  public Dictionary<string, List<string>> Provides => image.Provides;
+  public Dictionary<string, List<ProvidedFile>> Provides => image.Provides;
 
   // virtual properties for processing and view models
   [YamlIgnore]
