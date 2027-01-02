@@ -64,6 +64,19 @@ extern bool DLLLoad(Straw& file);
 //#define	SAVE_BLOCK_SIZE	1024
 
 /*
+** Values for the save_net field stored in the save-game payload. Loaders
+** only test it for nonzero (any nonzero value loads the multiplayer values),
+** so value 2 can be read by older builds: they load the multiplayer values
+** and ignore the skirmish trailer that follows them.
+*/
+#define SAVE_NET_NONE        0
+#define SAVE_NET_MULTIPLAYER 1
+#define SAVE_NET_SKIRMISH    2
+
+// Bumped if the skirmish trailer layout changes; a mismatch fails the load.
+#define SKIRMISH_SAVE_BLOCK_VERSION 1
+
+/*
 ********************************** Defines **********************************
 */
 #define SAVEGAME_VERSION                                                                                               \
@@ -278,6 +291,9 @@ static void Put_All(Pipe& pipe, int save_net)
     if (save_net) {
         Save_MPlayer_Values(pipe);
     }
+    if (save_net == SAVE_NET_SKIRMISH) {
+        Save_Skirmish_Values(pipe);
+    }
 
     pipe.Flush();
 }
@@ -352,6 +368,15 @@ bool Save_Game(const char* file_name, const char* descr)
     if (Session.Type == GAME_GLYPHX_MULTIPLAYER) {
         save_net = 1;
     }
+#ifndef REMASTER_BUILD
+    // Skirmish saves carry the multiplayer values plus a trailer holding the
+    // session type and player roster (see Save_Skirmish_Values). GAME_SKIRMISH
+    // is only reachable in standalone builds; the remaster engine drives
+    // non-campaign games as GAME_GLYPHX_MULTIPLAYER.
+    if (Session.Type == GAME_SKIRMISH) {
+        save_net = SAVE_NET_SKIRMISH;
+    }
+#endif
 
     unsigned scenario;
     HousesType house;
@@ -407,6 +432,15 @@ bool Save_Game(const char* file_name, const char* descr)
     unsigned int version = SAVEGAME_VERSION;
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
     version++;
+#endif
+#ifndef REMASTER_BUILD
+    // Skirmish saves use a distinct header version so the load dialog can
+    // label them "(Skirmish)" without decoding the payload; the trailer
+    // inside the payload still carries the session data. Older builds reject
+    // this version instead of loading the save degraded.
+    if (Session.Type == GAME_SKIRMISH) {
+        version = SAVEGAME_VERSION + 2;
+    }
 #endif
     fpipe.Put(&version, sizeof(version));
 
@@ -567,11 +601,12 @@ bool Load_Game(const char* file_name)
     }
     GameVersion = version;
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-    if (version != SAVEGAME_VERSION && ((version - 1) != SAVEGAME_VERSION)) {
+    if (version != SAVEGAME_VERSION && ((version - 1) != SAVEGAME_VERSION)
+        && ((version - 2) != SAVEGAME_VERSION)) {
         return (false);
     }
 #else
-    if (version != SAVEGAME_VERSION /*&& version != 0x0100616D*/) {
+    if (version != SAVEGAME_VERSION && ((version - 2) != SAVEGAME_VERSION) /*&& version != 0x0100616D*/) {
         return (false);
     }
 #endif
@@ -815,6 +850,11 @@ bool Load_Game(const char* file_name)
     straw.Get(&load_net, sizeof(load_net));
     if (load_net) {
         Load_MPlayer_Values(straw);
+    }
+    // Restore the session type and player roster before anything downstream
+    // (Post_Load_Game, the Aftermath rules check, Session.LoadGame) relies on it.
+    if (load_net == SAVE_NET_SKIRMISH) {
+        Load_Skirmish_Values(straw);
     }
 
     file.Close();
@@ -1227,6 +1267,75 @@ bool Load_MPlayer_Values(Straw& file)
     return (true);
 }
 
+/***************************************************************************
+ * Save_Skirmish_Values -- Saves the skirmish-specific values              *
+ *                                                                         *
+ * Trailer following the multiplayer values; only read by builds that       *
+ * recognise SAVE_NET_SKIRMISH. Records the session type and player roster, *
+ * which the standalone format otherwise does not persist (the remaster     *
+ * saves the roster in its DLL prologue instead).                           *
+ *=========================================================================*/
+bool Save_Skirmish_Values(Pipe& file)
+{
+    int block_version = SKIRMISH_SAVE_BLOCK_VERSION;
+    int game_type = Session.Type;
+    int count = Session.Players.Count();
+
+    file.Put(&block_version, sizeof(block_version));
+    file.Put(&game_type, sizeof(game_type));
+    file.Put(&count, sizeof(count));
+    for (int i = 0; i < count; i++) {
+        file.Put(Session.Players[i], sizeof(NodeNameType));
+    }
+
+    return (true);
+}
+
+/***************************************************************************
+ * Load_Skirmish_Values -- Loads the skirmish-specific values              *
+ *                                                                         *
+ * Replaces any existing player roster and restores Session.Type, so the    *
+ * resumed game behaves as a skirmish game: event processing, options menu  *
+ * buttons and the Aftermath rules check all key off it.                    *
+ *=========================================================================*/
+bool Load_Skirmish_Values(Straw& file)
+{
+    int block_version;
+    int game_type;
+    int count;
+
+    if (file.Get(&block_version, sizeof(block_version)) != sizeof(block_version)) {
+        return (false);
+    }
+    if (block_version != SKIRMISH_SAVE_BLOCK_VERSION) {
+        return (false);
+    }
+    if (file.Get(&game_type, sizeof(game_type)) != sizeof(game_type)) {
+        return (false);
+    }
+    if (file.Get(&count, sizeof(count)) != sizeof(count)) {
+        return (false);
+    }
+
+    while (Session.Players.Count() > 0) {
+        delete Session.Players[0];
+        Session.Players.Delete(Session.Players[0]);
+    }
+
+    for (int i = 0; i < count; i++) {
+        NodeNameType* who = new NodeNameType;
+        if (file.Get(who, sizeof(NodeNameType)) != sizeof(NodeNameType)) {
+            delete who;
+            return (false);
+        }
+        Session.Players.Add(who);
+    }
+
+    Session.Type = (GameType)game_type;
+
+    return (true);
+}
+
 /*
 ** ST - 9/26/2019 11:43AM
 */
@@ -1439,7 +1548,7 @@ void Decode_All_Pointers(void)
  * HISTORY:                                                                *
  *   01/12/1995 BR : Created.                                              *
  *=========================================================================*/
-bool Get_Savefile_Info(int id, char* buf, unsigned* scenp, HousesType* housep)
+bool Get_Savefile_Info(int id, char* buf, unsigned* scenp, HousesType* housep, bool* skirmishp)
 {
     char name[_MAX_FNAME + _MAX_EXT];
     unsigned int version;
@@ -1483,12 +1592,13 @@ bool Get_Savefile_Info(int id, char* buf, unsigned* scenp, HousesType* housep)
         return (false);
     }
 #ifdef FIXIT_CSII //	checked - ajw 9/28/98
-    if (version != SAVEGAME_VERSION && ((version - 1 != SAVEGAME_VERSION))) {
+    if (version != SAVEGAME_VERSION && ((version - 1 != SAVEGAME_VERSION)) && ((version - 2 != SAVEGAME_VERSION))) {
 #else
-    if (version != SAVEGAME_VERSION) {
+    if (version != SAVEGAME_VERSION && ((version - 2 != SAVEGAME_VERSION))) {
 #endif
         return (false);
     }
+    *skirmishp = (version == SAVEGAME_VERSION + 2);
     return (true);
 }
 

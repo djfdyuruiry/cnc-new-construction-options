@@ -685,13 +685,16 @@ void LoadOptionsClass::Fill_List(ListClass* list)
             /*
             ** get the game's info; if success, add it to the list
             */
-            bool ok = Get_Savefile_Info(id, descr, &scenario, &house);
+            bool skirmish = false;
+            bool ok = Get_Savefile_Info(id, descr, &scenario, &house, &skirmish);
 
             fdata = new FileEntryClass;
 
             fdata->Descr[0] = '\0';
             if (!ok) {
                 strcpy(fdata->Descr, Text_String(TXT_OLD_GAME));
+            } else if (skirmish) {
+                sprintf(fdata->Descr, "(%s) ", Text_String(TXT_SKIRMISH));
             } else {
                 if (house == HOUSE_USSR || house == HOUSE_UKRAINE) {
                     sprintf(fdata->Descr, "(%s) ", Text_String(TXT_SOVIET));

@@ -400,6 +400,10 @@ void Main_Game(int argc, char* argv[])
             Session.RecordFile.Close();
         }
 
+        // Net games clear this at frame 0; skirmish skips that path, so clear it
+        // here or it leaks into the next game and skips Start_Scenario().
+        Session.LoadGame = false;
+
         if (Session.Type == GAME_NULL_MODEM || Session.Type == GAME_MODEM) {
             if (!Session.Play) {
                 // PG Modem_Signoff();
