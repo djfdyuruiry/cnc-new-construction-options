@@ -264,22 +264,87 @@ public class GameDataService(
 
     foreach (var fileList in source.Provides)
     {
-      var outDir = DiscImage.ProvidesKeyIsRoot(fileList.Key)
-        ? installPath
-        : Path.Join(installPath, fileList.Key.ToLower());
-
-      Directory.CreateDirectory(outDir);
-
-      foreach (var file in fileList.Value)
+      foreach (var provided in fileList.Value)
       {
-        var fileName = file.Split(@"\").Last().ToLower();
-        var destPath = Path.Join(outDir, fileName);
+        var destPath = DestinationPathFor(source, installPath, fileList.Key, provided.File);
+        Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+
+        // Restore from the per-file cache when a valid compressed
+        // entry exists, otherwise extract from the disc image and
+        // populate the cache from the extracted file.
+        if (
+          await ProvidedFileCache.RestoreAsync(
+            ProvidedFileCache.CachePath(paths.NcoCachePath, source.Config.File, provided.File),
+            destPath,
+            provided.Checksum
+          )
+        )
+        {
+          downloadEventVisitor.Visit(new WriteGameDataFileEvent(provided.File, destPath));
+          continue;
+        }
 
         await GameDiscUtils.ExtractFile(
-          iso, downloadEventVisitor, source, file, destPath
+          iso, downloadEventVisitor, source, provided.File, destPath
+        );
+
+        await ProvidedFileCache.WriteAsync(
+          ProvidedFileCache.CachePath(paths.NcoCachePath, source.Config.File, provided.File),
+          destPath,
+          provided
         );
       }
     }
+  }
+
+  private static string DestinationPathFor(
+    DiscImageSource source,
+    string installPath,
+    string providesKey,
+    string providesFile
+  )
+  {
+    var outDir = DiscImage.ProvidesKeyIsRoot(providesKey)
+      ? installPath
+      : Path.Join(installPath, providesKey.ToLower());
+
+    return Path.Join(outDir, providesFile.Split(@"\").Last().ToLower());
+  }
+
+  /// <summary>
+  /// When every provided file has a valid per-file cache entry,
+  /// restores all of them without opening the disc image at all.
+  /// Returns true when the disc was not needed.
+  /// </summary>
+  private async Task<bool> RestoreAllFromCache(
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    string installPath
+  )
+  {
+    foreach (var fileList in source.Provides)
+    {
+      foreach (var provided in fileList.Value)
+      {
+        var destPath = DestinationPathFor(source, installPath, fileList.Key, provided.File);
+        if (
+          !await ProvidedFileCache.RestoreAsync(
+            ProvidedFileCache.CachePath(paths.NcoCachePath, source.Config.File, provided.File),
+            destPath,
+            provided.Checksum
+          )
+        )
+        {
+          // A valid entry went bad between the check and the restore;
+          // fall back to the disc image rather than trust the cache.
+          return false;
+        }
+
+        downloadEventVisitor.Visit(new WriteGameDataFileEvent(provided.File, destPath));
+      }
+    }
+
+    return true;
   }
 
   private async Task<bool> FetchCncIsoIfMissing(
@@ -355,6 +420,304 @@ public class GameDataService(
     Func<CDReader, Task> onIsoOpen
   )
   {
+    if (await RestoreAllFromCache(source, downloadEventVisitor, installPath))
+    {
+      return;
+    }
+
+    if (source.Config.IsZipIsoSource)
+    {
+      try
+      {
+        await ExtractFromZipIsoSource(source, downloadEventVisitor, installPath, onIsoOpen);
+      }
+      catch (GameDataDownloadException)
+      {
+        throw;
+      }
+      catch (Exception ex)
+      {
+        throw new GameDataDownloadException(
+          $"Failed to install disc image '{source.Config.File}' from {source.Config.Url}",
+          ex
+        );
+      }
+
+      return;
+    }
+
+    if (source.Config.IsBinSource)
+    {
+      try
+      {
+        await ExtractFromBinStreamSource(source, downloadEventVisitor, bin2IsoService, installPath, onIsoOpen);
+      }
+      catch (GameDataDownloadException)
+      {
+        throw;
+      }
+      catch (Exception ex)
+      {
+        throw new GameDataDownloadException(
+          $"Failed to install disc image '{source.Config.File}' from {source.Config.Url}",
+          ex
+        );
+      }
+
+      return;
+    }
+
+    await ExtractFromDownloadedImage(source, downloadEventVisitor, bin2IsoService, installPath, onIsoOpen);
+  }
+
+  /// <summary>
+  /// Installs a disc whose source is a raw .bin dump, streamed from
+  /// HTTP through the MODE1/2352 bridge into a temp-file buffer.
+  ///
+  /// Retried once on failure (already-extracted files restore from
+  /// the per-file cache), then falls back to download + bin2iso.
+  /// </summary>
+  private async Task ExtractFromBinStreamSource(
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    Bin2IsoService bin2IsoService,
+    string installPath,
+    Func<CDReader, Task> onIsoOpen
+  )
+  {
+    Exception? lastException = null;
+    for (int attempt = 0; attempt < 2; attempt++)
+    {
+      try
+      {
+        await InstallFromBinHttpStream(source, downloadEventVisitor, installPath, onIsoOpen);
+        return;
+      }
+      catch (Exception ex)
+      {
+        lastException = ex;
+      }
+    }
+
+    await Console.Error.WriteLineAsync(
+      $"WARN: streaming .bin install failed for '{source.Config.File}' ({lastException?.Message}); falling back to download and conversion"
+    );
+    await ExtractFromDownloadedImage(source, downloadEventVisitor, bin2IsoService, installPath, onIsoOpen);
+  }
+
+  private async Task InstallFromBinHttpStream(
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    string installPath,
+    Func<CDReader, Task> onIsoOpen
+  )
+  {
+    downloadEventVisitor.Visit(new StartDiscImageDownloadEvent(source));
+
+    using var client = new HttpClient();
+    client.Timeout = Timeout.InfiniteTimeSpan;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("NCO-Launcher");
+    using var response = await client.GetAsync(source.Config.Url, HttpCompletionOption.ResponseHeadersRead);
+    response.EnsureSuccessStatusCode();
+    await using var httpStream = await response.Content.ReadAsStreamAsync();
+
+    using var handle = source.Config.IsZipSource
+      ? OpenBinFromZipStream(httpStream, source.Config.File)
+      : OpenBinFromDirectStream(httpStream, response.Content.Headers.ContentLength);
+    await InstallFromIsoStream(handle.Stream, source, downloadEventVisitor, installPath, onIsoOpen);
+    downloadEventVisitor.Visit(new FinishDiscImageDownloadEvent(source));
+  }
+
+  /// <summary>
+  /// Finds the expected .bin entry in a zip stream and bridges its
+  /// decompressed stream through the MODE1/2352 demuxer into a
+  /// temp-file-backed growing buffer.
+  /// </summary>
+  private static BinStreamHandle OpenBinFromZipStream(Stream zipStream, string expectedFile)
+  {
+    var zipReader = ReaderFactory.OpenReader(zipStream);
+
+    while (zipReader.MoveToNextEntry())
+    {
+      if (string.Equals(zipReader.Entry.Key, expectedFile, StringComparison.OrdinalIgnoreCase))
+      {
+        var entryStream = zipReader.OpenEntryStream();
+        var logicalLength = (zipReader.Entry.Size / 2352L) * 2048L;
+        var demuxed = new Mode1RawSectorStream(entryStream, logicalLength);
+        return new BinStreamHandle(zipReader, zipStream, new TempFileBufferedStream(demuxed, logicalLength));
+      }
+    }
+
+    zipReader.Dispose();
+    zipStream.Dispose();
+    throw new FileNotFoundException($"Could not locate image file inside ZIP archive", expectedFile);
+  }
+
+  private static BinStreamHandle OpenBinFromDirectStream(Stream httpStream, long? contentLength)
+  {
+    if (contentLength is null)
+    {
+      throw new InvalidDataException("HTTP response has no Content-Length, cannot demux .bin stream");
+    }
+
+    var logicalLength = (contentLength.Value / 2352L) * 2048L;
+    var demuxed = new Mode1RawSectorStream(httpStream, logicalLength);
+    return new BinStreamHandle(null, httpStream, new TempFileBufferedStream(demuxed, logicalLength));
+  }
+
+  private sealed class BinStreamHandle : IDisposable
+  {
+    private readonly IReader? _zipReader;
+
+    public BinStreamHandle(IReader? zipReader, Stream sourceStream, TempFileBufferedStream stream)
+    {
+      _zipReader = zipReader;
+      SourceStream = sourceStream;
+      Stream = stream;
+    }
+
+    public Stream SourceStream { get; }
+    public TempFileBufferedStream Stream { get; }
+
+    public void Dispose()
+    {
+      // Demuxed spool first, then the zip reader, then the source.
+      Stream.Dispose();
+      _zipReader?.Dispose();
+      SourceStream.Dispose();
+    }
+  }
+
+  /// <summary>
+  /// Installs a zip containing a single .iso, streamed from HTTP
+  /// through a temp-file buffer, so only the ISO prefix actually
+  /// needed is decompressed.
+  ///
+  /// Retried once on failure; files extracted before the failure
+  /// restore from the per-file cache on the second pass.
+  /// </summary>
+  private async Task ExtractFromZipIsoSource(
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    string installPath,
+    Func<CDReader, Task> onIsoOpen
+  )
+  {
+    Exception? lastException = null;
+    for (int attempt = 0; attempt < 2; attempt++)
+    {
+      try
+      {
+        await InstallFromHttpZip(source, downloadEventVisitor, installPath, onIsoOpen);
+        return;
+      }
+      catch (Exception ex)
+      {
+        lastException = ex;
+      }
+    }
+
+    throw new GameDataDownloadException(
+      $"Failed to install disc image '{source.Config.File}' from {source.Config.Url}",
+      lastException
+    );
+  }
+
+  private async Task InstallFromHttpZip(
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    string installPath,
+    Func<CDReader, Task> onIsoOpen
+  )
+  {
+    downloadEventVisitor.Visit(new StartDiscImageDownloadEvent(source));
+
+    using var client = new HttpClient();
+    client.Timeout = Timeout.InfiniteTimeSpan;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("NCO-Launcher");
+    using var response = await client.GetAsync(source.Config.Url, HttpCompletionOption.ResponseHeadersRead);
+    response.EnsureSuccessStatusCode();
+    await using var httpStream = await response.Content.ReadAsStreamAsync();
+
+    using var iso = OpenIsoFromZipStream(httpStream, source.Config.File);
+    await InstallFromIsoStream(iso.Stream, source, downloadEventVisitor, installPath, onIsoOpen);
+    downloadEventVisitor.Visit(new FinishDiscImageDownloadEvent(source));
+  }
+
+  /// <summary>
+  /// Finds the expected entry in a zip stream and wraps its decompressed
+  /// stream in a temp-file-backed growing buffer. The returned handle
+  /// owns the zip reader and source stream; disposing it releases all.
+  /// </summary>
+  private static ZipIsoHandle OpenIsoFromZipStream(Stream zipStream, string expectedFile)
+  {
+    var zipReader = ReaderFactory.OpenReader(zipStream);
+
+    while (zipReader.MoveToNextEntry())
+    {
+      if (string.Equals(zipReader.Entry.Key, expectedFile, StringComparison.OrdinalIgnoreCase))
+      {
+        var entryStream = zipReader.OpenEntryStream();
+        return new ZipIsoHandle(zipReader, zipStream, new TempFileBufferedStream(entryStream, zipReader.Entry.Size));
+      }
+    }
+
+    zipReader.Dispose();
+    zipStream.Dispose();
+    throw new FileNotFoundException($"Could not locate image file inside ZIP archive", expectedFile);
+  }
+
+  private async Task InstallFromIsoStream(
+    Stream isoStream,
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    string installPath,
+    Func<CDReader, Task> onIsoOpen
+  )
+  {
+    using var iso = new CDReader(isoStream, true);
+
+    downloadEventVisitor.Visit(new StartDiscImageFileScanEvent(source));
+
+    await onIsoOpen(iso);
+
+    await ScanDiscImageFiles(iso, source, downloadEventVisitor, installPath);
+
+    downloadEventVisitor.Visit(new FinishDiscImageFileScanEvent(source));
+  }
+
+  private sealed class ZipIsoHandle : IDisposable
+  {
+    private readonly IReader _zipReader;
+
+    public ZipIsoHandle(IReader zipReader, Stream zipStream, TempFileBufferedStream stream)
+    {
+      _zipReader = zipReader;
+      ZipStream = zipStream;
+      Stream = stream;
+    }
+
+    public Stream ZipStream { get; }
+    public TempFileBufferedStream Stream { get; }
+
+    public void Dispose()
+    {
+      // Entry stream (owned by Stream) first, then the reader, then
+      // the zip source itself.
+      Stream.Dispose();
+      _zipReader.Dispose();
+      ZipStream.Dispose();
+    }
+  }
+
+  private async Task ExtractFromDownloadedImage(
+    DiscImageSource source,
+    IDownloadEventVisitor downloadEventVisitor,
+    Bin2IsoService bin2IsoService,
+    string installPath,
+    Func<CDReader, Task> onIsoOpen
+  )
+  {
     var imagePath = Path.Join(paths.NcoCachePath, source.Config.File);
 
     // fetch ISO image (if required)
@@ -373,9 +736,27 @@ public class GameDataService(
       );
     }
 
-    // covert .bin to .iso (if required)
     if (Path.GetExtension(imagePath).Equals(".bin", StringComparison.OrdinalIgnoreCase))
     {
+      // Fast path: bridge the MODE1/2352 raw dump to a 2048-byte
+      // logical stream DiscUtils can parse, skipping conversion.
+      try
+      {
+        await using var binStream = File.Open(imagePath, FileMode.Open, FileAccess.Read);
+        using var logicalStream = new Mode1RawSectorStream(binStream);
+        await InstallFromIsoStream(logicalStream, source, downloadEventVisitor, installPath, onIsoOpen);
+        return;
+      }
+      catch (Exception ex)
+      {
+        // Not a plain MODE1/2352 dump, or the bridge failed part-way.
+        // Files extracted before the failure restore from the
+        // per-file cache on the converted path below.
+        await Console.Error.WriteLineAsync(
+          $"WARN: MODE1 raw stream bridge failed for '{source.Config.File}' ({ex.GetType().Name}: {ex.Message}); converting with bin2iso instead"
+        );
+      }
+
       try
       {
         downloadEventVisitor.Visit(new ConvertDiscImageEvent(source, "bin", "iso"));

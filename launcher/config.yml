@@ -43,23 +43,39 @@ TiberianDawn:
       SetupPackageFile: INSTALL\\SETUP.Z
       Provides:
         _root:
-          - CCLOCAL.MIX
-          - CONQUER.MIX
-          - DESEICNH.MIX
-          - DESERT.MIX
-          - SOUNDS.MIX
-          - SPEECH.MIX
-          - TEMPERAT.MIX
-          - TEMPICNH.MIX
-          - TRANSIT.MIX
-          - UPDATE.MIX
-          - UPDATEC.MIX
-          - WINTER.MIX
-          - WINTICNH.MIX
+          - File: CCLOCAL.MIX
+            Checksum: f9903669b545c27a5a7e1fa51c83e425a57d71144c9de4e1001707d51c176d2e
+          - File: CONQUER.MIX
+            Checksum: 7d5ec2f239a4cf0137792372c0c43428d0c231dfa868eb29153afd02b67bc430
+          - File: DESEICNH.MIX
+            Checksum: d72008ebf30b7895f434485d47d1b843fbbb92198e21a860518bc291ab1cdfe8
+          - File: DESERT.MIX
+            Checksum: 18f8ed2cb32e9377bb62b54a588750eacdadca617a3ca0fba54feabe39194ceb
+          - File: SOUNDS.MIX
+            Checksum: e01f1ff3c38990e8b9811cac5dda320fddfcdbe2b57d200d3353326b530fc0dc
+          - File: SPEECH.MIX
+            Checksum: 4d9c4e81f6dde5e7bc435d4ec977b059d8596782d001caa4c4930596281ced7f
+          - File: TEMPERAT.MIX
+            Checksum: a80d88113ae8d77e8e3c5f60e61ad30dd1f2585bf1f4ac3eb29a8e7bc1c690e0
+          - File: TEMPICNH.MIX
+            Checksum: 7a53c98572754ff0be5b2aed3f571fbe70c6a509ab65a88767295a34e4926e71
+          - File: TRANSIT.MIX
+            Checksum: 2ccf54fdba89174335fa21c23f4a79c1a28a61ca377eafaf171620045c63d21b
+          - File: UPDATE.MIX
+            Checksum: fa291d9bf7f21da4bc8a0730af59a8a1be56fc4dc725d802011b814aeba7c320
+          - File: UPDATEC.MIX
+            Checksum: 9a184e9b012ef77f7986ff5b03b11bd9d435f850636ba9f15c43932dd780bc0b
+          - File: WINTER.MIX
+            Checksum: f577a88c14a263901c7d60a764bfb79b2aedac8bef0c1591058f816c04588a39
+          - File: WINTICNH.MIX
+            Checksum: f4ce2af45f0100819c0a4043d5deb7b04ab03d5a033a583e1465fb49f8dac485
         GDI:
-          - GENERAL.MIX
-          - MOVIES.MIX
-          - SCORES.MIX
+          - File: GENERAL.MIX
+            Checksum: 8fce1adf1da587c5bad130eda51d7e021619a7eb9508790c480c331703f57435
+          - File: MOVIES.MIX
+            Checksum: e3fbc2d2ef28effb00d028fdf6d2a42dc4d6fbac9555e82e4b2b56cd3fc9c651
+          - File: SCORES.MIX
+            Checksum: 068f3198fa7c1ad3fba1e56be9554f5405116f6b864b832c962116c7b1b9fa29
     - SortOrder: 2
       Name: NOD
       Sources:
@@ -79,9 +95,12 @@ TiberianDawn:
       SetupPackageFile: INSTALL\\SETUP.Z
       Provides:
         NOD:
-          - GENERAL.MIX
-          - MOVIES.MIX
-          - SCORES.MIX
+          - File: GENERAL.MIX
+            Checksum: f25719e05e5c3f10d64164e809984b6be30de6a06aac94147c9e64fded92f0c3
+          - File: MOVIES.MIX
+            Checksum: 12bc875f77d4640f39d3ef0a3c470a6e608d8a2670f782c96f715f3d646ca5fd
+          - File: SCORES.MIX
+            Checksum: 068f3198fa7c1ad3fba1e56be9554f5405116f6b864b832c962116c7b1b9fa29
     - SortOrder: 3
       Name: CovertOps
       DisplayName: >-
@@ -101,13 +120,19 @@ TiberianDawn:
           Checksum: c5f6a8245063b7ddde9b0290c4da62bdfd83f8a326191d12a66a95db55593280
       Provides:
         _root:
-          - INSTALL\\SC-000.MIX
-          - INSTALL\\SC-001.MIX
-          - INSTALL\\SPEECH.MIX
+          - File: INSTALL\\SC-000.MIX
+            Checksum: b120ab898cbb52f2924854a2e1bae49520d028c6c7aa7a5e9ffe428079ff6c72
+          - File: INSTALL\\SC-001.MIX
+            Checksum: 816145018b9007e70ee4418372dd1d3b764c0b497e249debf52ced165996687f
+          - File: INSTALL\\SPEECH.MIX
+            Checksum: 1a7511bb293f4af32d7e5e0d7159c5fba8e71bee4a92ff43c46c184f79541926
         COVERTOPS:
-          - GENERAL.MIX
-          - MOVIES.MIX
-          - SCORES.MIX
+          - File: GENERAL.MIX
+            Checksum: b28cb09b00c9ddffdc3c87e5c99b5a6ae8adb2b840a6c53cc646dbfd61dc3154
+          - File: MOVIES.MIX
+            Checksum: 2e4f7f2794e9a28a8bf5f1136124980aa2a397ffb610939522923db06b94c7a0
+          - File: SCORES.MIX
+            Checksum: 5abdc3c91c4be7224ce92b3e145aab48fe01d3762dbcae4631ae3cd2317a53cb
   ZipUrls: []
   InnoSetupArchives:
     - SortOrder: 1
@@ -155,9 +180,11 @@ RedAlert:
       SplashScreenFile: SETUP95\\SETUP.BMP
       Provides:
         _root:
-          - INSTALL\\REDALERT.MIX
+          - File: INSTALL\\REDALERT.MIX
+            Checksum: 047a18c7a9923149ab458359db593195142656adb56f580bd565c22db6f10e0e
         ALLIES:
-          - MAIN.MIX
+          - File: MAIN.MIX
+            Checksum: de79c279c13f596b9d4cd40451f004f2e3f5b79fdcf8e740ee9a336e7e2abe22
     - SortOrder: 2
       Name: SOVIET
       DisplayName: Soviet
@@ -177,9 +204,11 @@ RedAlert:
       SplashScreenFile: SETUP95\\SETUP.BMP
       Provides:
         _root:
-          - INSTALL\\REDALERT.MIX
+          - File: INSTALL\\REDALERT.MIX
+            Checksum: 047a18c7a9923149ab458359db593195142656adb56f580bd565c22db6f10e0e
         SOVIET:
-          - MAIN.MIX
+          - File: MAIN.MIX
+            Checksum: 8d60c5c1863bae2cd434520dce640f356539d0592a1b2cb85fbc160d7ce58b34
     - SortOrder: 3
       Name: COUNTERSTRIKE
       DisplayName: Counterstrike (Expansion)
@@ -200,9 +229,11 @@ RedAlert:
       RtpPatchFile: SETUP\\INSTALL\\CSTRIKE.RTP
       Provides:
         _root:
-          - EXPAND.MIX
+          - File: EXPAND.MIX
+            Checksum: 406390c332bd0a55362cfb28c206f91630815a44d8c0e0a62768ea79ac777420
         COUNTERSTRIKE:
-          - MAIN.MIX
+          - File: MAIN.MIX
+            Checksum: dd8b545804a282219dfde68bd8c501e85d19b4f6dc2d3ca6e3965cbf60c443f6
     - SortOrder: 4
       Name: AFTERMATH
       DisplayName: The Aftermath (Expansion)
@@ -223,11 +254,15 @@ RedAlert:
       RtpPatchFile: SETUP\\INSTALL\\PATCH.RTP
       Provides:
         _root:
-          - EXPAND2.MIX
-          - HIRES1.MIX
-          - LORES1.MIX
+          - File: EXPAND2.MIX
+            Checksum: a414360c5e03feb1bde3da6b156f919aa07cba9faea407b71df522ae49ced6c8
+          - File: HIRES1.MIX
+            Checksum: 214123f3d5688a68e0e3b6fe868b542252c1d4235e17f8078f1e25e5d37e93c9
+          - File: LORES1.MIX
+            Checksum: 1d7cecb030c196ca99e77be2a5db3f0fe92a27c72292c4b9a81d9d5c7469775f
         AFTERMATH:
-          - MAIN.MIX
+          - File: MAIN.MIX
+            Checksum: 6b1e51a2077c73036f625a66a7e84fb3bf6f9f53c8fc51d8af162e6b3bff98cf
   # TODO: SplashScreenUrl, pull image from internet for display during install
   ZipUrls:
     - SortOrder: 1
