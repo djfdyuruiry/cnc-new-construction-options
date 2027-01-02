@@ -253,7 +253,16 @@
                 "Provides": {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "object",
+                    "properties": {
+                      "File": {
+                        "type": "string"
+                      },
+                      "Checksum": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["File", "Checksum"]
                   }
                 },
                 "InfoUrl": {

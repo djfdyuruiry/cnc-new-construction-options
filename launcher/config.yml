@@ -168,10 +168,14 @@ TiberianDawn:
           File: cc95v106c_r3_u6.exe
           Checksum: a1dfea54de76ef877db9341363ab179c34666389c92e4c782f0642ac644b7784
       Provides:
-        - sc-000.mix
-        - sc-001.mix
-        - sc-psx.mix
-        - sc-n64.mix
+        - File: sc-000.mix
+          Checksum: 8dea71c3448d194950d447fd76cfd63e3fff850c85b6c3a1681483aaad62d2c7
+        - File: sc-001.mix
+          Checksum: 1f4d86ee0aeaffb52961fd892bb2bb0de2c7e730f8a70259ac19fd8c518fa736
+        - File: sc-psx.mix
+          Checksum: 33f0f417ab29e8e598e8ed2dd314acb877782021bb0d9097d30ca55e401e5c34
+        - File: sc-n64.mix
+          Checksum: ba578469e570f2b0deac88ac1543e0020c8233b4a00212ec3dcbc55ca43ea81a
 
 RedAlert:
   SortOrder: 2
@@ -293,5 +297,5 @@ RedAlert:
         The Lost Files ('Counterstrike'/'The Aftermath' Cutscenes)
       Url: https://www.mediafire.com/download/4b767436vd2et54/ra_TLF_Videos_v3-en.zip
       ProvidesFilesEndingWith: .MIX
-      Checksum: af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+      Checksum: 42a5a30112863ea99369b7fb35af009e2c0a8ff548a00db9eec3f5247ae039d5
       InfoUrl: https://github.com/djfdyuruiry/cnc-new-construction-options/wiki/2c.Red-Alert-Enhancements#red-alert-the-lost-files

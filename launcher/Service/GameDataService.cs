@@ -203,53 +203,64 @@ public class GameDataService(
 
     var archivePath = Path.Join(downloadPath, archive.PrimarySource.File);
 
-    try
+    // Restore from the per-file gzip cache when a valid entry exists,
+    // otherwise extract from the installer and tee into the cache in
+    // the same pass - as for disc image / RTP / setup-package files.
+    // The installer itself is only fetched when a file misses.
+    var filesToExtract = new List<ProvidedFile>();
+    foreach (var provided in archive.Provides)
     {
-      await FetchInnoSetupArchiveIfMissing(archive, archivePath, downloadEventVisitor);
-    }
-    catch (Exception ex)
-    {
-      throw new GameDataDownloadException(
-        $"Failed to fetch Inno Setup archive '{archive.Name}' from: {archive.PrimarySource.Url}",
-        ex
-      );
-    }
+      var destPath = Path.Join(installPath, provided.File.ToLowerInvariant());
+      var cachePath = ProvidedFileCache.CachePath(paths.NcoCachePath, archive.PrimarySource.File, provided.File);
 
-    // extract the provided files from the installer into the cache
-    try
-    {
-      await using var archiveStream = File.OpenRead(archivePath);
-      using var package = new InnoSetupPackage(archiveStream, archive.PrimarySource.File);
-
-      foreach (var file in archive.Provides)
+      if (await ProvidedFileCache.RestoreAsync(cachePath, destPath, provided.Checksum))
       {
-        using var extracted = package.GetStream(file)
-          ?? throw new InvalidDataException($"File '{file}' not found in Inno Setup archive '{archive.Name}'");
-
-        var destPath = Path.Join(downloadPath, file.ToLowerInvariant());
-
-        await using var destFile = File.Open(destPath, FileMode.OpenOrCreate, FileAccess.Write);
-        await extracted.CopyToAsync(destFile);
-
-        downloadEventVisitor.Visit(new WriteGameDataFileEvent(file, destPath));
+        downloadEventVisitor.Visit(new WriteGameDataFileEvent(provided.File, destPath));
+        continue;
       }
-    }
-    catch (Exception ex)
-    {
-      throw new GameDataDownloadException(
-        $"Failed to extract files from Inno Setup archive '{archive.Name}'",
-        ex
-      );
+
+      filesToExtract.Add(provided);
     }
 
-    foreach (var file in archive.Provides)
+    if (filesToExtract.Count > 0)
     {
-      var cachedPath = Path.Join(downloadPath, file.ToLowerInvariant());
-      var destPath = Path.Join(installPath, file.ToLowerInvariant());
+      try
+      {
+        await FetchInnoSetupArchiveIfMissing(archive, archivePath, downloadEventVisitor);
+      }
+      catch (Exception ex)
+      {
+        throw new GameDataDownloadException(
+          $"Failed to fetch Inno Setup archive '{archive.Name}' from: {archive.PrimarySource.Url}",
+          ex
+        );
+      }
 
-      File.Copy(cachedPath, destPath, true);
+      try
+      {
+        await using var archiveStream = File.OpenRead(archivePath);
+        using var package = new InnoSetupPackage(archiveStream, archive.PrimarySource.File);
 
-      downloadEventVisitor.Visit(new WriteGameDataFileEvent(file, destPath));
+        foreach (var provided in filesToExtract)
+        {
+          using var extracted = package.GetStream(provided.File)
+            ?? throw new InvalidDataException($"File '{provided.File}' not found in Inno Setup archive '{archive.Name}'");
+
+          var destPath = Path.Join(installPath, provided.File.ToLowerInvariant());
+          var cachePath = ProvidedFileCache.CachePath(paths.NcoCachePath, archive.PrimarySource.File, provided.File);
+
+          await ProvidedFileCache.CopyAndCacheAsync(extracted, destPath, cachePath, provided);
+
+          downloadEventVisitor.Visit(new WriteGameDataFileEvent(provided.File, destPath));
+        }
+      }
+      catch (Exception ex)
+      {
+        throw new GameDataDownloadException(
+          $"Failed to extract files from Inno Setup archive '{archive.Name}'",
+          ex
+        );
+      }
     }
 
     downloadEventVisitor.Visit(new FinishInnoSetupArchiveDownloadEvent(archive));

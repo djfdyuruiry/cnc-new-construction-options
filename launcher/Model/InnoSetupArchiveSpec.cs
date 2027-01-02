@@ -25,7 +25,7 @@ public class InnoSetupArchiveSpec : INotifyPropertyChanged
     }
   }
   public InnoSetupArchiveSource[] Sources { get; set; }
-  public string[] Provides { get; set; }
+  public ProvidedFile[] Provides { get; set; }
   public string? InfoUrl { get; set; }
 
   // virtual properties for processing and view models

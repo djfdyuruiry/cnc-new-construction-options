@@ -76,12 +76,29 @@ public class LauncherConfigService
   public LauncherConfig LoadFromUserOrDefaultConfig()
   {
     // Try to load from app data directory first
-    var resolvedConfigPath = File.Exists(_paths.UserConfigYamlPath)
-      ? _paths.UserConfigYamlPath
-      : _paths.ConfigYamlPath;
+    if (File.Exists(_paths.UserConfigYamlPath))
+    {
+      try
+      {
+        return LoadFromFile(_paths.UserConfigYamlPath);
+      }
+      catch (Exception ex)
+      {
+        // A user config saved by an older launcher may not match
+        // the current schema (e.g. changed Provides format); fall
+        // back to the shipped config rather than erroring out.
+        Console.Error.WriteLine(
+          $"WARN: failed to load user config '{_paths.UserConfigYamlPath}' ({ex.Message}); using shipped config"
+        );
+      }
+    }
 
-    return LoadFromFile(resolvedConfigPath);
+    return LoadFromFile(_paths.ConfigYamlPath);
   }
+
+  // The shipped config, ignoring any user copy. Used to backfill
+  // sections a user config saved before they existed.
+  public LauncherConfig LoadShippedConfig() => LoadFromFile(_paths.ConfigYamlPath);
 
   public void SaveUserConfig()
   {

@@ -23,6 +23,7 @@ namespace InnoSetupExtractor
 
         private readonly byte[] data;
         private readonly Dictionary<string, (string Destination, DataEntry Entry)> index;
+        private readonly Dictionary<(uint Offset, ulong ChunkSize), byte[]> chunkCache = new();
         private long dataOffset;
 
         public InnoSetupPackage(Stream stream, string filename)
@@ -110,6 +111,18 @@ namespace InnoSetupExtractor
             if (entry.FirstSlice != 0 || entry.LastSlice != 0)
                 throw new InvalidDataException("Multi-slice installers are not supported");
 
+            // Many files share one chunk; decompress it once.
+            var cacheKey = (entry.Offset, entry.ChunkSize);
+            if (chunkCache.TryGetValue(cacheKey, out var cached))
+                return cached;
+
+            var decompressed = DecompressChunkUncached(entry);
+            chunkCache[cacheKey] = decompressed;
+            return decompressed;
+        }
+
+        private byte[] DecompressChunkUncached(DataEntry entry)
+        {
             var start = checked((int)(dataOffset + entry.Offset));
             if (data[start] != (byte)'z' || data[start + 1] != (byte)'l' ||
                 data[start + 2] != (byte)'b' || data[start + 3] != 0x1a)

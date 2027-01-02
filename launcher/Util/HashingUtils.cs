@@ -63,9 +63,18 @@ public static class HashingUtils
     int bufferSize = 4096 * 32
   )
   {
+    // Match case-insensitively: Directory.GetFiles pattern matching
+    // is case-sensitive on Unix, so "*.MIX" missed the lowercased
+    // cache files and hashed nothing (the empty-input hash).
+    var suffix = searchPattern.StartsWith("*", StringComparison.Ordinal)
+      ? searchPattern[1..]
+      : searchPattern;
+
     using var hasher = Hasher.New();
 
-    foreach (var matchedFile in Directory.GetFiles(path, searchPattern).Order())
+    foreach (var matchedFile in Directory.GetFiles(path)
+      .Where(f => f.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+      .Order())
     {
       await using var stream = File.OpenRead(matchedFile);
 
