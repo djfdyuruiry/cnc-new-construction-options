@@ -30,34 +30,6 @@ public static class ProvidedFileCache
   }
 
   /// <summary>
-  /// True when a cache entry exists and decompresses to content whose
-  /// Blake3 hash matches the configured checksum. Does not write
-  /// anything to the install directory.
-  /// </summary>
-  public static async Task<bool> IsValidAsync(string cachePath, string expectedChecksum)
-  {
-    if (!File.Exists(cachePath))
-    {
-      return false;
-    }
-
-    try
-    {
-      await using var fileStream = File.OpenRead(cachePath);
-      await using var gzip = new GZipStream(fileStream, CompressionMode.Decompress);
-      return string.Equals(
-        (await HashStreamAsync(gzip)).ToString(),
-        expectedChecksum,
-        StringComparison.OrdinalIgnoreCase
-      );
-    }
-    catch (Exception ex) when (ex is IOException or InvalidDataException)
-    {
-      return false;
-    }
-  }
-
-  /// <summary>
   /// Decompresses a cache entry to destPath and verifies its checksum
   /// in the same pass over the data. Returns false (removing the bad
   /// cache entry and partial output) when the entry is missing,
@@ -115,10 +87,17 @@ public static class ProvidedFileCache
   }
 
   /// <summary>
-  /// Hashes and gzips a freshly extracted file into the cache in a
-  /// single pass. Throws on checksum mismatch.
+  /// <summary>
+  /// Tees an extraction to destPath and a gzip cache entry in one
+  /// pass over the source, hashing as it goes. Throws on checksum
+  /// mismatch (no cache entry is published in that case).
   /// </summary>
-  public static async Task WriteAsync(string cachePath, string destPath, ProvidedFile provided)
+  public static async Task CopyAndCacheAsync(
+    Stream source,
+    string destPath,
+    string cachePath,
+    ProvidedFile provided
+  )
   {
     Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
     var tempPath = cachePath + ".tmp";
@@ -128,13 +107,14 @@ public static class ProvidedFileCache
       var buffer = new byte[1024 * 128];
       int read;
 
-      await using (var sourceStream = File.OpenRead(destPath))
+      await using (var destStream = File.Open(destPath, FileMode.Create, FileAccess.Write))
       await using (var tempStream = File.Open(tempPath, FileMode.Create, FileAccess.Write))
-      await using (var gzip = new GZipStream(tempStream, CompressionMode.Compress))
+      await using (var gzip = new GZipStream(tempStream, CompressionLevel.Fastest))
       {
-        while ((read = await sourceStream.ReadAsync(buffer)) != 0)
+        while ((read = await source.ReadAsync(buffer)) != 0)
         {
           hasher.Update(buffer.AsSpan(0, read));
+          await destStream.WriteAsync(buffer.AsMemory(0, read));
           await gzip.WriteAsync(buffer.AsMemory(0, read));
         }
       }
@@ -157,19 +137,5 @@ public static class ProvidedFileCache
 
       throw;
     }
-  }
-
-  private static async Task<Hash> HashStreamAsync(Stream stream)
-  {
-    using var hasher = Hasher.New();
-    var buffer = new byte[1024 * 128];
-    int read;
-
-    while ((read = await stream.ReadAsync(buffer)) != 0)
-    {
-      hasher.Update(buffer.AsSpan(0, read));
-    }
-
-    return hasher.Finalize();
   }
 }

@@ -264,34 +264,28 @@ public class GameDataService(
 
     foreach (var fileList in source.Provides)
     {
+      var outDir = DiscImage.ProvidesKeyIsRoot(fileList.Key)
+        ? installPath
+        : Path.Join(installPath, fileList.Key.ToLower());
+
+      Directory.CreateDirectory(outDir);
+
       foreach (var provided in fileList.Value)
       {
-        var destPath = DestinationPathFor(source, installPath, fileList.Key, provided.File);
-        Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+        var destPath = Path.Join(outDir, provided.File.Split(@"\").Last().ToLower());
+        var cachePath = ProvidedFileCache.CachePath(paths.NcoCachePath, source.Config.File, provided.File);
 
         // Restore from the per-file cache when a valid compressed
-        // entry exists, otherwise extract from the disc image and
-        // populate the cache from the extracted file.
-        if (
-          await ProvidedFileCache.RestoreAsync(
-            ProvidedFileCache.CachePath(paths.NcoCachePath, source.Config.File, provided.File),
-            destPath,
-            provided.Checksum
-          )
-        )
+        // entry exists, otherwise extract from the disc image,
+        // teeing the data into the cache in the same pass.
+        if (await ProvidedFileCache.RestoreAsync(cachePath, destPath, provided.Checksum))
         {
           downloadEventVisitor.Visit(new WriteGameDataFileEvent(provided.File, destPath));
           continue;
         }
 
         await GameDiscUtils.ExtractFile(
-          iso, downloadEventVisitor, source, provided.File, destPath
-        );
-
-        await ProvidedFileCache.WriteAsync(
-          ProvidedFileCache.CachePath(paths.NcoCachePath, source.Config.File, provided.File),
-          destPath,
-          provided
+          iso, downloadEventVisitor, source, provided.File, destPath, provided, cachePath
         );
       }
     }
